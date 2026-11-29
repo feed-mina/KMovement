@@ -63,7 +63,7 @@ export default function TourPoiCard({poi, isSaved, priority = false, onOpen, onT
                 {/* 같은 이름표(layoutId)를 상세 패널 사진과 나눠 써서, 누르면 이 사진이 그대로 커지며 패널 사진이 된다. */}
                 <span className="tour-poi-card__media">
                     <motion.span style={{display: 'block'}} layoutId={reduced || !photoLayoutId ? undefined : photoLayoutId} transition={{duration: 0.24}}>
-                        <PoiImage src={poi.firstImage} thumbnail={poi.thumbnail} title={poi.title} variant="card" priority={priority}/>
+                        <PoiImage src={poi.firstImage} thumbnail={poi.thumbnail} title={poi.title} variant="card" priority={priority} mapX={poi.mapX} mapY={poi.mapY}/>
                     </motion.span>
                     {isHoly && <span className="tour-poi-card__tag tour-poi-card__tag--holy">성지</span>}
                     {!isHoly && categoryLabel && <span className="tour-poi-card__tag">{categoryLabel}</span>}

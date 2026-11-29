@@ -3,6 +3,7 @@
 import {useMemo, useState} from 'react';
 import {safeHttpUrl} from '@/lib/media/safeImageUrl';
 import {placeholderThumbnail} from '@/lib/media/placeholderThumbnail';
+import PoiMapThumbnail from '@/components/plugins/travel/PoiMapThumbnail';
 
 interface PoiImageProps {
     src?: string;
@@ -18,9 +19,16 @@ interface PoiImageProps {
     priority?: boolean;
     sourceUrl?: string;
     credit?: string;
+    /** 경도·위도. 카드에 사진이 없을 때 이 위치의 작은 지도를 대신 보여 준다. */
+    mapX?: number;
+    mapY?: number;
 }
 
-export default function PoiImage({src, thumbnail, title, variant, priority = false, sourceUrl, credit}: PoiImageProps) {
+function isCoordinate(value: number | undefined, min: number, max: number): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+
+export default function PoiImage({src, thumbnail, title, variant, priority = false, sourceUrl, credit, mapX, mapY}: PoiImageProps) {
     const preferred = variant === 'card' ? (thumbnail ?? src) : src;
     const imageUrl = useMemo(() => safeHttpUrl(preferred, true), [preferred]);
     const attributionUrl = useMemo(() => safeHttpUrl(sourceUrl), [sourceUrl]);
@@ -34,6 +42,27 @@ export default function PoiImage({src, thumbnail, title, variant, priority = fal
     const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
     // 성지 대부분이 사진 없이 들어온다. 회색 상자 대신 장소별로 다른 썸네일을 만든다.
     const placeholder = useMemo(() => placeholderThumbnail(title), [title]);
+    const letterPlaceholder = (
+        <span
+            role="img"
+            aria-label={`${title} 이미지 없음`}
+            style={{
+                display: 'flex',
+                width: '100%',
+                height: '100%',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: placeholder.ink,
+                fontSize: variant === 'card' ? 34 : 46,
+                fontWeight: 700,
+                letterSpacing: '-.03em',
+                opacity: .75,
+            }}
+        >
+            <span aria-hidden="true">{placeholder.initial}</span>
+        </span>
+    );
+    const showMap = !showImage && variant === 'card' && isCoordinate(mapY, 33, 39) && isCoordinate(mapX, 124, 132);
 
     return (
         <figure style={{display: 'block', width: '100%', margin: 0}}>
@@ -62,26 +91,9 @@ export default function PoiImage({src, thumbnail, title, variant, priority = fal
                         onError={() => setFailedUrl(imageUrl)}
                         style={{display: 'block', width: '100%', height: '100%', objectFit: 'cover'}}
                     />
-                ) : (
-                    <span
-                        role="img"
-                        aria-label={`${title} 이미지 없음`}
-                        style={{
-                            display: 'flex',
-                            width: '100%',
-                            height: '100%',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: placeholder.ink,
-                            fontSize: variant === 'card' ? 34 : 46,
-                            fontWeight: 700,
-                            letterSpacing: '-.03em',
-                            opacity: .75,
-                        }}
-                    >
-                        <span aria-hidden="true">{placeholder.initial}</span>
-                    </span>
-                )}
+                ) : showMap ? (
+                    <PoiMapThumbnail lat={mapY as number} lng={mapX as number} title={title} fallback={letterPlaceholder}/>
+                ) : letterPlaceholder}
             </span>
             {variant === 'modal' && credit && attributionUrl && (
                 <figcaption style={{padding: '5px 10px', background: '#fafafa', color: '#777', fontSize: 10, lineHeight: 1.4}}>
