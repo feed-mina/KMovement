@@ -212,3 +212,38 @@ class FeasibleCourseUnknownCostTests(unittest.TestCase):
         self.assertIn("poi:2", chosen)
         # An all-known course below the minimum is still rejected.
         self.assertIsNone(find_feasible_course([known], {"min": 5000, "max": 10000}))
+
+
+class CourseThemeTests(unittest.TestCase):
+    """서울 성지순례/맛집투어/자연·힐링이 같은 코스가 되던 문제: 테마는 장소 종류로 고른다."""
+    def req(self, purpose, ack=True):
+        return request(artists=[], artistIds=[], purposes=[purpose], acknowledgeUnverifiedConditions=ack)
+    def catalog(self):
+        verified = {f"poi:{i}": {**place(f"poi:{i}"), "artistEvidence": [], "name": f"박물관 {i}"} for i in range(1, 4)}
+        def p(i, **extra):
+            return {**pending(f"poi:{i}"), **extra}
+        return {**verified,
+                **{f"poi:{i}": p(i, placeType="HOLY", subCategory="restaurant", name=f"식당 {i}", mediaTitle="드라마") for i in (11, 12, 13)},
+                **{f"poi:{i}": p(i, placeType="HOLY", subCategory="playground", name=f"한강공원 {i}") for i in (21, 22, 23)}}
+    def test_each_theme_gets_its_own_places(self):
+        food, _, _ = select_scope(self.req("맛집투어"), self.catalog())
+        nature, _, _ = select_scope(self.req("자연·힐링"), self.catalog())
+        holy, _, _ = select_scope(self.req("성지순례"), self.catalog())
+        self.assertEqual(set(food), {"poi:11", "poi:12", "poi:13"})
+        self.assertEqual(set(nature), {"poi:21", "poi:22", "poi:23"})
+        self.assertEqual(set(holy), {"poi:11", "poi:12", "poi:13", "poi:21", "poi:22", "poi:23"})
+        self.assertNotEqual(set(food), set(nature))
+    def test_without_consent_verified_places_stay(self):
+        allowed, _, unverified = select_scope(self.req("맛집투어", ack=False), self.catalog())
+        self.assertEqual(set(allowed), {"poi:1", "poi:2", "poi:3"}); self.assertFalse(unverified)
+    def test_themed_verified_places_are_enough_on_their_own(self):
+        from src.api.recommendation_policy import matches_theme
+        cat = self.catalog()
+        for i in (1, 2, 3):
+            cat[f"poi:{i}"]["name"] = f"서울숲 {i}"
+        allowed, _, unverified = select_scope(self.req("자연·힐링"), cat)
+        self.assertEqual(set(allowed), {"poi:1", "poi:2", "poi:3"}); self.assertFalse(unverified)
+        self.assertFalse(matches_theme({"name": "부산 산채식당"}, {"nature"}))
+    def test_no_theme_keeps_previous_behaviour(self):
+        allowed, _, unverified = select_scope(request(artists=[], artistIds=[], acknowledgeUnverifiedConditions=True), self.catalog())
+        self.assertEqual(set(allowed), {"poi:1", "poi:2", "poi:3"}); self.assertFalse(unverified)
