@@ -1,5 +1,7 @@
 import { authHeader } from '@kride/core';
-import * as FileSystem from 'expo-file-system';
+// SDK 54+ moved the function API (cacheDirectory, writeAsStringAsync, deleteAsync)
+// to the `legacy` entry point; the default export is now the File/Directory class API.
+import * as FileSystem from 'expo-file-system/legacy';
 
 export type CommunityPostSummary = {
   postId: number;

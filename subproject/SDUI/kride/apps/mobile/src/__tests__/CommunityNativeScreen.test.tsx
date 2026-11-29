@@ -1,11 +1,11 @@
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, waitForElementToBeRemoved } from '@testing-library/react-native';
 import CommunityNativeScreen from '../screens/CommunityNativeScreen';
 
 const mockWriteAsStringAsync = jest.fn().mockResolvedValue(undefined);
 const mockDeleteAsync = jest.fn().mockResolvedValue(undefined);
 
-jest.mock('expo-file-system', () => ({
+jest.mock('expo-file-system/legacy', () => ({
   cacheDirectory: 'file:///test-cache/',
   EncodingType: { UTF8: 'utf8' },
   writeAsStringAsync: (...args: unknown[]) => mockWriteAsStringAsync(...args),
@@ -239,7 +239,11 @@ describe('CommunityNativeScreen', () => {
     const screen = await renderDetail();
 
     fireEvent.press(screen.getByLabelText('댓글 31 삭제'));
-    await waitFor(() => expect(screen.queryByText('좋은 후기예요.')).toBeNull());
+    // Not `waitFor(() => expect(queryByText(...)).toBeNull())`: with React 19 the
+    // re-render after the awaited DELETE lands in a later macrotask, and a failing
+    // `toBeNull()` on a ReactTestInstance pretty-prints the whole fiber graph
+    // (seconds of blocking), which starves waitFor's polling until it times out.
+    await waitForElementToBeRemoved(() => screen.queryByText('좋은 후기예요.'));
     expect(screen.getByText('댓글을 삭제했습니다.')).toBeTruthy();
     expect(global.fetch).toHaveBeenCalledWith(
       'https://api.example.com/api/v1/community/posts/11/comments/31',
