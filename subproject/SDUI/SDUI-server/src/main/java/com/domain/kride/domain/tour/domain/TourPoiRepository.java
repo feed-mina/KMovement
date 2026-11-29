@@ -105,6 +105,9 @@ public interface TourPoiRepository extends JpaRepository<TourPoi, Long> {
      * 사진 보강 대상: 승인된 성지 중 대표 이미지가 없고 좌표가 있는 행.
      * 좌표가 없으면 TourAPI 반경 검색을 걸 수 없으므로 애초에 제외한다.
      * 한 번에 다 돌리면 TourAPI 쿼터를 넘기므로 Pageable 로 나눠 처리한다.
+     *
+     * <p>{@code afterPoiSqno} 는 이어달리기 지점이다. 맞는 사진을 못 찾은 행은 계속 비어 있으므로
+     * 커서 없이 다시 돌리면 같은 앞쪽 행만 반복해서 검사하고 뒤쪽으로 나아가지 못한다.</p>
      */
     @Query("""
             SELECT p FROM TourPoi p
@@ -113,10 +116,12 @@ public interface TourPoiRepository extends JpaRepository<TourPoi, Long> {
               AND (p.firstImage IS NULL OR TRIM(p.firstImage) = '')
               AND p.mapX IS NOT NULL
               AND p.mapY IS NOT NULL
+              AND p.poiSqno > :afterPoiSqno
             ORDER BY p.poiSqno ASC
             """)
     List<TourPoi> findHolyPoisMissingImage(
             @Param("excludedSource") String excludedSource,
             @Param("reviewStatus") String reviewStatus,
+            @Param("afterPoiSqno") long afterPoiSqno,
             Pageable pageable);
 }
