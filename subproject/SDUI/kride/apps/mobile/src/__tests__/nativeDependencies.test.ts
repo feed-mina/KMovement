@@ -18,10 +18,36 @@ describe('mobile native dependency manifest', () => {
     },
   );
 
-  it('keeps the app and workspace safe-area versions aligned for hoisting', () => {
-    expect(mobilePackage.dependencies['react-native-safe-area-context']).toBe('4.10.5');
-    expect(mobilePackage.dependencies['react-native-safe-area-context']).toBe(
-      workspacePackage.dependencies['react-native-safe-area-context'],
+  // These native packages are declared in both package.json files (see the
+  // //mobileHoist note in the workspace root). Two different versions give pnpm
+  // two copies of react-native and the app dies on startup, so the pairs must
+  // stay identical instead of being pinned to one hard-coded number here.
+  const HOISTED_NATIVE_DEPENDENCIES = [
+    'react',
+    'react-native',
+    'react-native-reanimated',
+    'react-native-safe-area-context',
+    'react-native-screens',
+    'react-native-worklets',
+    'expo-router',
+  ] as const;
+
+  it.each(HOISTED_NATIVE_DEPENDENCIES)(
+    'keeps the app and workspace %s versions aligned for hoisting',
+    (packageName) => {
+      expect(mobilePackage.dependencies[packageName]).toBeDefined();
+      expect(mobilePackage.dependencies[packageName]).toBe(
+        workspacePackage.dependencies[packageName],
+      );
+    },
+  );
+
+  it('pins the workspace react-native override to the app react-native version', () => {
+    expect(workspacePackage.pnpm.overrides['react-native']).toBe(
+      mobilePackage.dependencies['react-native'],
+    );
+    expect(workspacePackage.overrides['react-native']).toBe(
+      mobilePackage.dependencies['react-native'],
     );
   });
 });

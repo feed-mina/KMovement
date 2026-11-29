@@ -23,20 +23,21 @@ config.resolver.nodeModulesPaths = [
 
 const nwConfig = withNativeWind(config, { input: './global.css' });
 
-// Force a single copy of react-native and react (the app-local ones). The
-// hoisted root `expo` can otherwise pull an incompatible nested react-native
-// (newer major) whose Flow source the SDK 51 Babel preset cannot parse.
-const forced = {
-  'react-native': path.resolve(workspaceRoot, 'node_modules/react-native'),
-  react: path.resolve(workspaceRoot, 'node_modules/react'),
-};
+// Force a single copy of react-native and react: whatever request reaches Metro,
+// resolve it as if it came from the workspace root so the hoisted copy wins over
+// any nested one. We re-enter Metro's resolver with a root origin instead of
+// rewriting the request to an absolute file path: react-native 0.88 restricts its
+// subpaths through package.json `exports` (e.g. `react-native/setup-env` ->
+// `src/setup-env.js`), and an absolute path would bypass that map and fail.
+const forced = ['react-native', 'react'];
+const workspaceOrigin = path.resolve(workspaceRoot, 'package.json');
 const upstreamResolveRequest = nwConfig.resolver.resolveRequest;
 nwConfig.resolver.resolveRequest = (context, moduleName, platform) => {
-  for (const name of Object.keys(forced)) {
+  for (const name of forced) {
     if (moduleName === name || moduleName.startsWith(name + '/')) {
       return context.resolveRequest(
-        context,
-        forced[name] + moduleName.slice(name.length),
+        { ...context, originModulePath: workspaceOrigin },
+        moduleName,
         platform,
       );
     }

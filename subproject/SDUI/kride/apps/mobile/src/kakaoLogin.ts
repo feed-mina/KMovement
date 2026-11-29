@@ -1,5 +1,6 @@
-// String-based on purpose: Hermes' built-in URL/URLSearchParams are incomplete
-// on RN 0.74, so parsing with `new URL()` can throw at runtime.
+// String-based on purpose. This started as a workaround for Hermes' incomplete
+// URL/URLSearchParams on RN 0.74; RN 0.88 ships a complete URL, but the string
+// handling is kept so one code path serves every binary still in the field.
 const KAKAO_AUTHORIZE_PREFIX = 'https://kauth.kakao.com/oauth/authorize';
 
 /**

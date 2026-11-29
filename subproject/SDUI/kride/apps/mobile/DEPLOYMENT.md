@@ -75,10 +75,19 @@ value produces a no-op button no matter what the app does (see `V21`).
 
 ### Expo Go limits
 
-`react-native-maps` ships in dev/EAS builds but not in Expo Go, so any screen
-with a `MAP_VIEW` component (currently `KRIDE_FOCUS`) crashes there. The login
-path (`LOGIN_PAGE` → `MAIN_PAGE`) uses no map and is safe. Use an EAS build to
-exercise map screens.
+Expo Go for SDK 58 bundles `react-native-maps`, so `MAP_VIEW` screens
+(`KRIDE_FOCUS`) render real map tiles and markers there; the former
+"지도는 개발 빌드에서 표시됩니다" guard in `KrideMap.tsx` is gone. Two things
+still need a development build (`expo-dev-client`) or an EAS APK:
+
+- **Kakao login return**: Expo Go registers only its own `exp://` scheme, so the
+  server's `state=app` redirect to `kride://kakao-callback` has no app to open.
+- **OTA updates (`expo-updates`)**: disabled inside Expo Go; only EAS builds
+  receive `eas update` payloads.
+
+The login path (`LOGIN_PAGE` → `MAIN_PAGE`), onboarding (`INTRO1`~`INTRO5`,
+slider included), address search, image picker, and the community screens all
+run in Expo Go 58.
 
 ## Bundle Check
 
@@ -211,8 +220,8 @@ Use a new EAS build instead of OTA for:
 Before every native change, bump `expo.version` so the `appVersion` runtime
 policy cannot deliver incompatible JavaScript to an older binary. Android
 `versionCode` must also be greater than the last installed/published build;
-`preview` is manual (`4` for the next build), while `production` uses
-`autoIncrement`.
+`preview` is manual (`6` for the next build; `5` is the SDK 58 upgrade), while
+`production` uses `autoIncrement`.
 
 Publish preview OTA:
 
@@ -304,4 +313,4 @@ workspace 루트에 `react-native`가 hoist되고 `react-native-screens`는 앱 
 
 ## Store Readiness Note
 
-This project is currently on Expo SDK 51 / React Native 0.74. Treat APK/AAB builds from this branch as preview and migration verification artifacts. Before Play Store or App Store submission, upgrade the mobile app to a current Expo SDK and re-check store target SDK / Xcode requirements.
+This project is on Expo SDK 58 / React Native 0.88 / React 19.3 (upgraded from SDK 51 in `feat/mobile-expo58`, app version 0.3.0, Android `versionCode` 5). Treat APK/AAB builds from this branch as preview and migration verification artifacts until the Expo Go 58 device checklist (docs/2026-11-29/mobile-expo58-upgrade, 8장) and an EAS preview build have passed. SDK 58 requires Node 22.13+ for the CLI and enables R8 shrinking in release builds by default; if a reflection-based library breaks, disable it with `expo-build-properties` (`enableMinifyInReleaseBuilds: false`). Before Play Store or App Store submission, re-check store target SDK / Xcode requirements against the SDK 58 release notes.

@@ -295,7 +295,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
                     <ActivityIndicator color="#e50914" size="small" />
                     <Text style={styles.sendingText}>라이가 답을 찾고 있어요</Text>
                   </View>
-                ) : null}
+                ) : undefined}
               />
 
               {messages.length === 0 ? (
