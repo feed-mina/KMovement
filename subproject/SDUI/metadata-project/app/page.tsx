@@ -7,7 +7,7 @@ import HomeAccountStrip from '@/components/marketing/HomeAccountStrip';
 import HomeLiveCount from '@/components/marketing/HomeLiveCount';
 import HomeRouteLine from '@/components/marketing/HomeRouteLine';
 import AmbientVideo from '@/components/motion/AmbientVideo';
-import { areaClip, COURSE_TRAILER_CLIP, HOME_HERO_CLIP } from '@/lib/motion/ambientClips';
+import { areaClip, COURSE_TRAILER_CLIP, FOOD_COURSE_CLIP, HOME_HERO_CLIP, KPOP_COURSE_CLIP } from '@/lib/motion/ambientClips';
 import TrackedLink from '@/components/analytics/TrackedLink';
 import JsonLd from '@/components/seo/JsonLd';
 import { webApplicationJsonLd, websiteJsonLd } from '@/lib/seo/structuredData';
@@ -87,8 +87,8 @@ export default function HomePage() {
                 <h2>어떤 여행을 찾고 있나요?</h2>
                 <HomeRouteLine />
                 <div className={styles.cardGrid}>
-                    <MotionCard><article className={styles.card}><h3>K-POP 성지 코스</h3><p>서울, 부산, 강원 등 공연장과 촬영지가 모인 지역의 탐색 동선을 준비합니다.</p><Link href="/travel/kpop">K-POP 여행 가이드 보기 →</Link></article></MotionCard>
-                    <MotionCard><article className={styles.card}><h3>전국 맛집 코스</h3><p>17개 시·도의 시장과 골목, 카페를 이동 부담이 적은 하루 코스로 연결합니다.</p><Link href="/travel/food">전국 맛집 가이드 보기 →</Link></article></MotionCard>
+                    <MotionCard><article className={styles.card}><AmbientVideo className="kride-ambient--card" label="K-POP 성지 코스 예고편: 공연장과 촬영지를 잇는 밤 도시 영상" {...KPOP_COURSE_CLIP} /><h3>K-POP 성지 코스</h3><p>서울, 부산, 강원 등 공연장과 촬영지가 모인 지역의 탐색 동선을 준비합니다.</p><Link href="/travel/kpop">K-POP 여행 가이드 보기 →</Link></article></MotionCard>
+                    <MotionCard><article className={styles.card}><AmbientVideo className="kride-ambient--card" label="전국 맛집 코스 예고편: 시장 골목과 카페를 따라가는 영상" {...FOOD_COURSE_CLIP} /><h3>전국 맛집 코스</h3><p>17개 시·도의 시장과 골목, 카페를 이동 부담이 적은 하루 코스로 연결합니다.</p><Link href="/travel/food">전국 맛집 가이드 보기 →</Link></article></MotionCard>
                     <MotionCard><article className={styles.card}><AmbientVideo className="kride-ambient--card" label="AI 코스 예고편: 지도 위에 동선이 그려지는 짧은 영상" {...COURSE_TRAILER_CLIP} /><h3>나만의 AI 동선</h3><p>지역, 여행 목적, 기간을 선택하고 맞춤형 방문 순서를 추천받습니다.</p><TrackedLink href="/view/ROUTE_PLANNER" entryPoint="seo_home_card">AI 코스 만들기 →</TrackedLink></article></MotionCard>
                 </div>
             </section>

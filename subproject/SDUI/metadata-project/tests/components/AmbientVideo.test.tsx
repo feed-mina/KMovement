@@ -1,6 +1,6 @@
 import {render} from '@testing-library/react';
 import AmbientVideo from '@/components/motion/AmbientVideo';
-import {areaClip, HOME_HERO_CLIP} from '@/lib/motion/ambientClips';
+import {areaClip, FOOD_COURSE_CLIP, HOME_HERO_CLIP, KPOP_COURSE_CLIP} from '@/lib/motion/ambientClips';
 
 function mockReducedMotion(reduce: boolean) {
     Object.defineProperty(window, 'matchMedia', {
@@ -33,5 +33,10 @@ describe('AmbientVideo', () => {
     it('has clips only for the four featured areas', () => {
         expect(areaClip('seoul')?.src).toBe('/media/motion/area-seoul.mp4');
         expect(areaClip('daegu')).toBeNull();
+    });
+
+    it('has course clips for the K-POP and food home cards', () => {
+        expect(KPOP_COURSE_CLIP.src).toBe('/media/motion/course-kpop.mp4');
+        expect(FOOD_COURSE_CLIP.src).toBe('/media/motion/course-food.mp4');
     });
 });
