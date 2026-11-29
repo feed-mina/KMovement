@@ -1,5 +1,7 @@
 """Eligibility is checked against current DB facts, never names or generated claims."""
+from bisect import bisect_left
 from datetime import date, datetime, timezone
+from itertools import combinations, product
 from urllib.parse import urlparse
 
 SLOTS = {"morning": (540, 570), "afternoon": (780, 810), "evening": (1080, 1110)}
@@ -31,7 +33,12 @@ def open_slots(place, visit_date, now=None):
     if not current_review(h, now):
         return []
     try:
-        weekday = str(date.fromisoformat(visit_date).weekday())  # Monday=0, KST visit date
+        visit = date.fromisoformat(visit_date)
+        if ("visitFrom" in h and visit < date.fromisoformat(h["visitFrom"])) or (
+            "visitThrough" in h and visit > date.fromisoformat(h["visitThrough"])
+        ):
+            return []
+        weekday = str(visit.weekday())  # Monday=0, KST visit date
         overrides = h.get("dateOverrides", {})
         if not isinstance(overrides, dict):
             return []
@@ -67,7 +74,7 @@ def cost_amount(place, now=None):
         return None
     return c["amountKrw"]
 
-def candidates(req, catalog, general=False, now=None):
+def candidates(req, catalog, general=False, now=None, *, enforce_ceiling=True, require_open_slot=True):
     admitted = {}
     for identity, p in catalog.items():
         if not isinstance(p, dict) or p.get("visibility") != "PUBLIC" or p.get("id") != identity:
@@ -77,7 +84,9 @@ def candidates(req, catalog, general=False, now=None):
         amount = cost_amount(p, now)
         slots = open_slots(p, req.visitDate, now)
         evidence = verified_relations(p, req.artistIds, now)
-        if amount is None or amount > req.budget["max"] or not slots:
+        if amount is None or (enforce_ceiling and amount > req.budget["max"]):
+            continue
+        if not slots and (require_open_slot or not current_review(p.get("openingHours", {}), now)):
             continue
         if req.artistIds and not general and not evidence:
             continue
@@ -92,6 +101,37 @@ def check_budget(plan, budget):
               for slot in SLOTS for p in d[slot]["places"]]
     total = sum(prices)
     return bool(prices) and budget["min"] <= total <= budget["max"], total
+
+def find_feasible_course(places, budget):
+    """Find a nonempty assignment with distinct places and an inclusive total."""
+    by_slot = {slot: [place for place in places if slot in place["allowedSlots"]] for slot in SLOTS}
+    by_price = {slot: sorted(rows, key=lambda place: place["visitCostKrw"])
+                for slot, rows in by_slot.items()}
+    prices = {slot: [place["visitCostKrw"] for place in rows] for slot, rows in by_price.items()}
+    open_periods = [slot for slot in SLOTS if by_slot[slot]]
+
+    for count in range(len(open_periods), 0, -1):
+        for periods in combinations(open_periods, count):
+            *earlier, last = periods
+            for prefix in product(*(by_slot[slot] for slot in earlier)):
+                used = {place["id"] for place in prefix}
+                if len(used) != len(prefix):
+                    continue
+                subtotal = sum(place["visitCostKrw"] for place in prefix)
+                if subtotal > budget["max"]:
+                    continue
+                start = bisect_left(prices[last], budget["min"] - subtotal)
+                # At most len(used) options can be ruled out by duplicate IDs.
+                for final in by_price[last][start:start + len(used) + 1]:
+                    if subtotal + final["visitCostKrw"] > budget["max"]:
+                        break
+                    if final["id"] not in used:
+                        day = {"day": 1}
+                        for slot, place in zip(periods, (*prefix, final)):
+                            day[slot] = {"places": [{"poiId": place["id"]}]}
+                        return {"itinerary": [day]}
+    return None
+
 
 def select_scope(req, catalog):
     from fastapi import HTTPException

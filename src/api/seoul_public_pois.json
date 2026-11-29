@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "scope": "서울 당일치기 / 일반 공개 장소 / 영업시간·가격·아티스트 연관 미보증",
+  "version": 2,
+  "scope": "서울 당일치기 / 일반 공개 장소 / 확인 유효기간 내 1인 기본 방문비와 운영시간",
   "items": [
     {
       "id": "curated:seoul:100867",
@@ -14,12 +14,77 @@
       "sourceSha256": "6a02594fcb2f1ce213cbff8fb14c28849be7a2304619f1c884cc31be58613872",
       "approved": true,
       "verifiedAt": "2026-11-10T10:12:13+00:00",
-      "reviewBy": "2026-12-10T10:12:13+00:00",
-      "artist": ""
+      "reviewBy": "2026-12-29T00:00:00+09:00",
+      "artist": "",
+      "openingHours": {
+        "status": "verified",
+        "verifiedAt": "2026-11-29T00:00:00+09:00",
+        "reviewBy": "2026-12-29T00:00:00+09:00",
+        "sourceUrl": "https://museum.seoul.go.kr/www/guide/vis/infomation.jsp?sso=ok",
+        "visitFrom": "2026-11-29",
+        "visitThrough": "2026-12-28",
+        "weekly": {
+          "0": [],
+          "1": [
+            [
+              540,
+              1080
+            ]
+          ],
+          "2": [
+            [
+              540,
+              1080
+            ]
+          ],
+          "3": [
+            [
+              540,
+              1080
+            ]
+          ],
+          "4": [
+            [
+              540,
+              1080
+            ]
+          ],
+          "5": [
+            [
+              540,
+              1080
+            ]
+          ],
+          "6": [
+            [
+              540,
+              1080
+            ]
+          ]
+        },
+        "dateOverrides": {
+          "2026-11-29": [
+            [
+              540,
+              1260
+            ]
+          ]
+        },
+        "evidence": "정규 방문은 공식 안내에서 확인한 공통 개방 시간만 사용. 11월 야간 확대는 확인된 날짜에 한정. https://mediahub.seoul.go.kr/archives/2019212"
+      },
+      "cost": {
+        "status": "verified",
+        "verifiedAt": "2026-11-29T00:00:00+09:00",
+        "reviewBy": "2026-12-29T00:00:00+09:00",
+        "sourceUrl": "https://museum.seoul.go.kr/www/guide/vis/infomation.jsp?sso=ok",
+        "scope": "per_person_visit",
+        "amountKrw": 0,
+        "evidence": "본관 상설전시 자유관람 무료. 주차와 별도 유료 전시는 제외."
+      }
     },
     {
       "id": "curated:seoul:100548",
-      "name": "남산골한옥마을",
+      "name": "남산골한옥마을 전통가옥",
       "address": "서울특별시 중구 퇴계로34길 28",
       "lat": 37.559304933707146,
       "lon": 126.994440072131,
@@ -29,12 +94,70 @@
       "sourceSha256": "66640f0d1d11897115c73222df1235592b55148b8a3e10d71f4b741a30336088",
       "approved": true,
       "verifiedAt": "2026-11-10T10:12:13+00:00",
-      "reviewBy": "2026-12-10T10:12:13+00:00",
-      "artist": ""
+      "reviewBy": "2026-12-29T00:00:00+09:00",
+      "artist": "",
+      "openingHours": {
+        "status": "verified",
+        "verifiedAt": "2026-11-29T00:00:00+09:00",
+        "reviewBy": "2026-12-29T00:00:00+09:00",
+        "sourceUrl": "https://hanokmaeul.co.kr/guide",
+        "visitFrom": "2026-11-29",
+        "visitThrough": "2026-12-28",
+        "weekly": {
+          "0": [],
+          "1": [
+            [
+              540,
+              1200
+            ]
+          ],
+          "2": [
+            [
+              540,
+              1200
+            ]
+          ],
+          "3": [
+            [
+              540,
+              1200
+            ]
+          ],
+          "4": [
+            [
+              540,
+              1200
+            ]
+          ],
+          "5": [
+            [
+              540,
+              1200
+            ]
+          ],
+          "6": [
+            [
+              540,
+              1200
+            ]
+          ]
+        },
+        "dateOverrides": {},
+        "evidence": "11월 폐장 안내가 달라 공통 운영 구간을 사용. 12월은 20시 폐장. https://hanokmaeul.co.kr/faq1"
+      },
+      "cost": {
+        "status": "verified",
+        "verifiedAt": "2026-11-29T00:00:00+09:00",
+        "reviewBy": "2026-12-29T00:00:00+09:00",
+        "sourceUrl": "https://hanokmaeul.co.kr/guide",
+        "scope": "per_person_visit",
+        "amountKrw": 0,
+        "evidence": "전통가옥 일반 입장 무료. 전통정원 운영시간과 선택 체험은 별도."
+      }
     },
     {
       "id": "curated:seoul:100291",
-      "name": "N서울타워",
+      "name": "N서울타워 전망대",
       "address": "서울특별시 용산구 남산공원길 105",
       "lat": 37.5511225714939,
       "lon": 126.987867837993,
@@ -44,8 +167,78 @@
       "sourceSha256": "1fe89a375a11061efc79cd1c3f44623716fa9a139c4a9cc494f2337084ab256a",
       "approved": true,
       "verifiedAt": "2026-11-10T10:12:13+00:00",
-      "reviewBy": "2026-12-10T10:12:13+00:00",
-      "artist": ""
+      "reviewBy": "2026-12-29T00:00:00+09:00",
+      "artist": "",
+      "openingHours": {
+        "status": "verified",
+        "verifiedAt": "2026-11-29T00:00:00+09:00",
+        "reviewBy": "2026-12-29T00:00:00+09:00",
+        "sourceUrl": "https://www.nseoultower.co.kr/visit/use.asp?os=W",
+        "visitFrom": "2026-11-29",
+        "visitThrough": "2026-12-28",
+        "weekly": {
+          "0": [
+            [
+              600,
+              1350
+            ]
+          ],
+          "1": [
+            [
+              600,
+              1350
+            ]
+          ],
+          "2": [
+            [
+              600,
+              1350
+            ]
+          ],
+          "3": [
+            [
+              600,
+              1350
+            ]
+          ],
+          "4": [
+            [
+              600,
+              1350
+            ]
+          ],
+          "5": [
+            [
+              600,
+              1380
+            ]
+          ],
+          "6": [
+            [
+              600,
+              1380
+            ]
+          ]
+        },
+        "dateOverrides": {
+          "2026-12-25": [
+            [
+              600,
+              1380
+            ]
+          ]
+        },
+        "evidence": "전망대 기준. 기상 또는 운영일정에 따라 변경 가능."
+      },
+      "cost": {
+        "status": "verified",
+        "verifiedAt": "2026-11-29T00:00:00+09:00",
+        "reviewBy": "2026-12-29T00:00:00+09:00",
+        "sourceUrl": "https://www.nseoultower.co.kr/visit/use2.asp",
+        "scope": "per_person_visit",
+        "amountKrw": 29000,
+        "evidence": "만 13세 이상 일반 대인 전망대 1인 요금. 소인·경로 요금 및 케이블카 별도."
+      }
     }
   ]
 }

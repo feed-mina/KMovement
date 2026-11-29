@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { trackEvent } from '@/lib/analytics/dataLayer';
 import { countItineraryPlaces } from '@/lib/analytics/itinerary';
 
-import { buildItineraryRequest, validateItineraryRequest, itineraryHttpError, classifyItineraryError, itineraryErrorMessage } from '@/lib/kride/itineraryRequest';
+import { buildItineraryRequest, validateItineraryRequest, itineraryHttpError, itineraryResultError, classifyItineraryError, itineraryErrorMessage } from '@/lib/kride/itineraryRequest';
 import type { ItineraryErrorKind } from '@/lib/kride/itineraryRequest';
 export type { ItineraryErrorKind } from '@/lib/kride/itineraryRequest';
 
@@ -110,7 +110,8 @@ export function useKrideItinerary(
             }
 
             const json = await requestItinerary(body, (t) => { timer = t; });
-            if (json.status === 'empty_candidates') throw new Error('empty_candidates');
+            const courseProblem = itineraryResultError(json);
+            if (courseProblem) throw courseProblem;
             const placeCount = countItineraryPlaces(json);
             if (placeCount === 0) throw new Error('empty_result');
             const itinerary = json.itinerary ?? [];
@@ -135,8 +136,8 @@ export function useKrideItinerary(
                 source: entryPoint === 'focus_retry' ? 'focus_retry' : 'focus_onboarding',
             });
         } catch (err: any) {
-            if (err?.message !== "empty_candidates") console.error("[useKrideItinerary]", err);
             const kind = classifyError(err);
+            if (kind !== "candidates") console.error("[useKrideItinerary]", err);
             setCandidatesUnavailable(kind === 'candidates');
             setRequiresLogin(kind === 'login');
             setErrorKind(kind);

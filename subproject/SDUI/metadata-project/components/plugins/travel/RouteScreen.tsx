@@ -23,7 +23,7 @@ import Skeleton from '@/components/utils/Skeleton';
 import KrideStatePanel, { KrideStateChips } from '@/components/fields/kride/atoms/KrideStatePanel';
 import { trackEvent } from '@/lib/analytics/dataLayer';
 import { countItineraryPlaces } from '@/lib/analytics/itinerary';
-import { buildItineraryRequest, validateItineraryRequest, itineraryHttpError, classifyItineraryError, itineraryErrorMessage } from '@/lib/kride/itineraryRequest';
+import { buildItineraryRequest, validateItineraryRequest, itineraryHttpError, itineraryResultError, classifyItineraryError, itineraryErrorMessage } from '@/lib/kride/itineraryRequest';
 
 // [동선] 화면 컨트롤러. 기본=TourAPI 최근접이웃 / AI=선호 기반 FastAPI 일정.
 // Epic #74 · #77 · #85.
@@ -164,7 +164,8 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             if (!res.ok) throw itineraryHttpError(res.status, await res.json().catch(() => ({})));
             const result = await res.json();
             setAiScope(result.scopeNotice ?? '');
-            if (result.status === 'empty_candidates') throw new Error('empty_candidates');
+            const courseProblem = itineraryResultError(result);
+            if (courseProblem) throw courseProblem;
             const placeCount = countItineraryPlaces(result);
             if (placeCount === 0) throw new Error('empty_result');
             fetchedKeyRef.current = key;

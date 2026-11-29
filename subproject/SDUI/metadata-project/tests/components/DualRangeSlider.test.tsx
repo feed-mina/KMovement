@@ -9,9 +9,9 @@ describe("DualRangeSlider", () => {
         const { container } = render(
             <DualRangeSlider id="budget" data={{}} onChange={jest.fn()} />
         );
-        expect(screen.getByText("₩30,000 ~ ₩2,000,000")).toBeInTheDocument();
+        expect(screen.getByText("₩0 ~ ₩2,000,000")).toBeInTheDocument();
         // 요약 라벨 래퍼는 text-center 정적 블록 (left: % 절대배치 시 좌측 잘림 버그)
-        const summary = screen.getByText("₩30,000 ~ ₩2,000,000").parentElement!;
+        const summary = screen.getByText("₩0 ~ ₩2,000,000").parentElement!;
         expect(summary.className).toContain("text-center");
         expect(summary.style.left).toBe("");
         expect(container).toBeInTheDocument();
