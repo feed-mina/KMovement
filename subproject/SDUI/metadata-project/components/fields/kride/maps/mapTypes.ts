@@ -16,6 +16,10 @@ export type RouteMapMarker = {
   lng: number;
   coordinateSource?: 'poi' | 'itinerary' | 'geocode' | string;
   imageUrl?: string;
+  /** 규칙으로 정한 선정 이유(자료 근거) */
+  selectionReason?: string;
+  /** AI가 쓴 한 줄 설명 */
+  aiReason?: string;
   externalUrls?: {
     kakao?: string;
     google?: string;

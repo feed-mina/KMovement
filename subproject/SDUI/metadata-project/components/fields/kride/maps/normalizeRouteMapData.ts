@@ -14,7 +14,13 @@ type PlaceMeta = {
   slot?: string;
   description?: string;
   address?: string;
+  selectionReason?: string;
+  aiReason?: string;
 };
+
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
 
 function toNumber(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -82,6 +88,8 @@ function buildPlaceLookup(places: any[]): Map<string, PlaceMeta> {
       slot: place?.slot,
       description: readDescription(place),
       address: place?.address,
+      selectionReason: text(place?.selectionReason),
+      aiReason: text(place?.aiReason),
     });
   });
   return lookup;
@@ -117,6 +125,8 @@ function normalizeMarker(rawMarker: any, index: number, placeLookup: Map<string,
     lng,
     coordinateSource: rawMarker?.coordinateSource ?? rawMarker?.coordinate_source,
     imageUrl: rawMarker?.imageUrl ?? rawMarker?.image_url ?? rawMarker?.thumbnailUrl,
+    selectionReason: text(rawMarker?.selectionReason) ?? placeMeta?.selectionReason,
+    aiReason: text(rawMarker?.aiReason) ?? placeMeta?.aiReason,
     externalUrls: rawMarker?.externalUrls ?? rawMarker?.external_urls,
   };
 }
