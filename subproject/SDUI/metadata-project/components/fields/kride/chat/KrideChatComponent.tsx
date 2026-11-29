@@ -57,7 +57,7 @@ export default function KrideChatComponent({ meta, data, onCloseModal }: KrideCh
   const suggestions = data?.suggestions ?? (data?.courseContext ? ({ko:['첫 번째 장소를 설명해 줘','두 번째 장소의 공식 안내를 보여줘'],en:['Tell me about the first stop','Show the official guide for the second stop'],ja:['最初の場所について教えて','2番目の場所の公式案内を見せて']}[locale]) : DEFAULT_SUGGESTIONS);
 
   const auth=useAuth();
-  const { messages, isLoading, error, send, abort, reset, retry } = useKrideChatStream({
+  const { messages, isLoading, error, send, abort, reset, retry, needsConsent, retryWithConsent } = useKrideChatStream({
     contextOverride: data?.contextOverride,
     courseContext: data?.courseContext,
     responseLocale: locale,
@@ -122,6 +122,7 @@ export default function KrideChatComponent({ meta, data, onCloseModal }: KrideCh
         <Thread messages={messages} />
       )}
 
+      {needsConsent&&!error&&<div role="status" className="kride-chat-retry"><p>아티스트 연관·예산을 확인하지 않은 일반 장소 코스로 받아볼까요?</p><button disabled={isLoading} onClick={()=>void retryWithConsent()}>일반 장소 코스로 받기</button></div>}
       {error&&<div role="alert" className="kride-chat-retry"><p>{error}</p><button disabled={isLoading} onClick={()=>void retry()}>다시 시도</button></div>}
       <button className="kride-chat-end" onClick={()=>{reset();onCloseModal?.()}}>대화 종료</button>
 
