@@ -83,4 +83,13 @@ describe('normalizeRouteMapData', () => {
     expect(preferNonEmptyMarkers([], existing)).toBe(existing);
     expect(preferNonEmptyMarkers([{ name: '광장시장' }], existing)).toEqual([{ name: '광장시장' }]);
   });
+
+  it('carries the per-place selection reason and AI reason from the itinerary onto markers', () => {
+    const data = normalizeRouteMapData({
+      itinerary: [{ day: 1, morning: { places: [{ name: '연세로50길', selectionReason: '오전에 문을 여는 곳', aiReason: '촬영지라 골랐어요' }] } }],
+      mapData: { markers: [{ id: 'p1', name: '연세로50길', lat: 37.55, lng: 126.93, day: 1, slot: 'morning' }] },
+    });
+    expect(data.markers[0].selectionReason).toBe('오전에 문을 여는 곳');
+    expect(data.markers[0].aiReason).toBe('촬영지라 골랐어요');
+  });
 });

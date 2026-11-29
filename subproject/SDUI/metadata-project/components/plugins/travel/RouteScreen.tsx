@@ -290,13 +290,20 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             )}
 
             {mode === 'ai' && aiScope && <p role="status">{aiScope}</p>}
-            {mode === 'ai' && aiSummary && aiData !== null && (
+            {mode === 'ai' && aiData !== null && !aiLoading && !aiError && (aiSummary ? (
                 <div className="route-ai-summary" aria-label="AI 추천 이유">
                     <strong>AI가 이렇게 골랐어요</strong>
                     <p>{aiSummary}</p>
                     <small>AI가 받은 장소 자료(테마·시간대·종류·작품명)로 쓴 설명이에요. 장소마다 선정 이유도 함께 확인하세요.</small>
                 </div>
-            )}
+            ) : markers.length > 0 && (
+                // AI 설명을 받지 못하고 규칙으로 코스를 짠 경우에도 왜 골랐는지는 보여 준다.
+                <div className="route-ai-summary" aria-label="코스 선정 이유">
+                    <strong>이렇게 골랐어요</strong>
+                    <p>{region} · {purpose} 조건에 맞고, 방문하는 시간대(오전·오후·저녁)에 문을 여는 곳을 동선이 이어지게 골랐어요.</p>
+                    <small>이번 코스는 AI 설명 없이 자료 기준으로 골랐어요. 장소마다 선정 이유를 확인하세요.</small>
+                </div>
+            ))}
             {mode === 'tour' && loading && <RouteSkeleton label="기본 코스를 불러오는 중" />}
             {mode === 'tour' && !loading && !error && tourFallback && (
                 <p className="route-tour-fallback" role="status">관광공사 자료를 지금 받지 못해서, 우리가 모아 둔 이 지역 성지 장소로 보여 드려요.</p>
@@ -374,6 +381,8 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                                                                 <p className="route-stop__meta">
                                                                     {[m.slot ? (SLOT_LABEL[m.slot] ?? m.slot) : null, m.address].filter(Boolean).join(' · ')}
                                                                 </p>
+                                                                {m.selectionReason && <p className="route-stop__why">선정 이유 · {m.selectionReason}</p>}
+                                                                {m.aiReason && <p className="route-stop__ai-why">AI 설명 · {m.aiReason}</p>}
                                                                 <MotionButton type="button" className="route-stop__directions" aria-label={m.name + ' 길찾기'}
                                                                     onClick={() => openDirections({id: m.id, name: m.name, address: m.address, lat: m.lat, lon: m.lng})}>여기로 길찾기</MotionButton>
                                                                 {next && <p className="route-stop__leg">↓ {legLabel(haversineKm(m, next))}</p>}
