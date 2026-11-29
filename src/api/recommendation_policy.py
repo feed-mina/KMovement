@@ -185,6 +185,33 @@ def _feasible(places, budget):
     return None
 
 
+# Course themes from the web form. Matching uses only catalog facts (place type, public-data
+# category, name); a place that matches no fact is never presented as matching the theme.
+THEMES = {"성지순례": "holy", "맛집투어": "food", "맛집": "food", "자연·힐링": "nature", "자연힐링": "nature",
+          "자연": "nature", "힐링": "nature"}
+FOOD_CATEGORIES = {"restaurant", "cafe"}
+NATURE_WORDS = ("공원", "숲", "한강", "호수", "정원", "수목원", "해변", "해수욕장", "계곡", "둘레길",
+                "오름", "폭포", "생태", "산책로", "저수지", "강변", "자연휴양림", "식물원", "등산로")
+
+def themes_of(purposes):
+    return {THEMES[p.strip()] for p in purposes if isinstance(p, str) and p.strip() in THEMES}
+
+def matches_theme(place, themes):
+    if not themes:
+        return True
+    name = place.get("name", "") if isinstance(place.get("name"), str) else ""
+    for theme in themes:
+        if theme == "holy" and (place.get("placeType") == "HOLY" or place.get("artistEvidence")):
+            return True
+        if theme == "food" and place.get("subCategory") in FOOD_CATEGORIES:
+            return True
+        if theme == "nature" and any(word in name for word in NATURE_WORDS):
+            return True
+    return False
+
+def themed(places, themes):
+    return {k: v for k, v in places.items() if matches_theme(v, themes)}
+
 def select_scope(req, catalog):
     """Returns (candidates, general, unverified). Verified places always come first;
     PENDING visit-hour places are added only after explicit consent."""
@@ -203,17 +230,23 @@ def select_scope(req, catalog):
             general = False
     else:
         general = False
-    if len(exact) >= MIN_VERIFIED_FOR_COURSE:
-        return exact, general, False
+    themes = themes_of(req.purposes)
+    exact_fit = themed(exact, themes)  # == exact when no theme was chosen
+    if len(exact_fit) >= MIN_VERIFIED_FOR_COURSE:
+        return exact_fit, general, False
     loose = candidates(req, catalog, general=general, unverified=True)
     if not loose and req.artistIds and not general:
         loose = candidates(req, catalog, general=True, unverified=True)
         general = bool(loose)
-    if len(loose) <= len(exact):
+    loose_fit = themed(loose, themes)
+    if len(loose_fit) <= len(exact_fit) and len(loose) <= len(exact):
         return exact, general, False
     if not ack:
         if exact:
             return exact, general, False
         raise HTTPException(422, {"code": "consent_required",
             "message": "영업시간·방문비를 아직 확인하지 않은 장소만 있어요. 확인 필요 장소로 코스를 받으려면 직접 동의해 주세요."})
+    # A theme that can fill a course on its own keeps the course on theme.
+    if len(loose_fit) >= MIN_VERIFIED_FOR_COURSE:
+        return loose_fit, general, True
     return loose, general, True

@@ -193,6 +193,11 @@ class HolyWorkflowPostgresTest {
                 assertThat(item.path("openingHours").path("status").asText()).isEqualTo("unverified");
                 assertThat(item.path("openingHours").path("verifiedAt").isMissingNode()).isTrue();
                 assertThat(item.path("cost").path("status").asText()).isEqualTo("unknown");
+                // V129: theme fields come straight from tour_poi (no invented values).
+                var row=jdbc.queryForMap("SELECT content_type_id,raw_json->>'sub_category' AS sub,artist FROM tour_poi WHERE poi_sqno=?",poi);
+                assertThat(item.path("placeType").isNull()?null:item.path("placeType").asText()).isEqualTo(row.get("content_type_id"));
+                if(row.get("sub")!=null&&!row.get("sub").toString().isEmpty())assertThat(item.path("subCategory").asText()).isEqualTo(row.get("sub"));
+                else assertThat(item.path("subCategory").isNull()).isTrue();
             }
             assertThat(found).isTrue();
             jdbc.update("UPDATE poi_visit_policy SET status='REVOKED' WHERE poi_sqno=?",poi);
