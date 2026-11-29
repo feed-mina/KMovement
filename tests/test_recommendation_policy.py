@@ -92,7 +92,7 @@ class RecommendationPolicyTests(unittest.TestCase):
         response=SimpleNamespace(usage=object(),choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(raw)))])
         create=unittest.mock.Mock(return_value=response)
         client=SimpleNamespace(close=lambda:None,chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
-        with patch.dict(os.environ,{"GROQ_API_KEY":"synthetic"}),patch.dict(sys.modules,{"groq":SimpleNamespace(Groq=lambda **kw:client)}),\
+        with patch.dict(os.environ,{"GROQ_API_KEY":"synthetic", "KRIDE_AI_MODEL":"synthetic"}),patch.dict(sys.modules,{"groq":SimpleNamespace(Groq=lambda **kw:client, APIError=RuntimeError)}),\
              patch.object(api,"public_catalog",side_effect=[initial,current]),patch.object(api,"validate_signing_configuration"),\
              patch.object(api.ai_runtime,"model_settings",return_value=("synthetic",100)),patch.object(api,"reserve_budget",return_value="r"),\
              patch.object(api,"record_usage",return_value={"inputTokens":1}),patch.object(api,"issue_context",return_value={}):
@@ -117,7 +117,9 @@ class RecommendationPolicyTests(unittest.TestCase):
         p=place(cost=20000);q=place('poi:2',cost=20000)
         result,_=self.generate({'poi:1':p,'poi:2':q},{'poi:1':p,'poi:2':q},
           {'itinerary':[{'morning':{'places':[{'poiId':'poi:1'}]},'afternoon':{'places':[{'poiId':'poi:2'}]}}]})
-        self.assertFalse(result['itinerary']);self.assertEqual(result['status'],'empty_result')
+        self.assertEqual(result['visitCostTotalKrw'], 20000)
+        self.assertEqual(result['resolvedMarkerCount'], 1)
+        self.assertEqual(result['generationSource'], 'verified_fallback')
     def test_other_region_cannot_block_requested_region_fallback(self):
         p=place();p['address']='부산 시험 주소'
         q=place('poi:2',artist_id=38)
@@ -197,3 +199,16 @@ class PendingVisitPolicyTests(unittest.TestCase):
             self.assertEqual(set(both),{"poi:1","poi:9"});self.assertEqual(both["poi:1"]["name"],"검증 시험 장소")
             get.assert_called_once_with("http://spring/api/v1/tour/recommendation-catalog/pending",timeout=8)
 if __name__=="__main__":unittest.main()
+
+
+class FeasibleCourseUnknownCostTests(unittest.TestCase):
+    def test_unknown_cost_place_makes_course_feasible_only_with_it(self):
+        from src.api.recommendation_policy import find_feasible_course
+        known = {"id": "poi:1", "allowedSlots": ["morning"], "visitCostKrw": 1000}
+        pending = {"id": "poi:2", "allowedSlots": ["afternoon"], "visitCostKrw": None}
+        plan = find_feasible_course([known, pending], {"min": 5000, "max": 10000})
+        self.assertIsNotNone(plan)
+        chosen = {s["places"][0]["poiId"] for k, s in plan["itinerary"][0].items() if k != "day"}
+        self.assertIn("poi:2", chosen)
+        # An all-known course below the minimum is still rejected.
+        self.assertIsNone(find_feasible_course([known], {"min": 5000, "max": 10000}))

@@ -47,6 +47,9 @@ def curated_catalog(path=None, now=None):
         result[identity] = dict(id=identity, poi_id=identity, name=row['name'], address=row['address'],
             lat=lat, lon=lon, artist='', sourceUrl=row['sourceUrl'], coordinateSourceUrl=row['coordinateSourceUrl'],
             verifiedAt=row['verifiedAt'], reviewBy=row['reviewBy'], visibility='PUBLIC', evidenceGrade='OFFICIAL_LOCATION')
+        for field in ('openingHours', 'cost'):
+            if isinstance(row.get(field), dict):
+                result[identity][field] = row[field]
     return result
 
 

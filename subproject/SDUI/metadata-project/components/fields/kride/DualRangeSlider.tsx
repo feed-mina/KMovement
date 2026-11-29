@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import RangeTrack from "./atoms/RangeTrack";
 
-const MIN = 30000;
+const MIN = 0;
 const MAX = 2000000;
 const STEP = 10000;
 
@@ -33,13 +33,13 @@ export default function DualRangeSlider({ id, data, onChange }: any) {
   }, [editingMin, editingMax]);
 
   const handleMinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = Math.min(Number(e.target.value), localMax - STEP);
+    const v = Math.min(Number(e.target.value), localMax);
     setLocalMin(v);
     onChange?.("budget", { min: v, max: localMax });
   };
 
   const handleMaxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = Math.max(Number(e.target.value), localMin + STEP);
+    const v = Math.max(Number(e.target.value), localMin);
     setLocalMax(v);
     onChange?.("budget", { min: localMin, max: v });
   };
@@ -56,11 +56,11 @@ export default function DualRangeSlider({ id, data, onChange }: any) {
     if (!isNaN(parsed)) {
       const clamped = clampToStep(parsed);
       if (which === "min") {
-        const v = Math.min(clamped, localMax - STEP);
+        const v = Math.min(clamped, localMax);
         setLocalMin(v);
         onChange?.("budget", { min: v, max: localMax });
       } else {
-        const v = Math.max(clamped, localMin + STEP);
+        const v = Math.max(clamped, localMin);
         setLocalMax(v);
         onChange?.("budget", { min: localMin, max: v });
       }

@@ -24,13 +24,20 @@ def test_real_chroma_persistence_and_live_revocation(tmp_path):
 
 
 def test_curated_locations_bypass_legacy_first_300_without_mutating_it(monkeypatch):
+    from datetime import datetime, timezone
+    from functools import partial
     import httpx
+    from src.api import public_search
     from src.api.public_search import public_catalog, curated_catalog
     monkeypatch.setenv('KRIDE_PUBLIC_CATALOG_URL','https://fixture.test')
     rows=[{'contentId':i,'title':'출처 없음','addr':'서울','mapY':37.5,'mapX':127,'sourceUrl':''} for i in range(300)]
     monkeypatch.setattr(httpx,'get',lambda *_a,**_k:httpx.Response(200,json={'data':rows},request=httpx.Request('GET','https://fixture.test')))
-    curated=curated_catalog()
+    reviewed_time = datetime(2026, 11, 29, tzinfo=timezone.utc)
+    curated = curated_catalog(now=reviewed_time)
+    monkeypatch.setattr(public_search, 'curated_catalog', partial(curated_catalog, now=reviewed_time))
     assert len(curated)==3 and set(public_catalog())==set(curated)
+    assert {p['cost']['amountKrw'] for p in curated.values()} == {0, 29000}
+    assert all(p['openingHours']['status'] == 'verified' for p in curated.values())
     assert all(p['artist']=='' and p['sourceUrl']==p['coordinateSourceUrl'] for p in curated.values())
     assert all(r['sourceUrl']=='' for r in rows)
 
@@ -45,7 +52,7 @@ def test_withdrawn_expired_or_invalid_coordinate_candidates_are_ineligible(tmp_p
     payload['items'][1]['reviewBy']='2026-10-01T00:00:00+00:00'
     payload['items'][2]['lat']=float('nan')
     path=tmp_path/'catalog.json';path.write_text(json.dumps(payload),encoding='utf-8')
-    assert curated_catalog(path,datetime(2026,10,7,tzinfo=timezone.utc))=={}
+    assert curated_catalog(path,datetime(2026,11,29,tzinfo=timezone.utc))=={}
 
 
 def test_empty_refresh_refuses_to_destroy_existing_index(tmp_path):

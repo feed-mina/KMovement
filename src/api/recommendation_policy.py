@@ -1,5 +1,7 @@
 """Eligibility is checked against current DB facts, never names or generated claims."""
+from bisect import bisect_left
 from datetime import date, datetime, timezone
+from itertools import combinations, product
 from urllib.parse import urlparse
 
 SLOTS = {"morning": (540, 570), "afternoon": (780, 810), "evening": (1080, 1110)}
@@ -35,7 +37,12 @@ def open_slots(place, visit_date, now=None, allow_unverified=False):
     if not (current_review(h, now) or (allow_unverified and unverified_hours(h))):
         return []
     try:
-        weekday = str(date.fromisoformat(visit_date).weekday())  # Monday=0, KST visit date
+        visit = date.fromisoformat(visit_date)
+        if ("visitFrom" in h and visit < date.fromisoformat(h["visitFrom"])) or (
+            "visitThrough" in h and visit > date.fromisoformat(h["visitThrough"])
+        ):
+            return []
+        weekday = str(visit.weekday())  # Monday=0, KST visit date
         overrides = h.get("dateOverrides", {})
         if not isinstance(overrides, dict):
             return []
@@ -83,7 +90,7 @@ def unverified_cost(place):
         return True, c["amountKrw"]
     return False, None
 
-def candidates(req, catalog, general=False, now=None, unverified=False):
+def candidates(req, catalog, general=False, now=None, unverified=False, *, enforce_ceiling=True, require_open_slot=True):
     """unverified=True also admits PENDING visit-hour places (consent required by the caller)."""
     admitted = {}
     for identity, p in catalog.items():
@@ -96,15 +103,19 @@ def candidates(req, catalog, general=False, now=None, unverified=False):
             continue
         if pending:
             usable, amount = unverified_cost(p)
-            if not usable or (amount is not None and amount > req.budget["max"]):
+            if not usable:
                 continue
         else:
             amount = cost_amount(p, now)
-            if amount is None or amount > req.budget["max"]:
+            if amount is None:
                 continue
+        if enforce_ceiling and amount is not None and amount > req.budget["max"]:
+            continue
         slots = open_slots(p, req.visitDate, now, allow_unverified=pending)
         evidence = verified_relations(p, req.artistIds, now)
-        if not slots:
+        hours = p.get("openingHours", {})
+        hours_known = current_review(hours, now) or (pending and unverified_hours(hours))
+        if not slots and (require_open_slot or not hours_known):
             continue
         if req.artistIds and not general and not evidence:
             continue
@@ -127,6 +138,52 @@ def check_budget(plan, budget):
     return budget["min"] <= total <= budget["max"], total
 
 MIN_VERIFIED_FOR_COURSE = 3  # fewer verified places than slots → top up with consented PENDING ones
+
+def find_feasible_course(places, budget):
+    """Find a nonempty assignment with distinct places and an inclusive total.
+    Unknown (consented PENDING) costs count as 0; check_budget then only enforces the maximum."""
+    known = [p for p in places if p.get("visitCostKrw") is not None]
+    plan = _feasible(known, budget)
+    if plan is None and len(known) < len(places):
+        zeroed = [{**p, "visitCostKrw": 0} if p.get("visitCostKrw") is None else p for p in places]
+        plan = _feasible(zeroed, {"min": 0, "max": budget["max"]})
+        if plan is not None:
+            unknown = {p["id"] for p in places if p.get("visitCostKrw") is None}
+            chosen = {s["places"][0]["poiId"] for k, s in plan["itinerary"][0].items() if k in SLOTS}
+            if not chosen & unknown:
+                plan = None  # an all-known course below the minimum is not a valid course
+    return plan
+
+
+def _feasible(places, budget):
+    by_slot = {slot: [place for place in places if slot in place["allowedSlots"]] for slot in SLOTS}
+    by_price = {slot: sorted(rows, key=lambda place: place["visitCostKrw"])
+                for slot, rows in by_slot.items()}
+    prices = {slot: [place["visitCostKrw"] for place in rows] for slot, rows in by_price.items()}
+    open_periods = [slot for slot in SLOTS if by_slot[slot]]
+
+    for count in range(len(open_periods), 0, -1):
+        for periods in combinations(open_periods, count):
+            *earlier, last = periods
+            for prefix in product(*(by_slot[slot] for slot in earlier)):
+                used = {place["id"] for place in prefix}
+                if len(used) != len(prefix):
+                    continue
+                subtotal = sum(place["visitCostKrw"] for place in prefix)
+                if subtotal > budget["max"]:
+                    continue
+                start = bisect_left(prices[last], budget["min"] - subtotal)
+                # At most len(used) options can be ruled out by duplicate IDs.
+                for final in by_price[last][start:start + len(used) + 1]:
+                    if subtotal + final["visitCostKrw"] > budget["max"]:
+                        break
+                    if final["id"] not in used:
+                        day = {"day": 1}
+                        for slot, place in zip(periods, (*prefix, final)):
+                            day[slot] = {"places": [{"poiId": place["id"]}]}
+                        return {"itinerary": [day]}
+    return None
+
 
 def select_scope(req, catalog):
     """Returns (candidates, general, unverified). Verified places always come first;

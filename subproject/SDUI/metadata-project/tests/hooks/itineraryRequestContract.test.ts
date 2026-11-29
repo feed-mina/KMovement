@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useKrideItinerary } from '@/components/DynamicEngine/hook/useKrideItinerary';
-import { buildItineraryRequest, validateItineraryRequest, itineraryHttpError, classifyItineraryError, itineraryErrorMessage } from '@/lib/kride/itineraryRequest';
+import { itineraryResultError, buildItineraryRequest, validateItineraryRequest, itineraryHttpError, classifyItineraryError, itineraryErrorMessage } from '@/lib/kride/itineraryRequest';
 jest.mock('@/lib/analytics/dataLayer', () => ({ trackEvent: jest.fn() }));
 
 const form = { duration: 'day', selectedRegions: [{ name: '서울' }], selectedArtists: [{ name: 'BTS', artistId: 1 }], visitDate: '2026-10-26', budget: [30000, 200000], responseLocale: 'ja', acknowledgeUnverifiedConditions: true };
@@ -10,7 +10,7 @@ beforeEach(() => { global.fetch = jest.fn().mockResolvedValue({ ok: true, status
 
 test('builder preserves names, slider budget, locale and explicit consent', () => {
     expect(buildItineraryRequest(form)).toEqual({ duration: '당일치기', artists: ['BTS'], artistIds: [1], visitDate: '2026-10-26', regions: ['서울'], purposes: [], budget: { min: 30000, max: 200000 }, responseLocale: 'ja', acknowledgeUnverifiedConditions: true });
-    expect(buildItineraryRequest({ regions: ['서울'] })).toMatchObject({ budget: { min: 30000, max: 2000000 }, acknowledgeUnverifiedConditions: false });
+    expect(buildItineraryRequest({ regions: ['서울'] })).toMatchObject({ budget: { min: 0, max: 2000000 }, acknowledgeUnverifiedConditions: false });
 });
 
 test.each([false, undefined, 'true', 1])('never treats %s as explicit consent', consent => {
@@ -73,4 +73,12 @@ test('returning to confirmation permits one new explicit request without enablin
     rerender({enabled:true});
     await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(2));
     expect(JSON.parse((fetch as jest.Mock).mock.calls[1][1].body).acknowledgeUnverifiedConditions).toBe(false);
+});
+
+test('shows a corrective message for visit-budget and opening-time results', () => {
+    const budget = itineraryResultError({ status: 'empty_candidates', reasonCode: 'budget_no_combination' });
+    const date = itineraryResultError({ status: 'empty_candidates', reasonCode: 'no_open_slot' });
+    expect(itineraryErrorMessage(budget)).toContain('최소 방문비를 낮추거나');
+    expect(itineraryErrorMessage(date)).toContain('날짜를 바꿔');
+    expect(itineraryResultError({ status: 'ok' })).toBeUndefined();
 });

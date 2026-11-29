@@ -1,5 +1,5 @@
 /** Shared request contract for the quick planner and onboarding result screen. */
-export type ItineraryErrorKind = 'no-route' | 'server' | 'timeout' | 'offline' | 'network' | 'login' | 'forbidden' | 'consent' | 'unsupported' | 'validation' | 'limit' | 'upstream' | 'unavailable' | 'candidates' | 'unknown';
+export type ItineraryErrorKind = 'no-route' | 'budget' | 'no-open-slot' | 'catalog-changed' | 'server' | 'timeout' | 'offline' | 'network' | 'login' | 'forbidden' | 'consent' | 'unsupported' | 'validation' | 'limit' | 'upstream' | 'unavailable' | 'candidates' | 'unknown';
 
 export class ItineraryRequestError extends Error {
     constructor(public kind: ItineraryErrorKind, public status?: number, public detail?: string) {
@@ -35,7 +35,7 @@ export function buildItineraryRequest(form: Record<string, unknown>): ItineraryR
     if (typeof rawDuration !== 'string') throw new ItineraryRequestError('validation');
     const locale = form.responseLocale ?? 'ko';
     if (locale !== 'ko' && locale !== 'en' && locale !== 'ja') throw new ItineraryRequestError('validation');
-    let budget = form.budget ?? { min: 30000, max: 2000000 };
+    let budget = form.budget ?? { min: 0, max: 2000000 };
     if (Array.isArray(budget)) {
         if (budget.length !== 2) throw new ItineraryRequestError('validation');
         budget = { min: budget[0], max: budget[1] };
@@ -87,6 +87,14 @@ export function itineraryHttpError(status: number, payload: unknown): ItineraryR
     return new ItineraryRequestError(kind, status, detail);
 }
 
+export function itineraryResultError(result: { status?: string; reasonCode?: string }): ItineraryRequestError | undefined {
+    if (result.reasonCode === 'budget_no_combination') return new ItineraryRequestError('budget');
+    if (result.reasonCode === 'no_open_slot') return new ItineraryRequestError('no-open-slot');
+    if (result.reasonCode === 'catalog_changed') return new ItineraryRequestError('catalog-changed');
+    if (result.status === 'empty_candidates') return new ItineraryRequestError('candidates');
+    if (result.status === 'empty_result') return new ItineraryRequestError('no-route');
+}
+
 export function classifyItineraryError(error: unknown): ItineraryErrorKind {
     if (error instanceof ItineraryRequestError) return error.kind;
     const { name = '', message = '' } = (error ?? {}) as { name?: string; message?: string };
@@ -114,6 +122,9 @@ export function itineraryErrorMessage(error: unknown): string {
         network: '추천 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',
         candidates: '선택한 아티스트·휴무일·영업시간·방문비 조건을 확인한 후보가 아직 없습니다.',
         'no-route': '조건에 맞는 코스를 찾지 못했어요. 여행 목적을 바꿔 다시 시도해 주세요.',
+        budget: '선택한 방문비 범위에 맞는 코스가 없어요. 최소 방문비를 낮추거나 최대 방문비를 높여 주세요.',
+        'no-open-slot': '선택한 날짜의 오전·오후·저녁 방문 시간에 맞는 장소가 없어요. 날짜를 바꿔 주세요.',
+        'catalog-changed': '코스를 만드는 중에 방문 조건이 바뀌었어요. 한 번 더 찾아 주세요.',
         server: '추천 서버에 문제가 있어요. 잠시 후 다시 시도해 주세요.',
         unknown: '코스를 만들지 못했어요. 잠시 후 다시 시도해 주세요.',
     };

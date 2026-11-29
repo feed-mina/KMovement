@@ -105,3 +105,89 @@ def test_cpu_entrypoint_exposes_only_selected_features():
     assert client.post('/api/public/itinerary',json={}).status_code==401
     assert client.get('/api/users/7/route-history').status_code==404
     assert client.post('/jobs/celery/embed',json={'texts':['x']}).status_code==404
+
+def test_reviewed_seoul_fallback_handles_free_route_and_tower_ceiling(monkeypatch):
+    from datetime import datetime, timezone
+    from src.api import public_itinerary as module, recommendation_policy as policy
+    from src.api.public_search import curated_catalog
+
+    now = datetime(2026, 11, 29, tzinfo=timezone.utc)
+
+    class ReviewClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+
+    monkeypatch.setattr(policy, 'datetime', ReviewClock)
+    monkeypatch.delenv('GROQ_API_KEY', raising=False)
+    source = curated_catalog(now=now)
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: source)
+    req = module.PublicItineraryRequest(regions=['서울'], visitDate='2026-11-29', budget={'min': 0, 'max': 0})
+
+    result = module.generate_public(req, '7')
+    assert result['generationSource'] == 'verified_fallback'
+    assert result['visitCostTotalKrw'] == 0
+    assert result['resolvedMarkerCount'] == 2
+    assert result['usage'] is None
+    assert result['courseContext']
+
+    req.budget['max'] = 29000
+    result = module.generate_public(req, '7')
+    assert result['visitCostTotalKrw'] == 29000
+    assert result['resolvedMarkerCount'] == 3
+    assert all(marker['slot'] != 'morning' for marker in result['mapData']['markers']
+               if marker['id'] == 'curated:seoul:100291')
+
+    req.visitDate = '2026-11-30'
+    req.budget['max'] = 28999
+    assert module.generate_public(req, '7')['reasonCode'] == 'budget_no_combination'
+    req.visitDate = '2027-01-01'
+    assert module.generate_public(req, '7')['reasonCode'] == 'no_open_slot'
+
+
+def test_feasible_place_outside_first_fifteen_is_available_to_generation(monkeypatch):
+    from src.api import public_itinerary as module
+    from tests.test_recommendation_policy import place
+
+    source = {p['id']: p for p in [place(f'poi:{i:02}', cost=0) for i in range(1, 16)]}
+    source['poi:16'] = place('poi:16', cost=29000)
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: source)
+    req = module.PublicItineraryRequest(regions=['서울'], visitDate='2026-11-29', budget={'min': 29000, 'max': 29000})
+
+    def generated(_identity, _system, prompt):
+        import json
+        assert 'poi:16' in {p['poiId'] for p in json.loads(prompt)['candidates']}
+        return {}, None
+
+    monkeypatch.setattr(module, '_model_course', generated)
+    result = module.generate_public(req, '7')
+    assert result['visitCostTotalKrw'] == 29000
+    assert result['generationSource'] == 'verified_fallback'
+
+
+def test_model_transport_failure_keeps_reserved_usage_and_uses_verified_plan(monkeypatch):
+    import groq
+    from httpx import Request
+    from src.api import public_itinerary as module
+    from tests.test_recommendation_policy import place
+
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: {'poi:1': place()})
+    monkeypatch.setenv('GROQ_API_KEY', 'fixture')
+    monkeypatch.setenv('KRIDE_AI_MODEL', 'fixture-model')
+    reserve, calls, close = [], [], []
+    monkeypatch.setattr(module, 'reserve_budget', lambda *args: reserve.append(args))
+
+    def unavailable(**kwargs):
+        calls.append(kwargs)
+        raise groq.APIError('fixture unavailable', Request('POST', 'https://example.test'), body=None)
+
+    monkeypatch.setattr(groq, 'Groq', lambda **kwargs: SimpleNamespace(
+        close=lambda: close.append(True),
+        chat=SimpleNamespace(completions=SimpleNamespace(create=unavailable)),
+    ))
+    req = module.PublicItineraryRequest(regions=['서울'], visitDate='2026-11-29')
+    result = module.generate_public(req, '7')
+    assert result['visitCostTotalKrw'] == 10000
+    assert result['generationSource'] == 'verified_fallback'
+    assert result['usage'] is None
+    assert len(reserve) == len(calls) == len(close) == 1
