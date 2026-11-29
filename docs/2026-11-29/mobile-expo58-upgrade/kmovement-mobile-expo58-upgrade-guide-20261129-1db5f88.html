@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KMovement 모바일 · Expo Go 58 테스트 준비 가이드</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8fafc;color:#0f172a;font:16px/1.6 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit;text-decoration:none}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1152px;margin:0 auto;padding:0 16px 96px}
+.nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);border-bottom:1px solid #e2e8f0}
+.nav div{max-width:1152px;margin:0 auto;padding:8px 16px;display:flex;gap:4px;overflow-x:auto}
+.nav a{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500;color:#475569;white-space:nowrap}
+.nav a:hover{background:#f1f5f9}
+.eyebrow{font-size:12px;font-weight:600;color:#4f46e5;letter-spacing:.02em;padding-top:32px}
+h1{font-size:28px;line-height:1.3;font-weight:700;margin-top:4px}
+.lead{font-size:14px;color:#64748b;margin-top:8px}
+.callout{border-left:4px solid #6366f1;background:rgba(238,242,255,.5);padding:16px;border-radius:0 8px 8px 0;margin-top:20px}
+.callout li{font-size:14px;color:#1e293b;margin:4px 0 4px 20px;list-style:disc}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(min-width:1024px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:20px}
+.kpi .label{font-size:12px;color:#64748b}
+.kpi .value{font-size:24px;font-weight:700;margin:4px 0 8px}
+.kpi .value small{font-size:14px;font-weight:500;color:#64748b;margin-left:4px}
+.basis{font-size:12px;color:#94a3b8;margin-top:12px}
+section{margin-top:40px;scroll-margin-top:80px}
+.sec-h{display:flex;align-items:baseline;gap:12px}
+.sec-h b{font-size:14px;color:#4f46e5}
+h2{font-size:20px;font-weight:700}
+.sec-sub{font-size:14px;color:#64748b;margin:4px 0 16px}
+h3{font-size:16px;font-weight:700}
+.grid2{display:grid;gap:16px}
+@media(min-width:768px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stack>*+*{margin-top:16px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;margin-right:8px}
+.path{font-size:12px;color:#64748b;margin-top:4px;word-break:break-all}
+.badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;border:1px solid}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;margin-right:6px;background:currentColor}
+.badge.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.badge.info{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.badge.warn{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.badge.bad{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+.badge.mute{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+.rows{margin-top:12px}
+.rows>li{padding:8px 0;border-top:1px solid #f1f5f9}.rows>li:first-child{border-top:0}
+.t{font-size:14px;font-weight:600;color:#0f172a}
+.s{font-size:12px;color:#64748b;margin-top:2px}
+.note{font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-top:12px}
+.note.warn{background:#fffbeb;border-color:#fde68a}
+.note b{color:#0f172a}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th{font-size:12px;font-weight:500;color:#64748b;text-align:left;padding:0 12px 8px 0}
+td{padding:12px 12px 12px 0;border-top:1px solid #f1f5f9;vertical-align:top;font-size:14px;color:#334155}
+.bar{display:flex;align-items:center;gap:12px}
+.bar i{flex:1;height:8px;border-radius:999px;background:#f1f5f9;overflow:hidden}
+.bar i u{display:block;height:8px;border-radius:999px;background:#4f46e5}
+.bar span{font-size:14px;font-weight:500;color:#334155;white-space:nowrap;font-variant-numeric:tabular-nums}
+.flow{display:flex;flex-direction:column;gap:8px}
+@media(min-width:768px){.flow{flex-direction:row;align-items:stretch}}
+.node{flex:1;min-width:104px;border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;text-align:center;background:#fff}
+.node.on{background:#ecfdf5;border-color:#6ee7b7}.node.key2{background:#eef2ff;border-color:#a5b4fc}.node.warn{background:#fffbeb;border-color:#fcd34d}.node.bad{background:#fff1f2;border-color:#fda4af}
+.node b{display:block;font-size:12px}.node small{display:block;font-size:11px;color:#64748b;margin-top:2px}
+.arrow{align-self:center;color:#94a3b8;font-size:18px;line-height:1;transform:rotate(90deg)}
+@media(min-width:768px){.arrow{transform:none}}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%}
+.dot.on{background:#10b981}.dot.part{background:#60a5fa}.dot.idea{border:2px solid #818cf8}
+.src{font-size:12px;color:#94a3b8;margin-top:12px;word-break:break-all}
+pre{margin:12px 0 0;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px 14px;font:13px/1.55 Consolas,"D2Coding",monospace;overflow-x:auto;white-space:pre}
+code{font:13px/1.5 Consolas,"D2Coding",monospace;background:#f1f5f9;border-radius:4px;padding:0 4px;color:#1e293b}
+svg{display:block;width:100%;height:auto;margin-top:12px}
+.svgtxt{font:12px Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;fill:#0f172a}
+.svgsm{font:10.5px Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;fill:#64748b}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#64748b;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+</style></head>
+<body>
+<div class="nav"><div>
+<a href="#sum">요약</a><a href="#s1">오늘까지의 작업</a><a href="#s2">용어</a><a href="#s3">왜 안 열리나</a><a href="#s4">앱 구조</a><a href="#s5">바꿀 의존성</a><a href="#s6">바꿀 파일과 코드</a><a href="#s7">작업 순서</a><a href="#s8">검증 방법</a><a href="#s9">위험과 대안</a><a href="#s10">다음 작업 후보</a><a href="#s11">지킬 원칙</a><a href="#s12">확인하지 못한 것</a>
+</div></div>
+<main class="wrap">
+
+<header id="sum">
+  <div class="eyebrow">KMovement · main 1db5f88 · 2026-11-29</div>
+  <h1>모바일 앱을 Expo Go 58에서 열기 위한 업그레이드 가이드</h1>
+  <p class="lead">main 최신 커밋 기준으로 모바일 앱(kride/apps/mobile)의 현재 상태, Expo Go 58(안드로이드)에서 테스트하려면 무엇을 바꿔야 하는지, 어떤 순서로 검증하는지를 정리했다. 코드 수정과 배포는 하지 않았다.</p>
+  <div class="callout"><ul>
+    <li><b>지금은 열리지 않는다.</b> 모바일 앱은 Expo SDK 51(React Native 0.74.5)인데, 스토어의 Expo Go는 SDK 58 하나만 연다. QR을 찍으면 "이 버전의 Expo Go와 호환되지 않는 프로젝트" 오류로 멈춘다.</li>
+    <li><b>업그레이드는 7단계(51→58) 메이저 점프지만, 무게는 코드가 아니라 의존성·설정에 있다.</b> 앱 코드 약 5,700줄 중 동작을 고칠 곳은 파일 API 경로 1개(communityApi.ts)와 지도 가드 1개뿐이고, RN 0.87~0.88에서 삭제된 API(InteractionManager, Touchable, StatusBar 일부 속성)는 쓰지 않는다.</li>
+    <li><b>지도가 Expo Go에서 바로 보인다.</b> SDK 58 Expo Go에는 react-native-maps가 포함된다. 기존 "Expo Go면 지도 숨김" 가드를 풀면 KRIDE_FOCUS 지도 화면도 Expo Go에서 검증할 수 있다. 단, 카카오 로그인 복귀(kride:// 딥링크)는 Expo Go에서 불가능해 개발 빌드가 필요하다.</li>
+  </ul></div>
+  <div class="kpis">
+    <div class="card kpi"><div class="label">현재 → 목표 Expo SDK</div><div class="value num">51 → 58</div><span class="badge bad">호환 안 됨</span></div>
+    <div class="card kpi"><div class="label">버전을 바꿀 패키지</div><div class="value num">21<small>개</small></div><span class="badge warn">의존성 중심</span></div>
+    <div class="card kpi"><div class="label">고칠 파일(설정·코드·문서)</div><div class="value num">12<small>개</small></div><span class="badge info">대부분 설정</span></div>
+    <div class="card kpi"><div class="label">모바일 마지막 수정</div><div class="value num">10-04<small>· 56일 전</small></div><span class="badge mute">오늘 main 변경은 웹·AI 서버만</span></div>
+  </div>
+  <p class="basis">기준: GitHub main 1db5f88(2026-11-29 12:41 UTC 푸시)의 파일 내용과 커밋 기록, Expo 공식 SDK 58 변경 안내와 expo@58 패키지의 번들 모듈 버전표. 로컬에서 pnpm 설치·테스트·Metro 실행은 하지 않았다(12장).</p>
+</header>
+
+<section id="s1">
+  <div class="sec-h"><b class="num">01</b><h2>오늘까지의 작업과 모바일의 위치</h2></div>
+  <p class="sec-sub">오늘 main에 들어온 것은 전부 웹·AI 서버·DB 자료다. 모바일은 10월 4일 이후 멈춰 있어, 그 사이 벌어진 간격이 이번 작업의 배경이다.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="head"><div><h3><span class="key">A</span>오늘(11-29) main에 머지된 작업</h3><div class="path">PR #338 ~ #354 · 약 20건</div></div><span class="badge ok">완료</span></div>
+      <ul class="rows">
+        <li><div class="t">AI 코스 만들기(웹·AI 서버)</div><div class="s">장소별 선정 이유·코스 요약 표시, 테마별 장소 선택, 미검수 장소 동의 흐름, TourAPI 실패 시 우리 DB 성지로 대체</div></li>
+        <li><div class="t">웹 홈 영상 카드</div><div class="s">K-POP·맛집 코스 카드에 미리 만든 무음 5초 영상 연결</div></li>
+        <li><div class="t">계정 찾기·비밀번호 저장 보안 수정</div><div class="s">웹 인증 흐름(Spring + Next.js)</div></li>
+        <li><div class="t">언어 채팅 음성 입력·재생</div><div class="s">브라우저 음성 인식 기반, 영어·일본어 채팅 연결</div></li>
+        <li><div class="t">성지 방문 시간 일괄 입력 자료</div><div class="s">docs/2026-11-29/visit-policy-import · 7,939곳 PENDING 상태, 추천 코스에는 아직 반영 안 됨</div></li>
+      </ul>
+      <p class="note"><b>열려 있는 PR</b> · #355 "코스 만들기: 부산·제주와 1박2일 AI 코스 열기" (초안, 파일 9개, AI 서버 이미지 교체 필요)</p>
+      <p class="src">근거: GitHub API commits?sha=main, pulls?state=open, PR #354·#355 본문</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">B</span>모바일 앱의 마지막 발자국</h3><div class="path">subproject/SDUI/kride/apps/mobile</div></div><span class="badge warn">56일 정지</span></div>
+      <ul class="rows">
+        <li><div class="t">2026-10-04 · F2 모바일 주소검색</div><div class="s">주소 검색 모달, Android 에뮬레이터 자동 검증 워크플로, Hostinger 주소 API 분리</div></li>
+        <li><div class="t">2026-08-01 · Vercel 웹앱 제거</div><div class="s">kride/ 아래에는 모바일 앱과 공유 엔진(packages/core)만 남음</div></li>
+        <li><div class="t">2026-07-23 · 런타임 0.2.0</div><div class="s">EAS preview APK 빌드 성공, OTA 채널 설정, 이미지 선택·파일 모듈 추가</div></li>
+        <li><div class="t">2026-07 · pnpm 전환</div><div class="s">node-linker=hoisted, 단일 react-native 강제 리졸버, Watchman 설정</div></li>
+      </ul>
+      <p class="note warn"><b>간격의 의미</b> · 10월 이후 웹의 SDUI 메타데이터(화면 설정)는 계속 바뀌었지만 모바일 컴포넌트 등록표는 그대로다. SDK 업그레이드 뒤 화면을 열어 보면 "비어 보이는 컴포넌트"가 새로 보일 수 있다(9장).</p>
+      <p class="src">근거: commits?path=subproject/SDUI/kride, apps/mobile/DEPLOYMENT.md, .ai/mobile-migration-remaining-plan.md</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>저장소 안에서 모바일이 놓인 자리</h3>
+    <div class="flow" style="margin-top:12px">
+      <div class="node"><b>SDUI-server</b><small>Spring Boot · /api/ui 화면 트리</small></div><div class="arrow">→</div>
+      <div class="node key2"><b>@kride/core</b><small>플랫폼 중립 SDUI 엔진</small></div><div class="arrow">→</div>
+      <div class="node on"><b>metadata-project</b><small>Next.js 웹 · 오늘도 활발</small></div><div class="arrow">→</div>
+      <div class="node warn"><b>apps/mobile</b><small>Expo 51 · 10-04 정지</small></div>
+    </div>
+    <p class="note"><b>공유 구조</b> · 웹과 모바일은 같은 서버의 화면 설정(ui_metadata)을 받아 각자의 컴포넌트로 그린다. 그래서 모바일 업그레이드는 서버·DB를 건드리지 않고 모바일 폴더 안에서 끝낼 수 있다.</p>
+    <p class="src">근거: subproject/SDUI/ARCHITECTURE.md, CLAUDE.md</p>
+  </div>
+</section>
+
+<section id="s2">
+  <div class="sec-h"><b class="num">02</b><h2>용어</h2></div>
+  <p class="sec-sub">아래 말은 이 문서에서 처음 한 번만 영문과 함께 쓰고, 이후에는 쉬운 말로만 쓴다.</p>
+  <div class="card scroll"><table>
+    <thead><tr><th>쉬운 말</th><th>원래 이름</th><th>하는 일</th><th>비유</th></tr></thead>
+    <tbody>
+      <tr><td>미리보기 앱</td><td>Expo Go</td><td>폰에 설치하는 범용 실행기. 개발 PC의 번들을 받아 바로 그린다. 정해진 네이티브 모듈만 내장.</td><td>어떤 USB든 꽂으면 재생되는 플레이어. 단, 정해진 포맷만</td></tr>
+      <tr><td>SDK 버전</td><td>Expo SDK (51, 58…)</td><td>Expo 패키지·React Native·네이티브 모듈 묶음의 세대. 미리보기 앱은 한 세대만 지원한다.</td><td>게임기 세대. 58 기기에 51 카트리지는 안 들어간다</td></tr>
+      <tr><td>번들러</td><td>Metro</td><td>JS 코드를 하나로 묶어 폰에 보내는 개발 서버.</td><td>웹의 webpack·vite</td></tr>
+      <tr><td>네이티브 모듈</td><td>native module</td><td>지도·보안저장소·카메라처럼 OS 기능을 쓰는 코드. JS만 바꾼다고 추가되지 않는다.</td><td>소프트웨어로 못 바꾸는 하드웨어 부품</td></tr>
+      <tr><td>개발 빌드</td><td>development build (expo-dev-client)</td><td>우리 앱 전용 미리보기 앱. 미리보기 앱에 없는 네이티브 모듈과 우리 딥링크 스킴을 포함한다.</td><td>우리 포맷까지 재생하는 전용 플레이어</td></tr>
+      <tr><td>런타임 버전</td><td>runtimeVersion</td><td>네이티브 바이너리와 JS가 서로 맞는지 가르는 꼬리표. 네이티브가 바뀌면 올려야 한다.</td><td>부품 호환 세대 번호</td></tr>
+      <tr><td>무선 업데이트</td><td>OTA (expo-updates)</td><td>스토어 없이 JS만 바꿔 배포. 같은 런타임 버전 안에서만 가능.</td><td>앱 재설치 없는 패치</td></tr>
+      <tr><td>클라우드 빌드</td><td>EAS Build</td><td>Expo 서버에서 APK·AAB를 만들어 준다. 프로필은 eas.json.</td><td>외주 공장</td></tr>
+      <tr><td>새 아키텍처</td><td>New Architecture (Fabric)</td><td>RN의 새 렌더링·브리지 구조. SDK 58은 이것만 지원한다.</td><td>엔진 교체</td></tr>
+      <tr><td>끌어올림</td><td>hoisting (pnpm node-linker=hoisted)</td><td>모노레포에서 패키지를 루트 node_modules로 모으는 설치 방식. 이 저장소는 여기에 의존한다.</td><td>공용 창고 하나에 몰아 두기</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s3">
+  <div class="sec-h"><b class="num">03</b><h2>왜 지금 Expo Go 58에서 안 열리나</h2></div>
+  <p class="sec-sub">QR을 찍은 뒤 폰 안에서 벌어지는 일을 순서대로 따라간 흐름이다. 막히는 지점은 코드가 아니라 버전 확인 단계다.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="node"><b>PC에서 Metro 시작</b><small>pnpm run start:clear</small></div><div class="arrow">→</div>
+      <div class="node"><b>폰 Expo Go 58이 QR 읽기</b><small>exp://192.168.x.x:8081</small></div><div class="arrow">→</div>
+      <div class="node key2"><b>매니페스트 받기</b><small>sdkVersion 51.0.0</small></div><div class="arrow">→</div>
+      <div class="node bad"><b>버전 비교 실패</b><small>58 ≠ 51 → 호환 오류 화면</small></div><div class="arrow">→</div>
+      <div class="node warn"><b>번들은 내려받지도 않음</b><small>코드 품질과 무관</small></div>
+    </div>
+    <svg viewBox="0 0 760 170" role="img" aria-label="Expo Go 지원 범위와 프로젝트 SDK 위치">
+      <rect x="20" y="30" width="720" height="34" rx="6" fill="#f1f5f9"/>
+      <g class="svgtxt">
+        <text x="40" y="52">SDK 51</text><text x="140" y="52">52</text><text x="230" y="52">53</text><text x="320" y="52">54</text><text x="410" y="52">55</text><text x="500" y="52">56</text><text x="590" y="52">57</text><text x="670" y="52">58</text>
+      </g>
+      <rect x="650" y="26" width="82" height="42" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+      <text x="691" y="86" text-anchor="middle" class="svgsm">스토어 Expo Go가 여는 유일한 세대</text>
+      <rect x="28" y="26" width="92" height="42" rx="8" fill="none" stroke="#fda4af" stroke-width="2"/>
+      <text x="74" y="86" text-anchor="middle" class="svgsm">우리 앱 (RN 0.74.5)</text>
+      <line x1="120" y1="120" x2="650" y2="120" stroke="#4f46e5" stroke-width="2" stroke-dasharray="6 4"/>
+      <polygon points="650,114 662,120 650,126" fill="#4f46e5"/>
+      <text x="385" y="112" text-anchor="middle" class="svgtxt">7세대 점프 · 중간 세대를 거칠 필요 없이 한 번에 58로 올린다</text>
+      <text x="385" y="150" text-anchor="middle" class="svgsm">SDK 55부터 새 아키텍처만 지원 · SDK 58 = React Native 0.88 + React 19.3</text>
+    </svg>
+    <p class="note"><b>우회로가 있긴 하다</b> · 옛 SDK용 Expo Go는 스토어에 없지만 <code>npx expo start</code> 메뉴에서 설치할 수 있다(에뮬레이터 전용). 하지만 사용자의 목표가 "Expo Go 58에서 테스트"이므로 이 문서는 우회가 아니라 업그레이드를 기준으로 한다.</p>
+    <p class="src">근거: apps/mobile/package.json(expo ~51.0.0, react-native 0.74.5), Expo 문서 "Upgrading Expo SDK"·"Expo Go version mismatch", expo/fyi outdated-sdk-versions</p>
+  </div>
+</section>
+
+<section id="s4">
+  <div class="sec-h"><b class="num">04</b><h2>현재 모바일 앱 구조</h2></div>
+  <p class="sec-sub">업그레이드할 때 손대는 곳(점선 상자)과 그대로 두는 곳을 구분해 그렸다.</p>
+  <div class="card">
+    <svg viewBox="0 0 760 330" role="img" aria-label="모바일 앱 구성 요소와 데이터 흐름">
+      <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+      <rect x="20" y="20" width="200" height="120" rx="10" fill="#ecfdf5" stroke="#6ee7b7"/>
+      <text x="120" y="44" text-anchor="middle" class="svgtxt" font-weight="700">폰 · Expo Go 58</text>
+      <text x="120" y="66" text-anchor="middle" class="svgsm">내장: 지도, 보안저장소, 이미지 선택,</text>
+      <text x="120" y="82" text-anchor="middle" class="svgsm">슬라이더, 애니메이션, 화면 스택</text>
+      <text x="120" y="104" text-anchor="middle" class="svgsm">미내장: kride:// 스킴, OTA 적용,</text>
+      <text x="120" y="120" text-anchor="middle" class="svgsm">R8 축소 같은 릴리스 빌드 동작</text>
+
+      <rect x="280" y="20" width="200" height="120" rx="10" fill="#fff" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+      <text x="380" y="44" text-anchor="middle" class="svgtxt" font-weight="700">PC · Metro + 설정 파일</text>
+      <text x="380" y="66" text-anchor="middle" class="svgsm">metro.config.js (단일 RN 강제)</text>
+      <text x="380" y="82" text-anchor="middle" class="svgsm">babel.config.js (nativewind 프리셋)</text>
+      <text x="380" y="98" text-anchor="middle" class="svgsm">app.json · eas.json · package.json</text>
+      <text x="380" y="120" text-anchor="middle" class="svgsm">.npmrc hoisted · pnpm-lock.yaml</text>
+      <line x1="280" y1="80" x2="222" y2="80" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ah)"/>
+      <text x="251" y="72" text-anchor="middle" class="svgsm">JS 번들</text>
+
+      <rect x="540" y="20" width="200" height="120" rx="10" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="640" y="44" text-anchor="middle" class="svgtxt" font-weight="700">서버 · 그대로 둔다</text>
+      <text x="640" y="66" text-anchor="middle" class="svgsm">yerin.duckdns.org /api/ui/{화면ID}</text>
+      <text x="640" y="82" text-anchor="middle" class="svgsm">Spring Boot → Redis → PostgreSQL</text>
+      <text x="640" y="104" text-anchor="middle" class="svgsm">주소검색: kmovement.srv1869569</text>
+      <text x="640" y="120" text-anchor="middle" class="svgsm">.hstgr.cloud (F2 전용)</text>
+      <line x1="220" y1="60" x2="538" y2="60" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ah)" stroke-dasharray="3 3"/>
+
+      <rect x="20" y="180" width="340" height="130" rx="10" fill="#fff" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+      <text x="190" y="204" text-anchor="middle" class="svgtxt" font-weight="700">apps/mobile · 모바일 전용 코드</text>
+      <text x="36" y="228" class="svgsm">app/ 라우트 5개 — _layout, index, [screenId], kakao-callback, f2-address-check</text>
+      <text x="36" y="246" class="svgsm">src/ 컴포넌트 등록표(componentMap) · 스타일 번역(primitives)</text>
+      <text x="36" y="264" class="svgsm">src/components/ 지도(KrideMap) · 주소 모달 · 로딩 패널</text>
+      <text x="36" y="282" class="svgsm">src/screens/ 포커스(지도+채팅) · 커뮤니티 네이티브 화면</text>
+      <text x="36" y="300" class="svgsm">src/__tests__/ 15개 Jest 테스트</text>
+
+      <rect x="400" y="180" width="340" height="130" rx="10" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="570" y="204" text-anchor="middle" class="svgtxt" font-weight="700">packages/core · 공유 엔진 (수정 없음 예상)</text>
+      <text x="416" y="228" class="svgsm">DynamicEngine — 화면 트리 순회·반복·숨김 처리</text>
+      <text x="416" y="246" class="svgsm">hooks — 화면 설정 조회, SQL 데이터, 액션 라우팅</text>
+      <text x="416" y="264" class="svgsm">store — 세션(zustand) · 온보딩 상태</text>
+      <text x="416" y="282" class="svgsm">react-native를 import하지 않음 → RN 버전과 무관</text>
+      <text x="416" y="300" class="svgsm">peer: react &gt;=18 → React 19.3도 허용</text>
+      <line x1="360" y1="245" x2="398" y2="245" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ah)"/>
+    </svg>
+    <div class="legend"><span><i style="width:14px;height:10px;border:1px dashed #94a3b8;display:inline-block"></i> 점선: 이번에 손대는 곳</span><span><i style="width:14px;height:10px;background:#eef2ff;border:1px solid #a5b4fc;display:inline-block"></i> 보라: 그대로 두는 곳</span><span><i style="width:14px;height:10px;background:#ecfdf5;border:1px solid #6ee7b7;display:inline-block"></i> 초록: 테스트 기기</span></div>
+    <p class="src">근거: git tree subproject/SDUI/kride, packages/core/src grep "react-native" 0건, packages/core/package.json</p>
+  </div>
+</section>
+
+<section id="s5">
+  <div class="sec-h"><b class="num">05</b><h2>바꿀 의존성</h2></div>
+  <p class="sec-sub">왼쪽이 지금 package.json, 오른쪽이 expo@58 패키지가 들고 있는 번들 모듈 버전표(bundledNativeModules.json)의 값이다. 손으로 적지 않고 <code>npx expo install --fix</code>가 고르게 한다.</p>
+  <div class="card scroll"><table>
+    <thead><tr><th>패키지</th><th>지금</th><th>SDK 58 기준</th><th>성격</th><th>메모</th></tr></thead>
+    <tbody>
+      <tr><td>expo</td><td class="num">~51.0.0</td><td class="num">~58.0.0 (최신 58.1.0)</td><td><span class="badge bad">핵심</span></td><td>SDK 세대 자체</td></tr>
+      <tr><td>react-native</td><td class="num">0.74.5</td><td class="num">0.88.1</td><td><span class="badge bad">핵심</span></td><td>루트 overrides에도 0.74.5가 박혀 있어 함께 바꿔야 한다</td></tr>
+      <tr><td>react / react-test-renderer</td><td class="num">18.2.0</td><td class="num">19.3.0</td><td><span class="badge bad">핵심</span></td><td>루트·앱 양쪽 동일 버전 유지</td></tr>
+      <tr><td>expo-router</td><td class="num">~3.5.23</td><td class="num">~58.0.33</td><td><span class="badge warn">큰 변화</span></td><td>SDK와 같은 번호로 바뀜. 루트 package.json에 끌어올려 둔 선언도 함께</td></tr>
+      <tr><td>expo-file-system</td><td class="num">~17.0.1</td><td class="num">~58.0.15</td><td><span class="badge warn">큰 변화</span></td><td>SDK 54부터 옛 함수(writeAsStringAsync 등)는 expo-file-system/legacy 경로로 옮겨짐. 앱은 communityApi.ts 1곳에서 옛 함수 4종을 쓴다(6장 7번)</td></tr>
+      <tr><td>expo-image-picker</td><td class="num">~15.1.0</td><td class="num">~58.0.10</td><td><span class="badge info">보통</span></td><td>plugin 권한 문구는 그대로</td></tr>
+      <tr><td>expo-secure-store</td><td class="num">^13.0.2</td><td class="num">~58.0.3</td><td><span class="badge info">보통</span></td><td>세션 저장 어댑터 API(getItemAsync 등) 유지</td></tr>
+      <tr><td>expo-updates</td><td class="num">^0.25.28</td><td class="num">~58.0.23</td><td><span class="badge info">보통</span></td><td>Expo Go에서는 비활성, EAS 빌드에서만 의미</td></tr>
+      <tr><td>expo-linking / expo-status-bar (루트)</td><td class="num">~6.3.1 / ~1.12.1</td><td class="num">~58.0.17 / ~58.0.5</td><td><span class="badge info">보통</span></td><td>expo-router의 peer. 루트에서 끌어올림 유지</td></tr>
+      <tr><td>react-native-reanimated</td><td class="num">~3.10.1</td><td class="num">4.7.1</td><td><span class="badge warn">큰 변화</span></td><td>4.x는 새 아키텍처 전용. 짝인 react-native-worklets 0.13.0을 새로 추가</td></tr>
+      <tr><td>react-native-worklets</td><td>없음</td><td class="num">0.13.0</td><td><span class="badge warn">신규</span></td><td>reanimated 4와 nativewind 4.2가 요구하는 Babel 플러그인을 제공</td></tr>
+      <tr><td>react-native-safe-area-context</td><td class="num">4.10.5</td><td class="num">~5.11.1</td><td><span class="badge info">보통</span></td><td>테스트가 4.10.5 고정값을 검사하므로 테스트도 수정</td></tr>
+      <tr><td>react-native-screens</td><td class="num">3.31.1</td><td class="num">~4.30.1</td><td><span class="badge info">보통</span></td><td>루트 선언도 함께</td></tr>
+      <tr><td>react-native-maps</td><td class="num">1.14.0</td><td class="num">1.29.11</td><td><span class="badge ok">호재</span></td><td>SDK 58 Expo Go에 포함(inExpoGo: true)</td></tr>
+      <tr><td>@react-native-async-storage/async-storage</td><td class="num">1.23.1</td><td class="num">2.2.0</td><td><span class="badge info">보통</span></td><td>Expo Go 내장 버전과 맞춰야 "버전 불일치" 경고가 안 뜬다</td></tr>
+      <tr><td>@react-native-community/slider</td><td class="num">4.5.2</td><td class="num">5.2.1</td><td><span class="badge info">보통</span></td><td>Expo Go 포함</td></tr>
+      <tr><td>nativewind / react-native-css-interop</td><td class="num">4.1.23 / 0.1.22</td><td class="num">4.2.7 / 0.2.x (제안값)</td><td><span class="badge warn">큰 변화</span></td><td>4.1.23에 고정했던 이유(worklets 플러그인 부재)가 SDK 58에서는 사라진다. 5.x는 아직 RC라 제외</td></tr>
+      <tr><td>jest-expo</td><td class="num">~51.0.0</td><td class="num">~58.0.16</td><td><span class="badge info">보통</span></td><td>프리셋만 바꾸면 됨</td></tr>
+      <tr><td>@testing-library/react-native</td><td class="num">^12.9.0</td><td class="num">^13 (제안값)</td><td><span class="badge warn">큰 변화</span></td><td>React 19 지원은 13부터</td></tr>
+      <tr><td>typescript / @types/react</td><td class="num">~5.3.3 / ^18</td><td>expo install --fix가 고르는 값 / ^19</td><td><span class="badge info">보통</span></td><td>RN 0.87부터 엄격 타입 API 기본. 깊은 경로 import는 없음</td></tr>
+      <tr><td>eas-cli</td><td class="num">^21.4.0</td><td class="num">최신 27.x</td><td><span class="badge mute">도구</span></td><td>eas.json의 cli.version ">= 20.5.1" 조건은 충족</td></tr>
+    </tbody>
+  </table>
+  <p class="note"><b>세지 않은 것</b> · @tanstack/react-query 5, zustand 5, tailwindcss 3.4는 그대로 둔다. tailwindcss 4는 nativewind 4.x와 맞지 않는다.</p>
+  <p class="src">근거: apps/mobile/package.json, kride/package.json(overrides), cdn.jsdelivr.net/npm/expo@58/bundledNativeModules.json, registry.npmjs.org 최신 태그(2026-11-29 조회)</p>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="sec-h"><b class="num">06</b><h2>바꿀 파일과 코드를 말로 풀면</h2></div>
+  <p class="sec-sub">파일마다 "지금 코드가 하는 일 → 바꿀 내용 → 왜"의 순서다. 코드를 모르는 사람도 어떤 결정이 들어 있는지 알 수 있게 썼다.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="head"><div><h3><span class="key">1</span>앱 패키지 목록</h3><div class="path">apps/mobile/package.json · kride/package.json</div></div><span class="badge bad">필수</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">앱 폴더와 루트 폴더 두 곳에 같은 네이티브 패키지(react-native, screens, safe-area 등)를 같은 버전으로 적어 두고, 루트 overrides로 react-native를 0.74.5에 못 박는다. 이유는 Android 자동 연결(autolinking)이 앱 폴더 선언만 보고, Babel 프리셋은 루트에서 expo-router를 찾기 때문.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">앱 폴더에서 <code>npx expo install expo@^58.0.0 --fix</code>로 5장 표의 버전을 받게 하고, 루트의 동일 패키지(react, react-native, expo-router, expo-linking, expo-status-bar, reanimated, safe-area, screens)와 overrides(react-native, @react-native/virtualized-lists)를 같은 값으로 손수 맞춘다. react-native-worklets를 앱·루트 둘 다에 추가한다.</div></li>
+        <li><div class="t">왜</div><div class="s">두 곳의 번호가 다르면 node_modules에 react-native가 두 벌 생기고, 앱은 시작 즉시 죽는다. 2026-07 pnpm 전환 기록이 이 사고를 겪었다.</div></li>
+      </ul>
+      <p class="src">근거: kride/package.json "//mobileHoist" 주석, DEPLOYMENT.md "Android Preview Build 장애 해결 기록"</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">2</span>앱 메타데이터</h3><div class="path">apps/mobile/app.json</div></div><span class="badge bad">필수</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">앱 이름 KRIDE, 스킴 kride, 버전 0.2.0, Android versionCode 4. 런타임 버전 정책이 "앱 버전과 같음"이라 0.2.0 바이너리는 0.2.0 JS만 받는다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">version을 0.3.0, versionCode를 5로 올린다. Expo Go 테스트만 하면 바이너리를 만들지 않지만, 번호를 미리 올려 두어야 나중에 EAS 빌드와 OTA가 옛 0.2.0 APK에 새 JS를 잘못 보내는 일을 막는다.</div></li>
+        <li><div class="t">왜</div><div class="s">SDK 업그레이드는 네이티브 경계가 바뀌는 변경이라 DEPLOYMENT.md 규칙상 런타임 번호를 올려야 한다. 플러그인 목록(expo-router, secure-store, updates, image-picker)과 typedRoutes 설정은 그대로.</div></li>
+      </ul>
+      <p class="src">근거: app.json, DEPLOYMENT.md "OTA Updates" 절</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">3</span>번들러 설정</h3><div class="path">apps/mobile/metro.config.js</div></div><span class="badge info">확인</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">감시 폴더를 앱과 packages/core로만 제한하고, react-native와 react 요청을 루트 node_modules의 한 벌로 강제로 돌린다. NativeWind용 global.css 입력도 여기서 연결한다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">구조는 유지. 강제 리졸버가 가리키는 경로가 새 설치 뒤에도 실제 react-native 0.88 위치인지 <code>pnpm why react-native</code>로 확인만 한다.</div></li>
+        <li><div class="t">왜</div><div class="s">강제 리졸버가 옛 위치를 가리키면 "모듈을 찾을 수 없음"으로 번들이 실패한다. 성공하면 손댈 것이 없다.</div></li>
+      </ul>
+      <p class="src">근거: metro.config.js forced 객체</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">4</span>Babel 설정</h3><div class="path">apps/mobile/babel.config.js</div></div><span class="badge info">확인</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">babel-preset-expo에 nativewind를 JSX 소스로 알려 주고, nativewind/babel을 두 번째 프리셋으로 둔다. reanimated 플러그인은 프리셋이 자동으로 넣으므로 직접 적지 않는다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">그대로 둔다. SDK 58의 프리셋은 react-native-worklets가 설치돼 있으면 그 플러그인을 자동으로 넣는다. nativewind 4.2는 그 플러그인을 필요로 하므로 두 조각이 맞물린다.</div></li>
+        <li><div class="t">왜</div><div class="s">예전에 nativewind 4.2가 "존재하지 않는 worklets 플러그인"을 요구해 4.1.23으로 내렸던 문제는 worklets가 정식 의존성이 되면서 해소된다. 중복 등록하면 변환이 두 번 돌아 오류가 나므로 손으로 추가하지 않는다.</div></li>
+      </ul>
+      <p class="src">근거: babel.config.js 주석, .ai/web-to-app-dev-guide.md 4장 사례</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">5</span>테스트 설정</h3><div class="path">apps/mobile/jest.config.js · src/__tests__/nativeDependencies.test.ts</div></div><span class="badge warn">수정</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">jest-expo 프리셋 위에서 react, react-test-renderer, nativewind를 루트의 한 벌로 매핑한다. 네이티브 의존성 테스트는 safe-area-context가 정확히 4.10.5인지 검사한다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">매핑 구조는 유지하고, 고정값 검사를 "앱과 루트가 같은 값인가"로 바꾸거나 새 버전(5.11.x)으로 갱신한다. @testing-library/react-native를 13으로 올려 React 19 렌더러와 맞춘다.</div></li>
+        <li><div class="t">왜</div><div class="s">React 19에서 react-test-renderer는 폐기 예정이고, 12.x 테스팅 라이브러리는 React 19에서 hook 오류를 낸다. 고정값 테스트는 그대로 두면 업그레이드 즉시 실패한다.</div></li>
+      </ul>
+      <p class="src">근거: jest.config.js moduleNameMapper, nativeDependencies.test.ts</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">6</span>지도 컴포넌트</h3><div class="path">apps/mobile/src/components/KrideMap.tsx</div></div><span class="badge ok">풀어도 됨</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">expo-constants로 "지금 Expo Go 안에서 돌고 있나"를 확인하고, 그렇다면 지도 모듈을 아예 불러오지 않고 "지도는 개발 빌드에서 표시됩니다" 안내만 그린다. 지도 모듈이 없을 때 앱 전체가 죽는 것을 막기 위해 require를 늦게 호출한다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">Expo Go 판별 분기만 제거하고, "모듈을 불러오지 못하면 안내 문구" 안전망은 남긴다. 안내 문구는 "지도를 불러오지 못했습니다" 한 종류로 줄어든다.</div></li>
+        <li><div class="t">왜</div><div class="s">SDK 58 Expo Go 문서가 react-native-maps를 포함(inExpoGo: true)이라고 명시한다. 가드를 두면 KRIDE_FOCUS 화면의 지도를 Expo Go에서 영원히 못 본다. 테스트 KrideMap.test.tsx의 기대 문구도 같이 바꾼다.</div></li>
+      </ul>
+      <p class="src">근거: KrideMap.tsx isExpoGo/getMapsModule, docs.expo.dev/versions/v58.0.0/sdk/map-view.md</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">7</span>커뮤니티 이미지 업로드의 파일 API</h3><div class="path">apps/mobile/src/communityApi.ts</div></div><span class="badge warn">수정</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">게시글 이미지를 올릴 때 캐시 폴더 경로(cacheDirectory)에 문자열을 파일로 쓰고(writeAsStringAsync, EncodingType), 업로드 뒤 지운다(deleteAsync). 전부 expo-file-system의 옛 함수다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">가장 작은 수정은 import 경로를 <code>expo-file-system/legacy</code>로 바꾸는 것. 시간이 있으면 새 File·Paths 객체 API로 옮긴다.</div></li>
+        <li><div class="t">왜</div><div class="s">SDK 54부터 expo-file-system의 기본 export는 새 객체 API(File, Directory)로 바뀌었고, 옛 함수는 legacy 경로에만 남았다. 그대로 두면 tsc와 런타임에서 "함수가 없음"으로 실패한다. 이 파일이 이번 업그레이드에서 유일하게 동작 코드를 고치는 곳이다.</div></li>
+      </ul>
+      <p class="src">근거: grep FileSystem.* → communityApi.ts 98~112행 4종, Expo SDK 54 변경 안내(expo-file-system 새 API 기본화)</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">8</span>화면 라우트와 진단 코드</h3><div class="path">apps/mobile/app/[screenId].tsx · src/mobileDiagnostics.ts · src/kakaoLogin.ts</div></div><span class="badge mute">변경 없음</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">서버가 보내는 웹식 경로(/view/화면ID)를 모바일 경로(/화면ID)로 바꾸고, 카카오 로그인 주소에 state=app을 붙여 서버가 kride:// 딥링크로 되돌리게 한다. 로딩·오류 화면에 서버 주소와 진단 코드를 적어 APK에서도 원인을 읽을 수 있게 한다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">없음. 다만 kakaoLogin.ts의 "RN 0.74에서 URL 파서가 불완전해 문자열로 처리한다"는 주석은 RN 0.88에서는 이유가 사라지므로, 동작은 두고 주석만 갱신해도 된다.</div></li>
+        <li><div class="t">왜</div><div class="s">사용하는 API(expo-router의 Stack·Redirect·useLocalSearchParams, RN의 Alert·Linking·ScrollView)는 SDK 58에도 그대로 있다. RN 0.87~0.88 삭제 목록(InteractionManager, Touchable 루트 export, StatusBar 일부 속성, ImageBackground 폐기)에 해당하는 사용이 앱·core 코드에 없다.</div></li>
+      </ul>
+      <p class="src">근거: grep InteractionManager|Touchable|ImageBackground|StatusBar|react-native/Libraries → 0건(주석 1건 제외)</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">9</span>Android 자동 검증 워크플로</h3><div class="path">.github/workflows/hostinger-f2-android-verify.yml</div></div><span class="badge warn">수정</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">Node 20, JDK 17, API 35 에뮬레이터에서 expo prebuild로 Android 프로젝트를 만들고 릴리스 APK를 조립한 뒤 주소검색 화면을 자동 조작한다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">Node를 22로 올린다(SDK 58 요구: 22.13 이상·24.3 이상·26). JDK 17과 API 35는 유지. R8 축소가 릴리스 빌드에 기본 적용되므로 반사(reflection) 기반 라이브러리가 깨지면 expo-build-properties로 끄는 선택지를 적어 둔다.</div></li>
+        <li><div class="t">왜</div><div class="s">Node 20에서는 expo CLI 자체가 시작을 거부한다. 이 워크플로는 수동 실행(workflow_dispatch)이라 당장 깨지지는 않지만, 업그레이드 PR의 검증 수단이기도 하다.</div></li>
+      </ul>
+      <p class="src">근거: 워크플로 setup-node node-version 20, Expo SDK 58 변경 안내(Node 요구 버전, R8 기본값)</p>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">10</span>문서</h3><div class="path">apps/mobile/DEPLOYMENT.md · .ai/mobile-migration-remaining-plan.md</div></div><span class="badge info">갱신</span></div>
+      <ul class="rows">
+        <li><div class="t">지금</div><div class="s">"Expo Go에는 react-native-maps가 없어 지도 화면이 죽는다", "SDK 51/RN 0.74라 스토어 제출 전 업그레이드 필요"라고 적혀 있다.</div></li>
+        <li><div class="t">바꿀 내용</div><div class="s">Expo Go 한계 절을 "지도는 가능, 카카오 로그인 복귀와 OTA는 개발 빌드 필요"로 바꾸고, Store Readiness 절의 SDK 번호를 58로 갱신한다. 다음 versionCode를 6으로 적는다.</div></li>
+        <li><div class="t">왜</div><div class="s">문서가 옛 제약을 말하면 다음 작업자가 지도 테스트를 건너뛴다.</div></li>
+      </ul>
+      <p class="src">근거: DEPLOYMENT.md "Expo Go limits", "Store Readiness Note"</p>
+    </div>
+  </div>
+</section>
+
+<section id="s7">
+  <div class="sec-h"><b class="num">07</b><h2>작업 순서</h2></div>
+  <p class="sec-sub">한 PR로 끝내되, 중간 산출물(번들 성공, 테스트 통과)이 나올 때마다 커밋을 나눈다. 작업량 막대는 전체를 100으로 본 제안값이다.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="node"><b>1 브랜치</b><small>feat/mobile-expo58</small></div><div class="arrow">→</div>
+      <div class="node key2"><b>2 의존성 교체</b><small>expo install --fix</small></div><div class="arrow">→</div>
+      <div class="node key2"><b>3 설정·코드 수정</b><small>6장 1·2·5·6·7·9</small></div><div class="arrow">→</div>
+      <div class="node"><b>4 정적 검증</b><small>doctor · tsc · jest · export</small></div><div class="arrow">→</div>
+      <div class="node on"><b>5 Expo Go 58 실기기</b><small>8장 체크리스트</small></div><div class="arrow">→</div>
+      <div class="node"><b>6 PR·문서</b><small>DEPLOYMENT.md 갱신</small></div>
+    </div>
+    <div class="scroll" style="margin-top:16px"><table>
+      <thead><tr><th>#</th><th>할 일</th><th>명령 또는 파일</th><th>작업량(제안값)</th><th>끝났다고 보는 기준</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td>main에서 브랜치, Node 22 확인</td><td><code>node -v</code> 22.13 이상, <code>corepack prepare pnpm@9.15.9 --activate</code></td><td><div class="bar"><i><u style="width:5%"></u></i><span class="num">5</span></div></td><td>버전 출력 확인</td></tr>
+        <tr><td class="num">2</td><td>앱 폴더에서 SDK 58 의존성 받기</td><td><code>npx expo install expo@^58.0.0 --fix</code> 후 <code>npx expo install react-native-worklets</code></td><td><div class="bar"><i><u style="width:20%"></u></i><span class="num">20</span></div></td><td>package.json이 5장 표와 일치</td></tr>
+        <tr><td class="num">3</td><td>루트 package.json 정렬, pnpm 재설치</td><td>루트 dependencies·overrides 동일 값, <code>pnpm install</code></td><td><div class="bar"><i><u style="width:15%"></u></i><span class="num">15</span></div></td><td><code>pnpm why react-native</code>에 0.88.1 한 벌만</td></tr>
+        <tr><td class="num">4</td><td>app.json 0.3.0 / versionCode 5, KrideMap 가드 제거, 파일 API legacy 경로, 테스트 고정값 갱신, 워크플로 Node 22</td><td>6장 2·5·6·7·9</td><td><div class="bar"><i><u style="width:15%"></u></i><span class="num">15</span></div></td><td>diff가 설명과 일치</td></tr>
+        <tr><td class="num">5</td><td>정적 검증 네 가지</td><td><code>npx expo-doctor@latest</code> · <code>pnpm exec tsc --noEmit</code> · <code>pnpm exec jest --runInBand</code> · <code>EXPO_NO_WATCHMAN=1 pnpm run export:android</code></td><td><div class="bar"><i><u style="width:20%"></u></i><span class="num">20</span></div></td><td>doctor 경고 0, 테스트 15개 통과, dist/ 생성</td></tr>
+        <tr><td class="num">6</td><td>Expo Go 58 실기기 테스트</td><td><code>pnpm run start:clear</code>(LAN) 또는 <code>start:tunnel</code>, 8장 표</td><td><div class="bar"><i><u style="width:20%"></u></i><span class="num">20</span></div></td><td>8장 필수 항목 전부 통과, 스크린샷 첨부</td></tr>
+        <tr><td class="num">7</td><td>문서 갱신과 PR</td><td>DEPLOYMENT.md, .ai 계획, PR 본문에 검증 결과</td><td><div class="bar"><i><u style="width:5%"></u></i><span class="num">5</span></div></td><td>CI 통과, 리뷰 요청</td></tr>
+      </tbody>
+    </table></div>
+    <pre># 2~3단계 (PowerShell, 저장소 루트 기준)
+cd subproject\SDUI\kride\apps\mobile
+npx expo install expo@^58.0.0 --fix
+npx expo install react-native-worklets
+cd ..\..
+# 루트 package.json의 react / react-native / expo-router / expo-linking / expo-status-bar /
+# react-native-reanimated / react-native-safe-area-context / react-native-screens 와
+# overrides.react-native 를 apps/mobile/package.json 과 같은 값으로 맞춘 뒤:
+pnpm install
+pnpm why react-native        # 0.88.1 한 벌만 보여야 한다
+
+# 5단계
+cd apps\mobile
+npx expo-doctor@latest
+pnpm exec tsc --noEmit
+pnpm exec jest --runInBand
+$env:EXPO_NO_WATCHMAN = "1"; pnpm run export:android
+
+# 6단계
+Copy-Item .env.example .env   # EXPO_PUBLIC_API_BASE=https://yerin.duckdns.org 그대로 두면 서버 없이 테스트 가능
+pnpm run start:clear          # LAN이 막히면 pnpm run start:tunnel</pre>
+    <p class="note warn"><b>pnpm 설치 시간</b> · DEPLOYMENT.md 실측으로 첫 설치는 2시간 25분, 전역 스토어가 채워진 뒤에는 3분 25초다. SDK 58은 거의 모든 패키지가 새 버전이라 첫 설치에 가깝게 걸릴 수 있다. 백그라운드로 돌리고 기다린다.</p>
+    <p class="src">근거: Expo 블로그 "How to upgrade to SDK 58", apps/mobile/package.json scripts, DEPLOYMENT.md</p>
+  </div>
+</section>
+
+<section id="s8">
+  <div class="sec-h"><b class="num">08</b><h2>Expo Go 58 안드로이드 검증 방법</h2></div>
+  <p class="sec-sub">위에서 아래 순서로 본다. 앞 항목이 실패하면 뒤 항목은 보지 않는다. "Expo Go 불가" 항목은 개발 빌드 또는 EAS preview APK에서만 확인한다.</p>
+  <div class="card scroll"><table>
+    <thead><tr><th>#</th><th>확인할 일</th><th>조작</th><th>통과 기준</th><th>Expo Go</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>번들 수신</td><td>QR 스캔</td><td>호환 오류 없이 "불러오는 중…" 다음에 화면이 뜬다. 빨간 화면이면 그 첫 줄을 기록</td><td><span class="badge ok">필수</span></td></tr>
+      <tr><td class="num">2</td><td>첫 화면 MAIN_PAGE</td><td>자동 진입(index → /MAIN_PAGE)</td><td>KRIDE 제목과 벤토 카드가 보이고 서버 주소 줄에 yerin.duckdns.org</td><td><span class="badge ok">필수</span></td></tr>
+      <tr><td class="num">3</td><td>로그인 LOGIN_PAGE</td><td>도메인 칩 선택, 아이디·비밀번호 입력, 로그인</td><td>MAIN_PAGE로 이동. 틀린 비밀번호는 "로그인 정보가 올바르지 않습니다" 알림</td><td><span class="badge ok">필수</span></td></tr>
+      <tr><td class="num">4</td><td>세션 유지(보안저장소)</td><td>앱 강제 종료 후 재실행</td><td>로그인 상태 유지. 자동 테스트가 없는 유일한 항목</td><td><span class="badge ok">필수</span></td></tr>
+      <tr><td class="num">5</td><td>온보딩 INTRO1→5</td><td>기간 → 아티스트 → 지역 → 목적 → 예산</td><td>각 화면의 카드·슬라이더가 보이고 다음으로 이동. 슬라이더는 네이티브 모듈이므로 특히 확인</td><td><span class="badge ok">필수</span></td></tr>
+      <tr><td class="num">6</td><td>지도 KRIDE_FOCUS</td><td>온보딩 끝 또는 /FOCUS 진입</td><td>가드 제거 뒤 실제 지도 타일과 마커가 그려진다. 이전에는 안내 문구만 나왔다</td><td><span class="badge ok">가능(새로)</span></td></tr>
+      <tr><td class="num">7</td><td>주소검색 모달</td><td>회원가입 REGISTER_PAGE에서 주소 찾기</td><td>두 글자 이상 입력 후 결과 10개, 선택 시 우편번호·도로명이 칸에 들어감</td><td><span class="badge ok">필수</span></td></tr>
+      <tr><td class="num">8</td><td>이미지 선택 KPOP_AI_FIND</td><td>의상 후보 사진 선택</td><td>권한 요청 문구(한국어)와 사진 선택기가 뜬다</td><td><span class="badge ok">가능</span></td></tr>
+      <tr><td class="num">9</td><td>커뮤니티 COMMUNITY_LIST</td><td>목록·글 보기</td><td>네이티브 화면이 그려지고 목록이 로드된다</td><td><span class="badge ok">가능</span></td></tr>
+      <tr><td class="num">10</td><td>카카오 로그인 복귀</td><td>카카오 버튼</td><td>브라우저로 나갔다가 kride://kakao-callback으로 돌아와 MAIN_PAGE</td><td><span class="badge bad">불가 · 개발 빌드</span></td></tr>
+      <tr><td class="num">11</td><td>OTA 수신</td><td>eas update 후 재실행</td><td>새 JS 반영</td><td><span class="badge bad">불가 · EAS 빌드</span></td></tr>
+      <tr><td class="num">12</td><td>릴리스 축소(R8) 영향</td><td>release APK 실행</td><td>시작·지도·보안저장소 정상</td><td><span class="badge bad">불가 · EAS 빌드</span></td></tr>
+    </tbody>
+  </table>
+  <p class="note"><b>카카오 복귀가 Expo Go에서 안 되는 이유</b> · Expo Go는 자기 스킴(exp://)만 OS에 등록한다. 우리 앱 스킴 kride://는 개발 빌드나 EAS 빌드에 들어간 바이너리만 받을 수 있다. 서버는 state=app일 때 kride://로 302를 보내므로 Expo Go에서는 브라우저가 "열 수 있는 앱이 없음"에서 멈춘다.</p>
+  <p class="note"><b>증거 남기기</b> · 항목마다 폰 스크린샷 1장, 실패 시 Metro 터미널의 첫 오류 줄. 기존 F2 문서(docs/2026-10-04)와 같은 방식으로 docs/2026-11-29 아래에 보관하면 다음 작업자가 비교할 수 있다.</p>
+  <p class="src">근거: DEPLOYMENT.md "What to check"·"실기기 QA 체크리스트", app/kakao-callback.tsx, app.json scheme</p>
+  </div>
+</section>
+
+<section id="s9">
+  <div class="sec-h"><b class="num">09</b><h2>위험과 대안</h2></div>
+  <p class="sec-sub">일어날 가능성이 높은 순서다. 각 항목에 "이렇게 보이면 이것이다"를 붙였다.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="head"><div><h3><span class="key">R1</span>react-native 두 벌 설치</h3></div><span class="badge bad">높음</span></div>
+      <ul class="rows">
+        <li><div class="t">증상</div><div class="s">앱 시작 즉시 "Invalid hook call" 또는 "TurboModuleRegistry … could not be found"</div></li>
+        <li><div class="t">원인</div><div class="s">루트와 앱 폴더의 react-native·react 버전이 다르거나, overrides가 옛 값</div></li>
+        <li><div class="t">대안</div><div class="s"><code>pnpm why react-native react</code>로 한 벌인지 확인. metro.config.js의 강제 경로가 실제 위치와 같은지 확인</div></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">R2</span>NativeWind 4.2 + worklets 플러그인</h3></div><span class="badge warn">중간</span></div>
+      <ul class="rows">
+        <li><div class="t">증상</div><div class="s">번들 중 "Cannot find module react-native-worklets/plugin" 또는 className이 전부 무시돼 흰 화면에 검은 글자</div></li>
+        <li><div class="t">원인</div><div class="s">worklets 미설치, 또는 nativewind가 루트로 끌어올려져 Babel이 못 찾음</div></li>
+        <li><div class="t">대안</div><div class="s">worklets를 앱·루트 둘 다 선언. 안 되면 nativewind 4.1.23 유지가 가능한지 확인하되, 그 경우 reanimated 4와 충돌 가능성을 테스트</div></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">R3</span>테스트 러너와 React 19</h3></div><span class="badge warn">중간</span></div>
+      <ul class="rows">
+        <li><div class="t">증상</div><div class="s">15개 테스트가 "act" 경고·hook 오류로 일괄 실패</div></li>
+        <li><div class="t">원인</div><div class="s">@testing-library/react-native 12.x, react-test-renderer 18.2.0 매핑</div></li>
+        <li><div class="t">대안</div><div class="s">13.x로 올리고 jest.config.js의 react-test-renderer 매핑이 19.3.0을 가리키는지 확인</div></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">R4</span>화면 끝까지 그리기(edge-to-edge)와 상태바</h3></div><span class="badge warn">중간</span></div>
+      <ul class="rows">
+        <li><div class="t">증상</div><div class="s">상단 제목이 상태바 아래로 숨거나, 하단 버튼이 내비게이션 바에 가림</div></li>
+        <li><div class="t">원인</div><div class="s">최근 SDK는 Android 콘텐츠를 시스템 바 뒤까지 그린다. [screenId].tsx는 고정 여백(pt-16)으로 상단을 띄운다</div></li>
+        <li><div class="t">대안</div><div class="s">react-native-safe-area-context의 SafeAreaView 또는 useSafeAreaInsets로 여백을 바꾼다. 이번 PR 범위 밖으로 둘 수도 있다(10장)</div></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">R5</span>10월 이후 바뀐 화면 설정</h3></div><span class="badge info">낮음·별건</span></div>
+      <ul class="rows">
+        <li><div class="t">증상</div><div class="s">특정 화면이 비어 보이거나 버튼이 없음</div></li>
+        <li><div class="t">원인</div><div class="s">웹에 새로 추가된 component_type이 모바일 등록표에 없음. 웹 등록표 28종 중 모바일 미등록 유형: MODAL, SELECT, TEXTAREA, CHECKBOX, TIME_RECORD_WIDGET, DATETIME_PICKER, AI_CHAT 계열 등</div></li>
+        <li><div class="t">대안</div><div class="s">SDK 업그레이드와 분리해 P4 컴포넌트 포팅 작업으로 다룬다</div></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="head"><div><h3><span class="key">R6</span>EAS 빌드 단계(이번 범위 밖)</h3></div><span class="badge mute">나중</span></div>
+      <ul class="rows">
+        <li><div class="t">증상</div><div class="s">Gradle 실패, R8로 특정 라이브러리 동작 중단</div></li>
+        <li><div class="t">원인</div><div class="s">RN 0.88 빌드 도구 요구, R8 기본 활성</div></li>
+        <li><div class="t">대안</div><div class="s">guard-eas-build.mjs가 중복 빌드를 막으므로 versionCode 5로 preview 1회만 빌드. 문제 시 expo-build-properties로 enableMinifyInReleaseBuilds=false</div></li>
+      </ul>
+    </div>
+  </div>
+  <p class="src" style="margin-top:12px">근거: DEPLOYMENT.md 장애 기록, .ai/web-to-app-dev-guide.md 13장 블로커 목록, metadata-project componentMap 28종 vs mobile componentMap, Expo SDK 58 변경 안내</p>
+</section>
+
+<section id="s10">
+  <div class="sec-h"><b class="num">10</b><h2>다음 작업 후보</h2></div>
+  <p class="sec-sub">함께 정할 선택지다. 점은 각 후보가 어떤 목표에 닿는지 표시한다.</p>
+  <div class="card scroll"><table>
+    <thead><tr><th>후보</th><th>Expo Go 58에서 열림</th><th>지도·온보딩 검증</th><th>카카오·OTA 검증</th><th>스토어 준비</th><th>작업량</th></tr></thead>
+    <tbody>
+      <tr><td><b>A</b> SDK 58 업그레이드 PR (이 문서 6~8장)</td><td><span class="dot on"></span></td><td><span class="dot on"></span></td><td>–</td><td><span class="dot part"></span></td><td><span class="badge warn">중</span></td></tr>
+      <tr><td><b>B</b> A + 개발 빌드(expo-dev-client) 1회 생성</td><td><span class="dot on"></span></td><td><span class="dot on"></span></td><td><span class="dot on"></span></td><td><span class="dot part"></span></td><td><span class="badge warn">중+</span></td></tr>
+      <tr><td><b>C</b> A + EAS preview APK(versionCode 5) + OTA 채널 재검증</td><td><span class="dot on"></span></td><td><span class="dot on"></span></td><td><span class="dot on"></span></td><td><span class="dot on"></span></td><td><span class="badge bad">대</span></td></tr>
+      <tr><td><b>D</b> 미등록 컴포넌트 포팅(R5) · 안전 영역 여백(R4)</td><td>–</td><td><span class="dot part"></span></td><td>–</td><td><span class="dot part"></span></td><td><span class="badge info">별건</span></td></tr>
+    </tbody>
+  </table>
+  <div class="legend"><span><i class="dot on"></i> 달성</span><span><i class="dot part"></i> 일부</span><span>– 해당 없음</span></div>
+  <p class="note"><b>제안</b> · A를 먼저 한 PR로 끝내고(Expo Go 58에서 8장 1~9번 통과가 완료 기준), 카카오 복귀가 필요해지는 시점에 B를 붙인다. C는 실기기 QA 전제 조건(ADB 기기·테스트 계정)이 아직 문서화돼 있지 않아 뒤로 둔다.</p>
+  </div>
+</section>
+
+<section id="s11">
+  <div class="sec-h"><b class="num">11</b><h2>지킬 원칙</h2></div>
+  <div class="card"><ul class="rows">
+    <li><div class="t">서버와 DB 계약은 건드리지 않는다</div><div class="s">ui_metadata와 /api/ui 응답은 그대로. 차이는 모바일 어댑터(등록표·스타일 번역·라우팅)에서 흡수한다. 기존 마이그레이션 계획의 원칙과 같다.</div></li>
+    <li><div class="t">버전은 손으로 적지 않고 expo install이 고르게 한다</div><div class="s">루트 package.json만 그 값에 맞춰 수동 정렬한다.</div></li>
+    <li><div class="t">npm install을 쓰지 않는다</div><div class="s">package-lock.json이 생겨 트리가 이중화된다. pnpm 9.15.9만 쓴다.</div></li>
+    <li><div class="t">네이티브 경계가 바뀌면 런타임 번호를 올린다</div><div class="s">0.2.0 → 0.3.0, versionCode 4 → 5. OTA는 새 바이너리가 설치된 뒤에만.</div></li>
+    <li><div class="t">EAS 빌드는 한 명만, 가드를 거쳐서</div><div class="s">pnpm run eas:build:preview 안의 guard-eas-build.mjs를 우회하지 않는다.</div></li>
+    <li><div class="t">폰에서 열 수 있는 주소만 쓴다</div><div class="s">localhost 금지. 기본값 yerin.duckdns.org면 로컬 서버 없이 테스트할 수 있다.</div></li>
+  </ul></div>
+</section>
+
+<section id="s12">
+  <div class="sec-h"><b class="num">12</b><h2>확인하지 못한 것</h2></div>
+  <div class="card"><ul class="rows">
+    <li><div class="t">로컬 설치·실행을 하지 않았다</div><div class="s">pnpm install, expo install --fix, 테스트, export, Metro 실행을 이번에 돌리지 않았다. 5장 표는 패키지 번들 모듈 버전표에서 읽은 값이고, 실제 --fix 결과(typescript·@types/react 등 표에 없는 값)는 실행 뒤 확인해야 한다.</div></li>
+    <li><div class="t">사용자 폰의 Expo Go 버전</div><div class="s">"Expo Go 58"을 설치했다는 요청을 기준으로 했다. Play 스토어 Expo Go의 SDK 58 배포 완료 날짜는 공식 안내(10월 15일 "수 주 내")만 확인했다.</div></li>
+    <li><div class="t">nativewind 4.2.7과 SDK 58의 정식 호환표</div><div class="s">NativeWind 측 공개 호환표는 5.x RC(Expo 57 기준)만 있었다. 4.2.7은 tailwindcss 3.3 이상 peer만 선언하고 있어 "제안값"으로 적었다.</div></li>
+    <li><div class="t">@testing-library/react-native 13의 jest-expo 58 궁합</div><div class="s">React 19 지원 사실만 확인했다. 15개 테스트가 실제로 통과하는지는 실행해야 안다.</div></li>
+    <li><div class="t">edge-to-edge 영향 범위</div><div class="s">RN 0.88·SDK 58에서 Android 콘텐츠가 시스템 바 뒤까지 그려지는지, 이 앱의 고정 여백이 실제로 어긋나는지는 기기에서 봐야 한다.</div></li>
+    <li><div class="t">expo-file-system/legacy 경로의 SDK 58 잔존 여부</div><div class="s">SDK 54에서 옛 함수가 legacy 경로로 옮겨진 것은 확인했지만, SDK 58에서도 그 경로가 남아 있는지는 설치 뒤 tsc로 확인해야 한다. 없으면 communityApi.ts를 새 File API로 바로 옮긴다.</div></li>
+    <li><div class="t">웹(metadata-project)과의 패키지 간섭</div><div class="s">metadata-project는 별도 package-lock을 쓰는 독립 프로젝트로 보이지만, 같은 저장소의 다른 CI(ci.yml nextjs 잡)에 영향이 없는지는 PR CI로 확인한다.</div></li>
+  </ul></div>
+  <p class="src" style="margin-top:12px">작성: 2026-11-29 · 기준 커밋 1db5f88 · 참고 문서: expo.dev/changelog/sdk-58, expo.dev/blog/how-to-upgrade-to-sdk-58, docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough, docs.expo.dev/versions/v58.0.0/sdk/map-view</p>
+</section>
+
+</main>
+</body></html>
