@@ -114,3 +114,17 @@ it('never shows [object Object] for FastAPI validation lists',async()=>{
  await act(async()=>{await result.current.send('서울 코스 짜줘')});
  expect(result.current.error).toBe('요청 조건을 확인해 주세요.');
 });
+
+it('asks for explicit consent instead of failing, and resends only after the user agrees',async()=>{
+ global.fetch=jest.fn()
+  .mockResolvedValueOnce({ok:false,status:422,json:async()=>({detail:{code:'consent_required',message:'동의 필요'}})})
+  .mockResolvedValueOnce({ok:true,json:async()=>({intent:'itinerary',reply:'코스',itinerary:{days:[{morning:{places:[{name:'경복궁'}]}}]}})});
+ const {result}=renderHook(()=>useKrideChatStream({contextOverride:{}}));
+ await act(async()=>{await result.current.send('서울 당일치기 코스 짜줘')});
+ expect(result.current.needsConsent).toBe(true);
+ expect(result.current.error).toBeNull();
+ expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).acknowledgeUnverifiedConditions).toBeUndefined();
+ await act(async()=>{await result.current.retryWithConsent()});
+ expect(JSON.parse((global.fetch as jest.Mock).mock.calls[1][1].body)).toMatchObject({message:'서울 당일치기 코스 짜줘',acknowledgeUnverifiedConditions:true});
+ expect(result.current.needsConsent).toBe(false);
+});
