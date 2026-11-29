@@ -1,5 +1,10 @@
 package com.domain.kride.domain.tour.service;
 
+import com.domain.kride.domain.tour.client.TourApiClient;
+import com.domain.kride.domain.tour.domain.HolyContentRepository;
+import com.domain.kride.domain.tour.domain.HolyReviewAuditRepository;
+import com.domain.kride.domain.tour.domain.TourPoi;
+import com.domain.kride.domain.tour.domain.TourPoiRepository;
 import com.domain.kride.domain.tour.dto.TourPoiDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -7,6 +12,13 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /** 반경 후보 중 어떤 사진을 가져올지 고르는 규칙. */
 class TourServiceImageBackfillTest {
@@ -66,5 +78,53 @@ class TourServiceImageBackfillTest {
         TourPoiDto match = TourService.bestImageMatch("광장시장", candidates);
 
         assertThat(match.firstImage()).isEqualTo("https://img/exact.jpg");
+    }
+
+    private TourPoi holy(long sqno, String title) {
+        TourPoi poi = new TourPoi();
+        poi.setPoiSqno(sqno);
+        poi.setTitle(title);
+        poi.setMapX(127.0);
+        poi.setMapY(37.5);
+        return poi;
+    }
+
+    @Test
+    @DisplayName("이어달리기: after 다음 행부터 찾고, 마지막 검사 행 번호를 돌려준다")
+    void backfillResumesFromCursor() {
+        TourApiClient client = mock(TourApiClient.class);
+        TourPoiRepository repo = mock(TourPoiRepository.class);
+        TourService service = new TourService(client, repo, mock(HolyContentRepository.class), mock(HolyReviewAuditRepository.class));
+        TourPoi miss = holy(101L, "아무도모르는골목");
+        TourPoi hit = holy(205L, "반포한강공원 무지개분수");
+        when(repo.findHolyPoisMissingImage(eq(TourService.SOURCE_TOURAPI), eq(TourService.REVIEW_APPROVED), eq(100L), any()))
+                .thenReturn(List.of(miss, hit));
+        when(client.locationBasedList(anyDouble(), anyDouble(), anyInt(), anyInt()))
+                .thenReturn(List.of(candidate("반포한강공원", "https://img/banpo.jpg")));
+
+        TourService.HolyImageBackfillResult result = service.backfillHolyImages(50, 300, 100L);
+
+        verify(repo).findHolyPoisMissingImage(eq(TourService.SOURCE_TOURAPI), eq(TourService.REVIEW_APPROVED), eq(100L), any());
+        assertThat(result.scanned()).isEqualTo(2);
+        assertThat(result.filled()).isEqualTo(1);
+        assertThat(result.skippedNoCandidate()).isEqualTo(1);
+        assertThat(result.lastPoiSqno()).isEqualTo(205L);
+        assertThat(miss.getFirstImage()).isNull();
+        assertThat(hit.getFirstImage()).isEqualTo("https://img/banpo.jpg");
+        assertThat(hit.getImageCredit()).isEqualTo(TourService.TOURAPI_IMAGE_CREDIT);
+        assertThat(hit.getImageSourceUrl()).isEqualTo(TourService.TOURAPI_IMAGE_SOURCE_URL);
+    }
+
+    @Test
+    @DisplayName("더 검사할 행이 없으면 after 를 그대로 돌려준다")
+    void backfillReturnsCursorWhenDone() {
+        TourPoiRepository repo = mock(TourPoiRepository.class);
+        TourService service = new TourService(mock(TourApiClient.class), repo, mock(HolyContentRepository.class), mock(HolyReviewAuditRepository.class));
+        when(repo.findHolyPoisMissingImage(any(), any(), eq(9000L), any())).thenReturn(List.of());
+
+        TourService.HolyImageBackfillResult result = service.backfillHolyImages(100, 300, 9000L);
+
+        assertThat(result.scanned()).isZero();
+        assertThat(result.lastPoiSqno()).isEqualTo(9000L);
     }
 }

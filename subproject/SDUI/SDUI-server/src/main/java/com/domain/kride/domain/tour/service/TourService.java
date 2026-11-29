@@ -285,8 +285,17 @@ public class TourService {
         throw new IllegalArgumentException("addr must start with a Korean province or metropolitan city name");
     }
 
-    /** 사진 보강 1회 실행 결과. */
-    public record HolyImageBackfillResult(int scanned, int filled, int skippedNoCandidate, int failed) {}
+    /**
+     * 사진 보강 1회 실행 결과.
+     *
+     * @param lastPoiSqno 이번에 검사한 마지막 행. 다음 실행의 {@code after} 로 넘기면 이어서 진행한다.
+     *                    검사한 행이 없으면 넘겨받은 {@code after} 를 그대로 돌려준다.
+     */
+    public record HolyImageBackfillResult(int scanned, int filled, int skippedNoCandidate, int failed, long lastPoiSqno) {}
+
+    /** TourAPI 사진의 출처 표시. 상세 화면 캡션은 출처 이름과 링크가 둘 다 있을 때만 그린다. */
+    static final String TOURAPI_IMAGE_CREDIT = "한국관광공사 TourAPI";
+    static final String TOURAPI_IMAGE_SOURCE_URL = "https://api.visitkorea.or.kr/";
 
     /** 반경 검색 기본값(m). 좌표 정밀도 편차와 건물 규모를 감안한 값. */
     static final int BACKFILL_RADIUS_METERS = 300;
@@ -300,14 +309,16 @@ public class TourService {
      * 이름이 충분히 일치할 때만 사진을 옮긴다 — 옆 가게 사진이 붙는 편이 빈 카드보다 나쁘다.</p>
      *
      * <p>한 번에 전부 돌리지 않고 {@code limit} 만큼만 처리한다. TourAPI 는 POI 당 1회 호출이라
-     * 일일 쿼터를 넘기기 쉽다. 운영에서는 나눠 여러 번 실행한다.</p>
+     * 일일 쿼터를 넘기기 쉽다. 운영에서는 나눠 여러 번 실행한다.
+     * 매번 결과의 {@code lastPoiSqno} 를 다음 {@code afterPoiSqno} 로 넘겨야 앞으로 나아간다.</p>
      */
     @Transactional
-    public HolyImageBackfillResult backfillHolyImages(int limit, int radiusMeters) {
+    public HolyImageBackfillResult backfillHolyImages(int limit, int radiusMeters, long afterPoiSqno) {
         int size = Math.max(1, Math.min(limit, 500));
         int radius = Math.max(50, Math.min(radiusMeters, 20000));
         List<TourPoi> targets = tourPoiRepository
-                .findHolyPoisMissingImage(SOURCE_TOURAPI, REVIEW_APPROVED, PageRequest.of(0, size));
+                .findHolyPoisMissingImage(SOURCE_TOURAPI, REVIEW_APPROVED, Math.max(0L, afterPoiSqno), PageRequest.of(0, size));
+        long lastPoiSqno = targets.isEmpty() ? Math.max(0L, afterPoiSqno) : targets.get(targets.size() - 1).getPoiSqno();
 
         int filled = 0;
         int skipped = 0;
@@ -323,8 +334,9 @@ public class TourService {
                     continue;
                 }
                 poi.setFirstImage(match.firstImage());
-                // TourAPI 이미지는 출처가 명확하므로 별도 권리 표기 URL 없이 제공처만 남긴다.
-                poi.setImageCredit("한국관광공사 TourAPI");
+                // 상세 화면 캡션은 출처 이름과 링크가 둘 다 있어야 그려진다.
+                poi.setImageCredit(TOURAPI_IMAGE_CREDIT);
+                poi.setImageSourceUrl(TOURAPI_IMAGE_SOURCE_URL);
                 poi.setUpdatedAt(LocalDateTime.now());
                 filled += 1;
             } catch (RuntimeException e) {
@@ -334,9 +346,9 @@ public class TourService {
             }
         }
 
-        log.info("성지 사진 보강 완료 scanned={} filled={} skipped={} failed={}",
-                targets.size(), filled, skipped, failed);
-        return new HolyImageBackfillResult(targets.size(), filled, skipped, failed);
+        log.info("성지 사진 보강 완료 scanned={} filled={} skipped={} failed={} lastPoiSqno={}",
+                targets.size(), filled, skipped, failed, lastPoiSqno);
+        return new HolyImageBackfillResult(targets.size(), filled, skipped, failed, lastPoiSqno);
     }
 
     /** 반경 후보 중 이미지가 있고 이름이 가장 잘 맞는 하나. 기준 미달이면 null. */
