@@ -41,7 +41,7 @@ def test_explicit_consent_preserves_full_contract(endpoint):
     assert identity == '7'
 
 
-@pytest.mark.parametrize('change', [{'regions': ['부산']}, {'duration': '1박2일'}, {'regions': []}, {'regions': ['서울', '제주']}])
+@pytest.mark.parametrize('change', [{'regions': []}, {'regions': ['서울', '제주']}])
 def test_unsupported_conditions_are_not_silently_rewritten(endpoint, change):
     client, generated = endpoint
     result = client.post('/api/public/itinerary', json={**BODY, **change, 'acknowledgeUnverifiedConditions': True}, headers=HEADERS)
@@ -64,3 +64,12 @@ def test_auth_rejection_does_not_generate(endpoint, headers, status):
     client, generated = endpoint
     assert client.post('/api/public/itinerary', json={**BODY, 'acknowledgeUnverifiedConditions': True}, headers=headers).status_code == status
     generated.assert_not_called()
+
+
+@pytest.mark.parametrize('change', [{'regions': ['부산']}, {'regions': ['제주']}, {'duration': '1박2일'}, {'regions': ['제주'], 'duration': '1박2일'}])
+def test_other_regions_and_overnight_trips_reach_generation(endpoint, change):
+    client, generated = endpoint
+    body = {**BODY, **change, 'acknowledgeUnverifiedConditions': True}
+    result = client.post('/api/public/itinerary', json=body, headers=HEADERS)
+    assert result.status_code == 200
+    assert generated.call_args.args[0].model_dump() == body

@@ -20,7 +20,7 @@ def test_verified_course_does_not_precheck_or_enable_general_consent(monkeypatch
     assert request.acknowledgeUnverifiedConditions is False
 
 
-@pytest.mark.parametrize('change', [{'regions': ['부산']}, {'duration': '1박2일'}, {'regions': []}, {'regions': ['서울', '제주']}])
+@pytest.mark.parametrize('change', [{'regions': []}, {'regions': ['서울', '제주']}])
 def test_unsupported_policy_precedes_generation(monkeypatch, change):
     monkeypatch.setattr(module.ai_runtime, 'authenticate', Mock())
     request = module.PublicItineraryRequest(**{**BODY, **change, 'acknowledgeUnverifiedConditions': True})
