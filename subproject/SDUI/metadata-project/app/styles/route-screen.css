@@ -159,3 +159,12 @@
 .route-ai-summary small{display:block;margin-top:6px;font-size:11px;color:var(--text-muted,#64748b)}
 .route-node .route-node__why{color:var(--text-body,#4b5563);line-height:1.6}
 .route-node .route-node__ai-why{color:#2563eb;line-height:1.6}
+
+.route-tour-fallback {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #92400e;
+  background: #fef3c7;
+}

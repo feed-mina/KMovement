@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { consumeRouteDraft, rememberRouteDraft } from '@/lib/kride/routeDraft';
 import PhotoVideoCourseLink from '@/components/fields/kride/PhotoVideoCourseLink';
 import { useAuth } from '@/context/AuthContext';
-import { fetchRestaurants, TourPoi } from '@/services/tourApi';
+import { fetchHolyPois, fetchRestaurants, TourPoi } from '@/services/tourApi';
 import KakaoShareButton from '@/components/fields/kride/KakaoShareButton';
 import Skeleton from '@/components/utils/Skeleton';
 import KrideStatePanel, { KrideStateChips } from '@/components/fields/kride/atoms/KrideStatePanel';
@@ -52,6 +52,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
     const [pois, setPois] = useState<TourPoi[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [tourFallback, setTourFallback] = useState(false);
     const [tourAttempt, setTourAttempt] = useState(0);
 
     const [mode, setMode] = useState<'tour' | 'ai' | 'road'>('tour');
@@ -107,8 +108,18 @@ export default function RouteScreen(_props: ScreenControllerProps) {
         setLoading(true);
         setError(null);
         // 기본 코스도 고른 지역을 쓴다 (벤치마킹 H5: 조건 → 결과). 목적·기간은 AI 추천에서만 반영된다.
-        fetchRestaurants({ areaCode: REGION_CODES[region] ?? '1', numOfRows: 12, pageNo: 1 })
+        setTourFallback(false);
+        const areaCode = REGION_CODES[region] ?? '1';
+        // TourAPI(관광공사)는 하루 사용량이 있어 다 쓰면 실패한다. 그때는 우리 DB의 같은 지역 성지 맛집(없으면 성지)으로 대신 보여 준다.
+        const fromOurData = async () => {
+            const food = await fetchHolyPois({ areaCode, kind: 'FOOD' }).catch(() => [] as TourPoi[]);
+            const list = food.length > 0 ? food : await fetchHolyPois({ areaCode });
+            if (list.length === 0) throw new Error('empty');
+            return list.slice(0, 12);
+        };
+        fetchRestaurants({ areaCode, numOfRows: 12, pageNo: 1 })
             .then((list) => { if (alive) setPois(list); })
+            .catch(() => fromOurData().then((list) => { if (alive) { setPois(list); setTourFallback(true); } }))
             .catch(() => { if (alive) setError('장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); })
             .finally(() => { if (alive) setLoading(false); });
         return () => { alive = false; };
@@ -279,6 +290,9 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                 </div>
             )}
             {mode === 'tour' && loading && <RouteSkeleton label="기본 코스를 불러오는 중" />}
+            {mode === 'tour' && !loading && !error && tourFallback && (
+                <p className="route-tour-fallback" role="status">관광공사 자료를 지금 받지 못해서, 우리가 모아 둔 이 지역 성지 장소로 보여 드려요.</p>
+            )}
             {mode === 'tour' && error && (
                 <KrideStatePanel
                     kind="error"

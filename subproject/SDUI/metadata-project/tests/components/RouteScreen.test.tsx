@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import RouteScreen, { legLabel } from '@/components/plugins/travel/RouteScreen';
-import { fetchRestaurants } from '@/services/tourApi';
+import { fetchHolyPois, fetchRestaurants } from '@/services/tourApi';
 
 // 지도 SDK 로딩을 피하기 위해 RouteMap을 스텁 처리
 jest.mock('@/components/fields/kride/maps/RouteMap', () => ({
@@ -14,6 +14,7 @@ jest.mock('@/services/tourApi', () => ({
     fetchRestaurants: jest.fn(() => Promise.resolve([
         { contentId: '1', title: '가나돈까스', mapX: 127.0, mapY: 37.5 },
     ])),
+    fetchHolyPois: jest.fn(() => Promise.resolve([])),
 }));
 
 const mockedFetch = jest.fn(() =>
@@ -84,6 +85,16 @@ describe('RouteScreen — 상태 패널', () => {
     beforeEach(() => {
         mockedFetch.mockClear();
         (fetchRestaurants as jest.Mock).mockClear();
+    });
+
+    it('TourAPI가 실패하면 우리 DB의 같은 지역 성지 맛집으로 대신 보여 준다', async () => {
+        (fetchRestaurants as jest.Mock).mockRejectedValueOnce(new Error('LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS'));
+        (fetchHolyPois as jest.Mock).mockResolvedValueOnce([{ contentId: 'h1', title: '성지 식당', mapX: 127.0, mapY: 37.5 }]);
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+        expect(await screen.findByText(/관광공사 자료를 지금 받지 못해서/)).toBeInTheDocument();
+        expect(fetchHolyPois).toHaveBeenCalledWith({ areaCode: '1', kind: 'FOOD' });
+        expect(screen.getByTestId('route-map')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('기본 코스 조회 실패 시 오류 패널을 보이고 다시 시도로 복구한다', async () => {
