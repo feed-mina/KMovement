@@ -191,3 +191,29 @@ def test_model_transport_failure_keeps_reserved_usage_and_uses_verified_plan(mon
     assert result['generationSource'] == 'verified_fallback'
     assert result['usage'] is None
     assert len(reserve) == len(calls) == len(close) == 1
+
+
+def test_course_shows_ai_and_rule_reasons(monkeypatch):
+    """추천 이유: 규칙 이유는 늘 붙고, AI 설명은 모델이 준 글만 한 줄로 다듬어 붙인다."""
+    from src.api import public_itinerary as module
+    import src.api.recommendation_policy as policy
+    hours = {str(d): [[540, 1200]] for d in range(7)}
+    place = {"id": "poi:9", "name": "식당", "address": "서울 중구", "lat": 37.5, "lon": 127.0, "artist": "",
+             "visibility": "PUBLIC", "visitStatus": "unverified", "sourceUrl": "https://www.data.go.kr/x",
+             "openingHours": {"status": "unverified", "sourceUrl": "https://www.data.go.kr/x", "weekly": hours, "dateOverrides": {}},
+             "cost": {"status": "unknown"}, "artistEvidence": [], "placeType": "HOLY", "subCategory": "restaurant", "mediaTitle": "드라마A"}
+    catalog = {"poi:9": place, **{f"poi:{i}": {**place, "id": f"poi:{i}", "name": f"식당{i}"} for i in (10, 11)}}
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: catalog)
+    monkeypatch.setattr(module, 'validate_signing_configuration', lambda: None)
+    monkeypatch.setattr(module, 'issue_context', lambda *a, **k: {})
+    raw = {"itinerary": [{"day": 1, "morning": {"places": [{"poiId": "poi:9", "why": "드라마A 촬영지 식당이라\n<b>골랐어요</b>"}]}}],
+           "summary": "맛집 테마에 맞춰 오전에 촬영지 식당을 넣었어요."}
+    monkeypatch.setattr(module, '_model_course', lambda *a: (raw, None))
+    req = module.PublicItineraryRequest(artists=[], artistIds=[], regions=['서울'], purposes=['맛집투어'],
+        visitDate='2026-11-29', budget={'min': 0, 'max': 30000}, acknowledgeUnverifiedConditions=True)
+    result = module.generate_public(req, '7')
+    item = result['itinerary'][0]['morning']['places'][0]
+    assert item['aiReason'] == '드라마A 촬영지 식당이라 b 골랐어요 /b'
+    assert '<' not in item['aiReason'] and '\n' not in item['aiReason']
+    assert '맛집' in item['selectionReason'] and '「드라마A」 촬영지' in item['selectionReason'] and '오전' in item['selectionReason']
+    assert result['aiSummary'].startswith('맛집 테마')

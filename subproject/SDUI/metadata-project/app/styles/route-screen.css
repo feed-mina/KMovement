@@ -152,3 +152,10 @@
 .route-day__line { position: absolute; left: 22px; top: 23px; bottom: 34px; width: 2px; background: var(--semantic-accent-soft, #fbd5d8); border-radius: 2px; transform-origin: top center; pointer-events: none; }
 .route-stop { position: relative; }
 .route-stop__index { position: relative; z-index: 1; }
+/* AI 코스 추천 이유: 코스 요약 상자와 장소별 선정 이유·AI 설명 */
+.route-ai-summary{margin:12px 0;padding:14px 16px;border:1px solid var(--border-hair,#e0e5ed);border-left:4px solid var(--semantic-accent,#dc2626);border-radius:12px;background:var(--surface-card,#fff)}
+.route-ai-summary strong{display:block;font-size:13px;margin-bottom:4px;color:var(--text-strong,#111827)}
+.route-ai-summary p{margin:0;font-size:13px;line-height:1.7;color:var(--text-body,#374151)}
+.route-ai-summary small{display:block;margin-top:6px;font-size:11px;color:var(--text-muted,#64748b)}
+.route-node .route-node__why{color:var(--text-body,#4b5563);line-height:1.6}
+.route-node .route-node__ai-why{color:#2563eb;line-height:1.6}

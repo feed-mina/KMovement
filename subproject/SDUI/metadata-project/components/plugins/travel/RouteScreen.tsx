@@ -68,6 +68,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
     const [responseLocale, setResponseLocale] = useState<'ko' | 'en' | 'ja'>('ko');
     const inFlightRef = useRef(false);
     const [aiScope, setAiScope] = useState('');
+    const [aiSummary, setAiSummary] = useState('');
     const [aiData, setAiData] = useState<unknown | null>(null);
     const [aiLoading, setAiLoading] = useState(false);
     const [aiError, setAiError] = useState<string | null>(null);
@@ -136,7 +137,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             body = buildItineraryRequest({ duration, regions: [region], purposes: [purpose], artists: [], visitDate, budget:{min:budgetMin,max:budgetMax}, responseLocale, acknowledgeUnverifiedConditions: acknowledged });
             validateItineraryRequest(body);
         } catch (reason) {
-            setAiData(null);setAiSources([]);setAiScope('');
+            setAiData(null);setAiSources([]);setAiScope('');setAiSummary('');
             setAiErrorKind(classifyItineraryError(reason));
             setAiError(itineraryErrorMessage(reason));
             return;
@@ -164,6 +165,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             if (!res.ok) throw itineraryHttpError(res.status, await res.json().catch(() => ({})));
             const result = await res.json();
             setAiScope(result.scopeNotice ?? '');
+            setAiSummary(typeof result.aiSummary === 'string' ? result.aiSummary : '');
             const courseProblem = itineraryResultError(result);
             if (courseProblem) throw courseProblem;
             const placeCount = countItineraryPlaces(result);
@@ -269,6 +271,13 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             )}
 
             {mode === 'ai' && aiScope && <p role="status">{aiScope}</p>}
+            {mode === 'ai' && aiSummary && aiData !== null && (
+                <div className="route-ai-summary" aria-label="AI 추천 이유">
+                    <strong>AI가 이렇게 골랐어요</strong>
+                    <p>{aiSummary}</p>
+                    <small>AI가 받은 장소 자료(테마·시간대·종류·작품명)로 쓴 설명이에요. 장소마다 선정 이유도 함께 확인하세요.</small>
+                </div>
+            )}
             {mode === 'tour' && loading && <RouteSkeleton label="기본 코스를 불러오는 중" />}
             {mode === 'tour' && error && (
                 <KrideStatePanel
