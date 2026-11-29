@@ -24,6 +24,9 @@ export default function RouteNode({ data, index = 0, onSelect }: Props) {
   const name = data?.name || data?.placeName || data?.place_name || "";
   const desc = data?.description || data?.address || "";
   const reason = data?.reason || data?.tip || "";
+  // 규칙으로 정한 이유(자료 근거)와 AI가 쓴 설명을 구분해서 보여 준다.
+  const selectionReason = typeof data?.selectionReason === 'string' ? data.selectionReason : '';
+  const aiReason = typeof data?.aiReason === 'string' ? data.aiReason : '';
   const urls = buildExternalUrls(data);
   const evidenceUrl = data?.artistEvidence?.[0]?.sourceUrl ?? data?.sourceUrl;
   // 공공데이터 영업시간만 있는 장소: 방문 전에 직접 확인해야 하고, 요금은 아직 모른다.
@@ -66,7 +69,10 @@ export default function RouteNode({ data, index = 0, onSelect }: Props) {
             </span>
           )}
           {data?.visitTime && <p className="text-gray-300 text-xs">방문 {data.visitTime} · 1인 방문비 {costText}</p>}
-          {reason && <p className="text-yellow-400/80 text-[11px] mt-0.5 truncate">{reason}</p>}
+          {selectionReason
+            ? <p className="route-node__why text-yellow-400/80 text-[11px] mt-0.5">선정 이유 · {selectionReason}</p>
+            : reason && <p className="text-yellow-400/80 text-[11px] mt-0.5 truncate">{reason}</p>}
+          {aiReason && <p className="route-node__ai-why text-sky-300/90 text-[11px] mt-0.5">AI 설명 · {aiReason}</p>}
         </div>
       </button>
       {typeof evidenceUrl==='string'&&/^https?:\/\//.test(evidenceUrl)&&<a href={evidenceUrl} target="_blank" rel="noopener noreferrer" className="route-node__link" aria-label={`${name} 출처 확인`}>출처</a>}
