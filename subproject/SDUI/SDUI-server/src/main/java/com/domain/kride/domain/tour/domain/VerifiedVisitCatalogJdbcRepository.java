@@ -20,7 +20,16 @@ public class VerifiedVisitCatalogJdbcRepository {
     }
 
     public List<JsonNode> findAllPayloads() {
-        return jdbc.query("SELECT payload::text FROM verified_visit_catalog ORDER BY poi_sqno",
+        return read("SELECT payload::text FROM verified_visit_catalog ORDER BY poi_sqno");
+    }
+
+    /** PENDING visit hours. Used only when the user explicitly accepts unverified conditions. */
+    public List<JsonNode> findPendingPayloads() {
+        return read("SELECT payload::text FROM pending_visit_catalog ORDER BY poi_sqno");
+    }
+
+    private List<JsonNode> read(String sql) {
+        return jdbc.query(sql,
             (rs, n) -> {
                 try { return mapper.readTree(rs.getString(1)); }
                 catch (Exception ex) { throw new IllegalStateException("Invalid visit catalog", ex); }

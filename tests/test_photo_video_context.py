@@ -10,7 +10,7 @@ def setup(monkeypatch):
     monkeypatch.setenv('KRIDE_COURSE_SIGNING_KEY', 'fixture-signing-' * 4)
     monkeypatch.setenv('KRIDE_AI_TEST_USERS', '1,2')
     catalog = {'poi:17': {'id': 'poi:17', 'name': '서울 시험 장소', 'address': '서울 시험 주소', 'lat': 37.5, 'lon': 127.0}}
-    monkeypatch.setattr(module, 'public_catalog', lambda: catalog)
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: catalog)
     app = FastAPI()
     app.include_router(module.router)
     token = issue_context('1', ['poi:17'], catalog)['courseContext']

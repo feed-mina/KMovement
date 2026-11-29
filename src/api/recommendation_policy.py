@@ -25,10 +25,14 @@ def valid_intervals(intervals):
         isinstance(i, list) and len(i) == 2 and all(type(v) is int for v in i)
         and 0 <= i[0] < i[1] <= 1440 for i in intervals)
 
-def open_slots(place, visit_date, now=None):
+def unverified_hours(h):
+    """PENDING public-data hours: usable only with consent, never presented as verified."""
+    return isinstance(h, dict) and h.get("status") == "unverified" and url_ok(h.get("sourceUrl"))
+
+def open_slots(place, visit_date, now=None, allow_unverified=False):
     """Only holidays and opening hours. No reservation/last-order/additional gate."""
     h = place.get("openingHours", {})
-    if not current_review(h, now):
+    if not (current_review(h, now) or (allow_unverified and unverified_hours(h))):
         return []
     try:
         weekday = str(date.fromisoformat(visit_date).weekday())  # Monday=0, KST visit date
@@ -67,41 +71,92 @@ def cost_amount(place, now=None):
         return None
     return c["amountKrw"]
 
-def candidates(req, catalog, general=False, now=None):
+def unverified_cost(place):
+    """(usable, amount) for a PENDING place: unknown cost is usable with amount None."""
+    c = place.get("cost", {})
+    if not isinstance(c, dict):
+        return False, None
+    if c.get("status") == "unknown":
+        return True, None
+    if (c.get("status") == "unverified" and type(c.get("amountKrw")) is int
+            and 0 <= c["amountKrw"] <= 100_000_000):
+        return True, c["amountKrw"]
+    return False, None
+
+def candidates(req, catalog, general=False, now=None, unverified=False):
+    """unverified=True also admits PENDING visit-hour places (consent required by the caller)."""
     admitted = {}
     for identity, p in catalog.items():
         if not isinstance(p, dict) or p.get("visibility") != "PUBLIC" or p.get("id") != identity:
             continue
         if req.regions and not any(r in p.get("address","") for r in req.regions):
             continue
-        amount = cost_amount(p, now)
-        slots = open_slots(p, req.visitDate, now)
+        pending = p.get("visitStatus") == "unverified"
+        if pending and not unverified:
+            continue
+        if pending:
+            usable, amount = unverified_cost(p)
+            if not usable or (amount is not None and amount > req.budget["max"]):
+                continue
+        else:
+            amount = cost_amount(p, now)
+            if amount is None or amount > req.budget["max"]:
+                continue
+        slots = open_slots(p, req.visitDate, now, allow_unverified=pending)
         evidence = verified_relations(p, req.artistIds, now)
-        if amount is None or amount > req.budget["max"] or not slots:
+        if not slots:
             continue
         if req.artistIds and not general and not evidence:
             continue
         admitted[identity] = {**p, "allowedSlots": slots, "artistEvidence": evidence,
                               "visitCostKrw": amount,
+                              "visitStatus": "unverified" if pending else "verified",
                               "artistRelationStatus": "verified" if evidence and not general else "general",
                               "personalizedEligible": bool(evidence) and not general}
     return admitted
 
 def check_budget(plan, budget):
-    prices = [p["visitCostKrw"] for d in plan["itinerary"]
-              for slot in SLOTS for p in d[slot]["places"]]
-    total = sum(prices)
-    return bool(prices) and budget["min"] <= total <= budget["max"], total
+    places = [p for d in plan["itinerary"] for slot in SLOTS for p in d[slot]["places"]]
+    known = [p["visitCostKrw"] for p in places if p.get("visitCostKrw") is not None]
+    total = sum(known)
+    if not places:
+        return False, total
+    if len(known) < len(places):
+        # Unknown (consented) costs: only the known part can be checked, and never above max.
+        return total <= budget["max"], total
+    return budget["min"] <= total <= budget["max"], total
+
+MIN_VERIFIED_FOR_COURSE = 3  # fewer verified places than slots → top up with consented PENDING ones
 
 def select_scope(req, catalog):
+    """Returns (candidates, general, unverified). Verified places always come first;
+    PENDING visit-hour places are added only after explicit consent."""
     from fastapi import HTTPException
+    ack = req.acknowledgeUnverifiedConditions
     exact = candidates(req, catalog)
-    if exact or not req.artistIds:
-        return exact, False
-    general_candidates=candidates(req,catalog,general=True)
-    if not general_candidates:
-        return {}, False
-    if not req.acknowledgeUnverifiedConditions:
+    if not exact and req.artistIds:
+        general_candidates = candidates(req, catalog, general=True)
+        if general_candidates:
+            if not ack:
+                raise HTTPException(422, {"code": "consent_required",
+                    "message": "선택한 아티스트의 검증된 후보가 없습니다. 일반 코스 전환은 직접 동의해 주세요."})
+            exact = general_candidates
+            general = True
+        else:
+            general = False
+    else:
+        general = False
+    if len(exact) >= MIN_VERIFIED_FOR_COURSE:
+        return exact, general, False
+    loose = candidates(req, catalog, general=general, unverified=True)
+    if not loose and req.artistIds and not general:
+        loose = candidates(req, catalog, general=True, unverified=True)
+        general = bool(loose)
+    if len(loose) <= len(exact):
+        return exact, general, False
+    if not ack:
+        if exact:
+            return exact, general, False
         raise HTTPException(422, {"code": "consent_required",
-            "message": "선택한 아티스트의 검증된 후보가 없습니다. 일반 코스 전환은 직접 동의해 주세요."})
-    return general_candidates, True
+            "message": "영업시간·방문비를 아직 확인하지 않은 장소만 있어요. 확인 필요 장소로 코스를 받으려면 직접 동의해 주세요."})
+    return loose, general, True

@@ -18,4 +18,9 @@ public class VerifiedVisitCatalogService {
     public List<JsonNode> catalog() {
         return repository.findAllPayloads();
     }
+
+    @Transactional(readOnly = true)
+    public List<JsonNode> pendingCatalog() {
+        return repository.findPendingPayloads();
+    }
 }

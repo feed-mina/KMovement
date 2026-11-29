@@ -76,7 +76,7 @@ def test_internal_auth_and_empty_result(monkeypatch):
 def test_empty_candidates_never_load_paid_client(monkeypatch):
     from src.api import public_itinerary as module
     from src.api import rag_client
-    monkeypatch.setattr(module,'public_catalog',lambda:{})
+    monkeypatch.setattr(module,'public_catalog',lambda **_:{})
     monkeypatch.setattr(module,'search_public',lambda *_:[])
     monkeypatch.setattr(rag_client,'get_chroma',lambda:object())
     monkeypatch.delenv('GROQ_API_KEY',raising=False)
@@ -89,7 +89,7 @@ def test_full_generation_rechecks_approval_and_records_usage(tmp_path,monkeypatc
     from tests.test_recommendation_policy import place
     source={'a':place('a'),'b':place('b')}
     calls=iter([source,{'a':source['a']}])
-    monkeypatch.setattr(module,'public_catalog',lambda:next(calls))
+    monkeypatch.setattr(module,'public_catalog',lambda **_:next(calls))
     monkeypatch.setattr(module,'search_public',lambda *_:list(source.values()))
     monkeypatch.setattr(rag_client,'get_chroma',lambda:object())
     response=SimpleNamespace(usage=SimpleNamespace(prompt_tokens=100,completion_tokens=50),choices=[SimpleNamespace(message=SimpleNamespace(content='{"itinerary":[{"morning":{"places":[{"poiId":"a"}]},"afternoon":{"places":[{"poiId":"b"}]},"evening":{"places":[{"poiId":"invented"}]}}]}'))])

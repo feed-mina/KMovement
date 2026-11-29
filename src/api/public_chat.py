@@ -15,7 +15,7 @@ from src.api import ai_runtime
 from src.api.itinerary_budget import reserve_budget, record_usage
 from src.api.public_search import lookup_public, public_catalog
 from src.api.public_itinerary import PublicItineraryRequest, itinerary, SCOPE_NOTICE
-from src.api.course_context import resolve_context, localized_place, scope_notice
+from src.api.course_context import resolve_context_any, localized_place, scope_notice
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -121,7 +121,7 @@ async def stream_chat(req: ChatRequest, x_kride_token: str = Header(default=''),
             def grounded_sources():
                 if req.courseContext:
                     try:
-                        _, places = resolve_context(req.courseContext,x_kride_user,public_catalog())
+                        _, places = resolve_context_any(req.courseContext,x_kride_user,lambda pending: public_catalog(include_unverified=pending))
                     except ValueError:
                         raise HTTPException(409,'코스가 만료되었거나 장소 정보가 바뀌었습니다. 코스를 다시 확인해 주세요.')
                     return [{**localized_place(p,req.responseLocale),'courseStop':i+1} for i,p in enumerate(places)]
