@@ -69,6 +69,15 @@
 .language-chat-end button.is-danger { background: var(--danger-soft); color: var(--danger-strong); border-color: transparent; }
 .language-chat h1 { margin: 4px 0 0 !important; }
 .language-chat-sub { margin: 0; color: var(--text-muted); }
+.language-chat-notice {
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid rgba(217, 119, 6, .35);
+    border-radius: 10px;
+    background: rgba(217, 119, 6, .08);
+    color: #6b4e00;
+    font-size: 13px;
+}
 .language-chat-status { color: var(--text-muted); }
 
 /* 스레드 */
