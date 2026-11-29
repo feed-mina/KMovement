@@ -83,7 +83,7 @@ apps/mobile/src/componentMap.tsx 의 키 + createBaseComponentMap(GROUP/TEXT/BUT
 
 - **연결 안정성**: 실기기 스모크는 `npx expo start --tunnel` 권장(LAN 끊김 회피). `j`(디버거)는 인스펙터 프록시 크래시 유발하니 지양.
 - **`.env`**: `.env`는 gitignore됨 → 신규 개발자는 `.env.example`을 복사해 `EXPO_PUBLIC_API_BASE` 설정 필요. README에 명시.
-- **지도 화면**: `react-native-maps`는 Expo Go 미지원 → dev build(`expo run:android`) 또는 EAS dev client에서 검증.
+- **지도 화면**: SDK 58부터 Expo Go에 `react-native-maps`가 포함되어 Expo Go에서도 지도가 그려진다. 카카오 로그인 복귀(`kride://`)와 OTA(`expo-updates`)만 dev build(`expo run:android`) 또는 EAS 빌드에서 검증.
 - **빌드 산출물**: EAS build로 preview APK → 내부 테스트 → 스토어.
 
 ---
