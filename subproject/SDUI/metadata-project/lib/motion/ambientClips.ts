@@ -1,4 +1,4 @@
-// 미리 만든 AI 영상(Higgsfield seedance_2_5, 5초·무음, 2026-11-24 생성). 실제 인물·상표 없이 풍경만 담았다.
+// 미리 만든 AI 영상(Higgsfield seedance_2_5, 5초·무음, 2026-11-24·11-29 생성). 실제 인물·상표 없이 풍경만 담았다.
 // 파일은 public/media/motion/ 에 있다.
 export type AmbientClip = {src: string};
 
@@ -6,6 +6,8 @@ const clip = (name: string): AmbientClip => ({src: `/media/motion/${name}.mp4`})
 
 export const HOME_HERO_CLIP = clip('home-hero');
 export const COURSE_TRAILER_CLIP = clip('course-trailer');
+export const KPOP_COURSE_CLIP = clip('course-kpop');
+export const FOOD_COURSE_CLIP = clip('course-food');
 
 const AREA_CLIPS: Record<string, AmbientClip> = {
     seoul: clip('area-seoul'),
