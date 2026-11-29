@@ -110,16 +110,24 @@ export default function RouteScreen(_props: ScreenControllerProps) {
         // 기본 코스도 고른 지역을 쓴다 (벤치마킹 H5: 조건 → 결과). 목적·기간은 AI 추천에서만 반영된다.
         setTourFallback(false);
         const areaCode = REGION_CODES[region] ?? '1';
-        // TourAPI(관광공사)는 하루 사용량이 있어 다 쓰면 실패한다. 그때는 우리 DB의 같은 지역 성지 맛집(없으면 성지)으로 대신 보여 준다.
-        const fromOurData = async () => {
-            const food = await fetchHolyPois({ areaCode, kind: 'FOOD' }).catch(() => [] as TourPoi[]);
-            const list = food.length > 0 ? food : await fetchHolyPois({ areaCode });
-            if (list.length === 0) throw new Error('empty');
-            return list.slice(0, 12);
-        };
+        // TourAPI 실패 또는 빈 목록이면 같은 지역 성지 맛집, 일반 성지 순으로 조회한다.
         fetchRestaurants({ areaCode, numOfRows: 12, pageNo: 1 })
-            .then((list) => { if (alive) setPois(list); })
-            .catch(() => fromOurData().then((list) => { if (alive) { setPois(list); setTourFallback(true); } }))
+            .catch(() => [])
+            .then(async (restaurants) => {
+                if (!alive) return;
+                if (restaurants.length > 0) {
+                    setPois(restaurants);
+                    return;
+                }
+
+                const food = await fetchHolyPois({ areaCode, kind: 'FOOD' }).catch(() => []);
+                if (!alive) return;
+                const places = food.length > 0 ? food : await fetchHolyPois({ areaCode });
+                if (!alive) return;
+                if (places.length === 0) throw new Error('empty');
+                setPois(places.slice(0, 12));
+                setTourFallback(true);
+            })
             .catch(() => { if (alive) setError('장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); })
             .finally(() => { if (alive) setLoading(false); });
         return () => { alive = false; };
