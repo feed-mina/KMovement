@@ -117,6 +117,14 @@ public class User {
 
     }
 
-    public void reRegister(@NotBlank(message = "비밀번호는 필수입니다.") String password, String s, @NotBlank(message = "핸드폰 번호는 필수 입력 값입니다.") @Pattern(regexp = "^01(?:0|1|[6-9])-(?:\\d{3}|\\d{4})-\\d{4}$", message = "올바른 핸드폰 번호 형식이 아닙니다.") String phone, @NotBlank(message = "우편번호는 필수입니다.") String zipCode, String roadAddress, String detailAddress) {
+    /** 탈퇴 7일 뒤 다시 가입할 때 비밀번호(BCrypt 값)와 연락처를 새로 채운다. 원문 비밀번호는 저장하지 않는다. */
+    public void reRegister(String hashedPassword, String phone, String zipCode, String roadAddress, String detailAddress) {
+        this.password = null;
+        this.hashedPassword = hashedPassword;
+        this.phone = phone;
+        this.zipCode = zipCode;
+        this.roadAddress = roadAddress;
+        this.detailAddress = detailAddress;
+        this.updatedAt = LocalDateTime.now();
     }
 }

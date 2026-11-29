@@ -174,4 +174,18 @@ describe('LOGIN_PAGE hierarchy (benchmark H8)', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('이메일 또는 비밀번호');
         expect(screen.getByLabelText('이메일')).toBeInTheDocument();
     });
+
+    it('links to account recovery under the login button and inside the failed-login message', async () => {
+        apiPost.mockRejectedValue({ response: { status: 400 } });
+        render(<AuthFlowScreen screenId="LOGIN_PAGE" refId={null} />);
+        expect(screen.getByRole('link', { name: '비밀번호를 잊으셨나요?' })).toHaveAttribute('href', '/view/FIND_ACCOUNT_PAGE');
+        fireEvent.click(screen.getByRole('button', { name: '이메일로 로그인' }));
+        fireEvent.change(screen.getByLabelText('이메일'), { target: { value: 'mina@example.com' } });
+        fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'wrong-password' } });
+        fireEvent.click(screen.getByRole('button', { name: '로그인' }));
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('이메일 또는 비밀번호를 다시 확인해 주세요.');
+        expect(screen.getByRole('link', { name: '비밀번호 재설정' }))
+            .toHaveAttribute('href', '/view/FIND_ACCOUNT_PAGE?email=mina%40example.com');
+    });
 });

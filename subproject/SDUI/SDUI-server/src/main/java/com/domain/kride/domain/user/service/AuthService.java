@@ -92,11 +92,17 @@ public class AuthService {
         }
 
 
-        //  비밀번호 검증 (PasswordUtil 사용)
-        String encryptedInputPw = PasswordUtil.sha256(loginRequest.getPassword());
-        if (!user.getHashedPassword().equals(encryptedInputPw)) {
+        //  비밀번호 검증: BCrypt(새 방식)와 예전 SHA-256 을 모두 받는다.
+        String stored = user.getHashedPassword();
+        if (!PasswordUtil.matches(loginRequest.getPassword(), stored)) {
             throw new IllegalArgumentException("비밀번호가 올바르지 않습니다.");
         }
+        // 예전 SHA-256 으로 맞았으면 이 자리에서 BCrypt 로 옮겨 저장한다(사용자는 모름).
+        if (!PasswordUtil.isBcrypt(stored)) {
+            user.setHashedPassword(PasswordUtil.hash(loginRequest.getPassword()));
+        }
+        // 원문 비밀번호 칸은 더 이상 쓰지 않는다.
+        user.setPassword(null);
 
 
         // 로그인 시각 갱신 (더티 체킹에 의해 자동 업데이트됨)
@@ -147,8 +153,8 @@ public class AuthService {
         // 3. 신규 유저 저장
         User newUser = User.builder()
                 .userId(requestedUserId)
-                .password(registerRequest.getPassword()) // 실제로는 BCryptPasswordEncoder 사용 권장
-                .hashedPassword(PasswordUtil.sha256(registerRequest.getPassword()))
+                .password(null) // 원문 비밀번호는 저장하지 않는다
+                .hashedPassword(PasswordUtil.hash(registerRequest.getPassword()))
                 .phone(registerRequest.getPhone())
                 .email(registerRequest.getEmail())
                 .zipCode(registerRequest.getZipCode())      // 주소 저장 추가
@@ -167,8 +173,7 @@ public class AuthService {
     private void updateUserForReRegistration(User user, RegisterRequest request) {
         // 빌더 대신 Setter나 별도의 업데이트 메서드 사용
         user.reRegister(
-                request.getPassword(),
-                PasswordUtil.sha256(request.getPassword()),
+                PasswordUtil.hash(request.getPassword()),
                 request.getPhone(),
                 request.getZipCode(),
                 request.getRoadAddress(),
@@ -356,39 +361,40 @@ public class AuthService {
         log.info("  250527_user 탈퇴 처리 완료: " + existingUser);
     }
 
+    /**
+     * 로그인한 사용자가 자기 비밀번호를 바꾼다.
+     * 바꿀 계정은 요청 본문이 아니라 로그인 정보(userSqno)에서 꺼내고, 현재 비밀번호를 반드시 확인한다.
+     */
     @Transactional
-    public void editPassword(PasswordDto passwordDto) {
-        Date date = new Date();
-        LocalDateTime ldt = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
-        log.info("  250527_@@@@@비밀변호 변경 서비스 진입 email: " + passwordDto.getEmail());
-        User existingUser = userRepository.findByEmail(passwordDto.getEmail()).orElseThrow(() -> new IllegalArgumentException("사용자가 없습니다"));
-        if (existingUser == null) {
-            log.info("  250527_비밀변호 변경 실패: 해당 사용자가 존재하지 않습니다.");
-            throw new IllegalArgumentException("해당 사용자가 존재하지 않습니다.");
+    public void editPassword(Long userSqno, PasswordDto passwordDto) {
+        if (userSqno == null) {
+            throw new IllegalArgumentException("로그인이 필요합니다.");
+        }
+        User existingUser = userRepository.findByUserSqno(userSqno)
+                .orElseThrow(() -> new IllegalArgumentException("사용자가 없습니다"));
+        if (!"N".equalsIgnoreCase(String.valueOf(existingUser.getSocialType()))) {
+            throw new IllegalArgumentException("카카오로 가입한 계정은 비밀번호가 없어요.");
+        }
+        if (passwordDto.getCurrentPassword() == null || passwordDto.getCurrentPassword().isEmpty()) {
+            throw new IllegalArgumentException("현재 비밀번호를 입력해 주세요.");
+        }
+        if (!PasswordUtil.matches(passwordDto.getCurrentPassword(), existingUser.getHashedPassword())) {
+            log.info("비밀번호 변경 실패: 현재 비밀번호 불일치 userSqno={}", userSqno);
+            throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+        }
+        if (passwordDto.getCheckNewPassword() != null
+                && !passwordDto.getCheckNewPassword().equals(passwordDto.getNewPassword())) {
+            throw new IllegalArgumentException("새 비밀번호 두 칸이 서로 달라요.");
+        }
+        String problem = PasswordUtil.validateNewPassword(passwordDto.getNewPassword());
+        if (problem != null) {
+            throw new IllegalArgumentException(problem);
         }
 
-        // 현재 비밀번호 검증 (보안 강화)
-        if (passwordDto.getCurrentPassword() != null && !passwordDto.getCurrentPassword().isEmpty()) {
-            String currentHashedPassword = PasswordUtil.sha256(passwordDto.getCurrentPassword());
-            if (!existingUser.getHashedPassword().equals(currentHashedPassword)) {
-                log.error("  비밀번호 변경 실패: 현재 비밀번호가 일치하지 않습니다.");
-                throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
-            }
-        }
-
-        // 비밀변호 변경 처리
-        existingUser.setUpdatedAt(ldt);
-        // 비밀번호 암호화
-        String newHashedPassword = PasswordUtil.sha256(passwordDto.getNewPassword());
-
-        existingUser.setPassword(passwordDto.getCheckNewPassword());
-        existingUser.setHashedPassword(newHashedPassword);
-        existingUser.setUpdatedAt(ldt);
-        //  userRepository.editPassword(existingUser); // 기존 레코드를 update
-        existingUser.setHashedPassword(newHashedPassword);
-        log.debug("existingUser: {}", existingUser);
-        log.debug("user Mapper nonMember 시작");
-        log.debug("user 탈퇴 처리 완료: {}", existingUser);
+        existingUser.setHashedPassword(PasswordUtil.hash(passwordDto.getNewPassword()));
+        existingUser.setPassword(null);
+        existingUser.setUpdatedAt(LocalDateTime.now());
+        userRepository.save(existingUser);
     }
 
     public boolean isUserVerified(String email) {

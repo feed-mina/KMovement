@@ -4,6 +4,8 @@ export const SCREEN_MAP: Record<string, string> = {
     "/kpop": "KPOP_EXPLORE",
     "/KPOP": "KPOP_EXPLORE",
     "/LOGIN_PAGE": "LOGIN_PAGE",
+    "/FIND_ACCOUNT_PAGE": "FIND_ACCOUNT_PAGE",
+    "/RESET_PASSWORD_PAGE": "RESET_PASSWORD_PAGE",
     "/SET_TIME_PAGE": "SET_TIME_PAGE" ,
     "/TUTORIAL_PAGE" : "TUTORIAL_PAGE",
     "/CONTENT_LIST": "CONTENT_LIST",

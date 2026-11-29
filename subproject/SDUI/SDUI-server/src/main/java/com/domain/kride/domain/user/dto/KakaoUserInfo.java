@@ -41,8 +41,6 @@ public class KakaoUserInfo {
         }
         return KakaoUserInfo.builder()
                 .userId(kakaoId)
-                .password(accessToken) // accessToken을 임시 password로 저장
-                .hashedPassword(PasswordUtil.sha256(accessToken)) // 직접 구현한 유틸
                 .userId(body.get("id") != null ? ((Number) body.get("id")).longValue() : null)
                 .connectedAt((String) body.getOrDefault("connected_at", ""))
                 .email(email)
