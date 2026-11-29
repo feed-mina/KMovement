@@ -85,16 +85,52 @@ describe('RouteScreen — 상태 패널', () => {
     beforeEach(() => {
         mockedFetch.mockClear();
         (fetchRestaurants as jest.Mock).mockClear();
+        (fetchHolyPois as jest.Mock).mockReset().mockResolvedValue([]);
     });
 
-    it('TourAPI가 실패하면 우리 DB의 같은 지역 성지 맛집으로 대신 보여 준다', async () => {
-        (fetchRestaurants as jest.Mock).mockRejectedValueOnce(new Error('LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS'));
+    it.each(['요청 실패', '빈 응답'])('TourAPI %s 시 같은 지역 성지 맛집을 보여 준다', async (result) => {
+        if (result === '요청 실패') {
+            (fetchRestaurants as jest.Mock).mockRejectedValueOnce(new Error('LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS'));
+        } else {
+            (fetchRestaurants as jest.Mock).mockResolvedValueOnce([]);
+        }
         (fetchHolyPois as jest.Mock).mockResolvedValueOnce([{ contentId: 'h1', title: '성지 식당', mapX: 127.0, mapY: 37.5 }]);
         render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
         expect(await screen.findByText(/관광공사 자료를 지금 받지 못해서/)).toBeInTheDocument();
+        expect(fetchHolyPois).toHaveBeenCalledTimes(1);
         expect(fetchHolyPois).toHaveBeenCalledWith({ areaCode: '1', kind: 'FOOD' });
+        expect(screen.getByRole('button', { name: '성지 식당 지도에서 선택' })).toBeInTheDocument();
         expect(screen.getByTestId('route-map')).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('TourAPI와 성지 맛집이 비어 있으면 같은 지역의 일반 성지를 보여 준다', async () => {
+        (fetchRestaurants as jest.Mock).mockResolvedValueOnce([]);
+        (fetchHolyPois as jest.Mock)
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ contentId: 'h2', title: '촬영지 공원', mapX: 127.0, mapY: 37.5 }]);
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+
+        expect(await screen.findByRole('button', { name: '촬영지 공원 지도에서 선택' })).toBeInTheDocument();
+        expect(fetchHolyPois).toHaveBeenNthCalledWith(1, { areaCode: '1', kind: 'FOOD' });
+        expect(fetchHolyPois).toHaveBeenNthCalledWith(2, { areaCode: '1' });
+        expect(screen.getByText(/관광공사 자료를 지금 받지 못해서/)).toBeInTheDocument();
+    });
+
+    it('모든 장소 목록이 비어 있으면 오류 패널을 보이고 다시 시도로 복구한다', async () => {
+        (fetchRestaurants as jest.Mock).mockResolvedValueOnce([]);
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('장소를 불러오지 못했어요');
+        expect(screen.queryByTestId('route-map')).not.toBeInTheDocument();
+        expect(fetchHolyPois).toHaveBeenCalledTimes(2);
+        fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+        expect(await screen.findByRole('button', { name: '가나돈까스 지도에서 선택' })).toBeInTheDocument();
+        expect(fetchRestaurants).toHaveBeenCalledTimes(2);
+        expect(fetchHolyPois).toHaveBeenCalledTimes(2);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.queryByText(/관광공사 자료를 지금 받지 못해서/)).not.toBeInTheDocument();
     });
 
     it('기본 코스 조회 실패 시 오류 패널을 보이고 다시 시도로 복구한다', async () => {
