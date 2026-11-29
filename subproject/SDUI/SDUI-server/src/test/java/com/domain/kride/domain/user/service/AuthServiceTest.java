@@ -48,104 +48,60 @@ class AuthServiceTest {
                 .phone("010-1234-5678")
                 .delYn("N")
                 .verifyYn("Y")
+                .socialType("N")
                 .build();
 
         testUser = userRepository.save(testUser);
     }
 
-    @Test
-    @DisplayName("editPassword: 현재 비밀번호가 일치하면 비밀번호 변경 성공")
-    void editPassword_shouldSucceedWithCorrectCurrentPassword() {
-        // Given
+    private PasswordDto dto(String current, String next) {
         PasswordDto passwordDto = new PasswordDto();
-        passwordDto.setEmail("test@example.com");
-        passwordDto.setCurrentPassword(ORIGINAL_PASSWORD);
-        passwordDto.setNewPassword(NEW_PASSWORD);
-        passwordDto.setCheckNewPassword(NEW_PASSWORD);
+        passwordDto.setCurrentPassword(current);
+        passwordDto.setNewPassword(next);
+        passwordDto.setCheckNewPassword(next);
+        return passwordDto;
+    }
 
-        // When
-        authService.editPassword(passwordDto);
+    @Test
+    @DisplayName("editPassword: 현재 비밀번호가 맞으면 BCrypt 로 바뀌고 원문은 저장하지 않는다")
+    void editPassword_shouldSucceedWithCorrectCurrentPassword() {
+        authService.editPassword(testUser.getUserSqno(), dto(ORIGINAL_PASSWORD, NEW_PASSWORD));
 
-        // Then
         User updatedUser = userRepository.findByEmail("test@example.com").orElseThrow();
-        String expectedHashedPassword = PasswordUtil.sha256(NEW_PASSWORD);
-        assertThat(updatedUser.getHashedPassword()).isEqualTo(expectedHashedPassword);
+        assertThat(PasswordUtil.isBcrypt(updatedUser.getHashedPassword())).isTrue();
+        assertThat(PasswordUtil.matches(NEW_PASSWORD, updatedUser.getHashedPassword())).isTrue();
+        assertThat(updatedUser.getPassword()).isNull();
         assertThat(updatedUser.getUpdatedAt()).isNotNull();
     }
 
     @Test
-    @DisplayName("editPassword: 현재 비밀번호가 틀리면 예외 발생")
+    @DisplayName("editPassword: 현재 비밀번호가 틀리면 예외, 비밀번호 그대로")
     void editPassword_shouldFailWithIncorrectCurrentPassword() {
-        // Given
-        PasswordDto passwordDto = new PasswordDto();
-        passwordDto.setEmail("test@example.com");
-        passwordDto.setCurrentPassword("wrongPassword");
-        passwordDto.setNewPassword(NEW_PASSWORD);
-        passwordDto.setCheckNewPassword(NEW_PASSWORD);
-
-        // When & Then
-        assertThatThrownBy(() -> authService.editPassword(passwordDto))
+        assertThatThrownBy(() -> authService.editPassword(testUser.getUserSqno(), dto("wrongPassword1", NEW_PASSWORD)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("현재 비밀번호가 일치하지 않습니다.");
+                .hasMessageContaining("현재 비밀번호가 일치하지 않습니다");
 
-        // 비밀번호가 변경되지 않았는지 확인
         User unchangedUser = userRepository.findByEmail("test@example.com").orElseThrow();
-        String originalHashedPassword = PasswordUtil.sha256(ORIGINAL_PASSWORD);
-        assertThat(unchangedUser.getHashedPassword()).isEqualTo(originalHashedPassword);
+        assertThat(unchangedUser.getHashedPassword()).isEqualTo(PasswordUtil.sha256(ORIGINAL_PASSWORD));
     }
 
     @Test
-    @DisplayName("editPassword: 존재하지 않는 사용자는 예외 발생")
+    @DisplayName("editPassword: 로그인 정보의 사용자가 없으면 예외")
     void editPassword_shouldFailWithNonExistentUser() {
-        // Given
-        PasswordDto passwordDto = new PasswordDto();
-        passwordDto.setEmail("nonexistent@example.com");
-        passwordDto.setCurrentPassword(ORIGINAL_PASSWORD);
-        passwordDto.setNewPassword(NEW_PASSWORD);
-        passwordDto.setCheckNewPassword(NEW_PASSWORD);
-
-        // When & Then
-        assertThatThrownBy(() -> authService.editPassword(passwordDto))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("사용자가 없습니다");
+        assertThatThrownBy(() -> authService.editPassword(999_999L, dto(ORIGINAL_PASSWORD, NEW_PASSWORD)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    @DisplayName("editPassword: currentPassword가 null이면 검증 없이 비밀번호 변경 (레거시 호환)")
-    void editPassword_shouldSucceedWithoutCurrentPasswordValidation() {
-        // Given
-        PasswordDto passwordDto = new PasswordDto();
-        passwordDto.setEmail("test@example.com");
-        passwordDto.setCurrentPassword(null); // 현재 비밀번호 없음
-        passwordDto.setNewPassword(NEW_PASSWORD);
-        passwordDto.setCheckNewPassword(NEW_PASSWORD);
+    @DisplayName("editPassword: 현재 비밀번호를 비우면 바꾸지 않는다 (예전엔 검사 없이 바뀌던 구멍)")
+    void editPassword_shouldRejectMissingCurrentPassword() {
+        assertThatThrownBy(() -> authService.editPassword(testUser.getUserSqno(), dto(null, NEW_PASSWORD)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> authService.editPassword(testUser.getUserSqno(), dto("", NEW_PASSWORD)))
+                .isInstanceOf(IllegalArgumentException.class);
 
-        // When
-        authService.editPassword(passwordDto);
-
-        // Then
-        User updatedUser = userRepository.findByEmail("test@example.com").orElseThrow();
-        String expectedHashedPassword = PasswordUtil.sha256(NEW_PASSWORD);
-        assertThat(updatedUser.getHashedPassword()).isEqualTo(expectedHashedPassword);
-    }
-
-    @Test
-    @DisplayName("editPassword: currentPassword가 빈 문자열이면 검증 없이 비밀번호 변경")
-    void editPassword_shouldSucceedWithEmptyCurrentPassword() {
-        // Given
-        PasswordDto passwordDto = new PasswordDto();
-        passwordDto.setEmail("test@example.com");
-        passwordDto.setCurrentPassword(""); // 빈 문자열
-        passwordDto.setNewPassword(NEW_PASSWORD);
-        passwordDto.setCheckNewPassword(NEW_PASSWORD);
-
-        // When
-        authService.editPassword(passwordDto);
-
-        // Then
-        User updatedUser = userRepository.findByEmail("test@example.com").orElseThrow();
-        String expectedHashedPassword = PasswordUtil.sha256(NEW_PASSWORD);
-        assertThat(updatedUser.getHashedPassword()).isEqualTo(expectedHashedPassword);
+        User unchangedUser = userRepository.findByEmail("test@example.com").orElseThrow();
+        assertThat(unchangedUser.getHashedPassword()).isEqualTo(PasswordUtil.sha256(ORIGINAL_PASSWORD));
     }
 
     @Test

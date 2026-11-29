@@ -88,18 +88,15 @@ public class AuthAccountController {
         if (userDetails == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("로그인이 필요합니다.");
         }
-        if (passwordDto.getEmail() == null || passwordDto.getEmail().isEmpty()) {
-            log.info("비밀변호 변경 실패: userId가 비어 있음");
-            return ResponseEntity.badRequest().body("회원 아이디가 필요합니다.");
-        }
+        // 바꿀 계정은 본문의 email 이 아니라 로그인한 본인으로 정한다.
         try {
-            authService.editPassword(passwordDto);
-            return ResponseEntity.ok("비밀변호 변경 성공");
+            authService.editPassword(userDetails.getUserSqno(), passwordDto);
+            return ResponseEntity.ok("비밀번호 변경 성공");
         } catch (IllegalArgumentException e) {
-            log.info("비밀변호 변경 실패: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+            log.info("비밀번호 변경 실패: {}", e.getMessage());
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
-            log.info("비밀변호 변경 실패: 서버 내부 오류");
+            log.info("비밀번호 변경 실패: 서버 내부 오류");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("서버 오류 발생");
         }
     }

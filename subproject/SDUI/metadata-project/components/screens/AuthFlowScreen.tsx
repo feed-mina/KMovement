@@ -10,6 +10,15 @@ import PersonalLibraryNav from '@/components/personal/PersonalLibraryNav';
 import type { ScreenControllerProps } from './types';
 import { clearLoginReturn, loginReturnLabel, rememberLoginReturn, safeLoginReturn } from '@/lib/kride/loginReturn';
 
+
+const WRONG_LOGIN_MESSAGE = '이메일 또는 비밀번호를 다시 확인해 주세요.';
+
+/** 계정 찾기 화면 주소. 입력한 이메일이 있으면 미리 채워 준다. */
+function findAccountHref(email: string): string {
+    const trimmed = email.trim();
+    return '/view/FIND_ACCOUNT_PAGE' + (trimmed ? '?email=' + encodeURIComponent(trimmed) : '');
+}
+
 /**
  * 로그인 (벤치마킹 H8, 2026-10-20).
  * 레퍼런스 교집합: 카카오가 최상단·가장 큼(국내 3/3, 카카오 디자인 가이드: 다른 버튼이 더 눈에 띄면 안 됨),
@@ -58,7 +67,7 @@ function LoginScreen() {
             router.replace(me.data.role === 'ROLE_GUEST' ? '/view/ADDITIONAL_INFO_PAGE' : returnTo);
         } catch (requestError: any) {
             const message = [400, 401].includes(requestError?.response?.status)
-                ? '이메일 또는 비밀번호를 다시 확인해 주세요.'
+                ? WRONG_LOGIN_MESSAGE
                 : '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
             setError(message);
         } finally {
@@ -120,7 +129,14 @@ function LoginScreen() {
                                 required
                             />
                         </label>
-                        {error && <p className="auth-flow-error" role="alert">{error}</p>}
+                        {error && (
+                            <p className="auth-flow-error" role="alert">
+                                {error}{' '}
+                                {error === WRONG_LOGIN_MESSAGE && (
+                                    <Link className="auth-flow-error-link" href={findAccountHref(email)}>비밀번호 재설정</Link>
+                                )}
+                            </p>
+                        )}
                         <button className="auth-flow-button secondary" type="submit" disabled={submitting}>
                             {submitting ? '로그인 확인 중…' : '로그인'}
                         </button>
@@ -131,6 +147,9 @@ function LoginScreen() {
                     </button>
                 )}
 
+                <p className="auth-flow-links auth-flow-links--forgot">
+                    <Link href={findAccountHref(email)}>비밀번호를 잊으셨나요?</Link>
+                </p>
                 <p className="auth-flow-links">
                     <span>아직 계정이 없나요?</span>
                     <Link href={'/view/REGISTER_PAGE?returnTo=' + encodeURIComponent(returnTo)}>회원가입</Link>
