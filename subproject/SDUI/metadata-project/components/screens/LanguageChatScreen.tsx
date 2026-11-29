@@ -66,7 +66,8 @@ export default function LanguageChatScreen({screenId}:ScreenControllerProps){
     :<button type="button" className="language-chat-endlink" onClick={()=>setConfirmEnd(true)}>대화 종료</button>)}
   </div>
   <h1>{name} 채팅</h1>
-  <p className="language-chat-sub">AI가 {name} 답변과 짧은 한국어 설명을 제공합니다.</p>
+  <p className="language-chat-sub">{language==='ko'?'텍스트로 대화를 연습하세요. ':''}AI가 {name} 답변과 짧은 한국어 설명을 제공합니다.</p>
+  {language==='ko'&&<p className="language-chat-notice" role="note">시험 운영 중 · 텍스트만 지원하고 음성 녹음은 준비 중이에요.</p>}
   {auth.isLoading?<p role="status" className="language-chat-status">로그인을 확인하는 중…</p>
   :!auth.isLoggedIn?<KrideStatePanel kind="forbidden" title="로그인 후 대화를 시작할 수 있어요" description="대화 기록은 계정별로 보관돼요." primaryAction={{label:'로그인하고 시작하기',href:'/view/LOGIN_PAGE?returnTo='+encodeURIComponent('/view/'+screenId)}}/>
   :<>
