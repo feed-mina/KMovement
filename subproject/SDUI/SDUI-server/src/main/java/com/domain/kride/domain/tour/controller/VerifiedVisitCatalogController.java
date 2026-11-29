@@ -17,4 +17,11 @@ public class VerifiedVisitCatalogController {
         response.setHeader("Cache-Control", "no-store");
         return ApiResponse.success(catalogService.catalog());
     }
+
+    /** 확인 전(PENDING) 방문시간 장소. AI 서버는 사용자가 동의했을 때만 후보로 쓴다. */
+    @GetMapping("/pending")
+    public ApiResponse<?> pending(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return ApiResponse.success(catalogService.pendingCatalog());
+    }
 }

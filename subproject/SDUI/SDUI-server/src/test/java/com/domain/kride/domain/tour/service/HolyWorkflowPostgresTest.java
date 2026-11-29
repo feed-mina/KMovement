@@ -175,6 +175,32 @@ class HolyWorkflowPostgresTest {
             jdbc.update("DELETE FROM holy_content WHERE content_sqno=?",content);
         }
     }
+    @Test void pendingVisitPolicyIsOnlyInThePendingFeedAndMarkedUnverified() throws Exception {
+        Long poi=jdbc.queryForObject("SELECT poi_sqno FROM tour_poi p WHERE source='CRAWL' AND review_status='APPROVED' AND map_y IS NOT NULL AND map_x IS NOT NULL AND addr IS NOT NULL AND NOT EXISTS (SELECT 1 FROM poi_visit_policy v WHERE v.poi_sqno=p.poi_sqno) LIMIT 1",Long.class);
+        try {
+            jdbc.update("""
+                INSERT INTO poi_visit_policy(poi_sqno,poi_name_snapshot,poi_address_snapshot,poi_lat_snapshot,poi_lon_snapshot,
+                  weekly_hours,hours_source_url,status,data_basis,hours_note)
+                SELECT p.poi_sqno,p.title,p.addr,p.map_y,p.map_x,'{"0":[[540,1200]]}'::jsonb,'https://www.data.go.kr/data/15111405/fileData.do',
+                  'PENDING','PUBLIC_DATA_2022','SYNTHETIC note' FROM tour_poi p WHERE p.poi_sqno=?""",poi);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM verified_visit_catalog WHERE poi_sqno=?",Integer.class,poi)).isZero();
+            String body=mvc.perform(get("/api/v1/tour/recommendation-catalog/pending")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control","no-store")).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+            boolean found=false;
+            for(var item:json.readTree(body).path("data"))if(item.path("id").asText().equals("poi:"+poi)){
+                found=true;
+                assertThat(item.path("visitStatus").asText()).isEqualTo("unverified");
+                assertThat(item.path("openingHours").path("status").asText()).isEqualTo("unverified");
+                assertThat(item.path("openingHours").path("verifiedAt").isMissingNode()).isTrue();
+                assertThat(item.path("cost").path("status").asText()).isEqualTo("unknown");
+            }
+            assertThat(found).isTrue();
+            jdbc.update("UPDATE poi_visit_policy SET status='REVOKED' WHERE poi_sqno=?",poi);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM pending_visit_catalog WHERE poi_sqno=?",Integer.class,poi)).isZero();
+        } finally {
+            jdbc.update("DELETE FROM poi_visit_policy WHERE poi_sqno=?",poi);
+        }
+    }
     @Test void unofficialEvidenceNeedsReviewerAndOutranksPendingButNotVerified() {
         Long artist=jdbc.queryForObject("SELECT artist_id FROM artist WHERE approved_yn='Y' ORDER BY artist_id LIMIT 1",Long.class);
         Long poi=jdbc.queryForObject("SELECT poi_sqno FROM tour_poi WHERE source='CRAWL' AND review_status='APPROVED' AND map_y IS NOT NULL AND map_x IS NOT NULL AND addr IS NOT NULL LIMIT 1",Long.class);

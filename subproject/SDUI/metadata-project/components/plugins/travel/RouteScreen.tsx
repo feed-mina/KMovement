@@ -256,7 +256,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                     <label className="route-ai-field">최대 방문비(원) <input type="number" min="0" max="100000000" inputMode="numeric" value={budgetMax} disabled={aiLoading} onChange={e=>{setBudgetMax(Number(e.target.value));setAiData(null);fetchedKeyRef.current='';}}/></label>
                     <p className="route-ai-help">{budgetMin.toLocaleString('ko-KR')}원 ~ {budgetMax.toLocaleString('ko-KR')}원 / 1인 · 교통·숙박비는 별도예요. 예약 가능 여부는 확인하지 않아요.</p>
                     </fieldset>
-                    <div className="route-ai-consent"><span className="route-ai-optional">선택 사항</span><label><input type="checkbox" checked={acknowledged} disabled={aiLoading} onChange={e => { setAcknowledged(e.target.checked); setAiData(null); setAiError(null); fetchedKeyRef.current = ''; }} /><span>아티스트 후보가 없을 때 일반 장소 코스로 전환하는 데 동의합니다. 시간·방문비 조건은 유지합니다.</span></label><p>동의하지 않아도 이 화면에서는 시간·방문비 조건으로 코스를 만들 수 있어요.</p></div>
+                    <div className="route-ai-consent"><span className="route-ai-optional">선택 사항</span><label><input type="checkbox" checked={acknowledged} disabled={aiLoading} onChange={e => { setAcknowledged(e.target.checked); setAiData(null); setAiError(null); fetchedKeyRef.current = ''; }} /><span>확인된 후보가 부족하면 일반 장소나 영업시간·방문비를 아직 확인하지 않은 장소(공공데이터 영업시간 기준)로 코스를 받는 데 동의합니다. 그런 장소에는 '확인 필요' 표시가 붙어요.</span></label><p>동의하지 않아도 이 화면에서는 시간·방문비 조건으로 코스를 만들 수 있어요.</p></div>
                     {unsupportedAi && <div className="route-ai-scope" role="status">
                         <p>{region} · {duration} AI 코스는 아직 준비 중이에요. 고른 지역의 기본 코스와 길찾기는 이용할 수 있어요.</p>
                         <MotionButton type="button" className="route-pill" onClick={() => setMode('tour')}>{region} 기본 코스 보기</MotionButton>

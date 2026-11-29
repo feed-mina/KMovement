@@ -57,7 +57,7 @@ class RecommendationPolicyTests(unittest.TestCase):
             p=place();p["cost"]["amountKrw"]=value
             self.assertFalse(candidates(request(),{"poi:1":p}))
     def test_consent_not_needed_for_verified_artist(self):
-        allowed,general=select_scope(request(),{"poi:1":place()})
+        allowed,general,_=select_scope(request(),{"poi:1":place()})
         self.assertTrue(allowed);self.assertFalse(general)
     def test_no_automatic_general_fallback(self):
         with self.assertRaises(HTTPException) as e:
@@ -65,7 +65,7 @@ class RecommendationPolicyTests(unittest.TestCase):
         self.assertEqual(e.exception.detail["code"],"consent_required")
     def test_explicit_general_still_checks_time_and_budget(self):
         req=request(artistIds=[38],acknowledgeUnverifiedConditions=True)
-        p=place();allowed,general=select_scope(req,{"poi:1":p})
+        p=place();allowed,general,_=select_scope(req,{"poi:1":p})
         self.assertTrue(allowed);self.assertTrue(general)
         p["cost"]["amountKrw"]=40000
         self.assertFalse(select_scope(req,{"poi:1":p})[0])
@@ -123,7 +123,7 @@ class RecommendationPolicyTests(unittest.TestCase):
         q=place('poi:2',artist_id=38)
         with self.assertRaises(HTTPException):
             select_scope(request(),{'poi:1':p,'poi:2':q})
-        allowed,general=select_scope(request(acknowledgeUnverifiedConditions=True),{'poi:1':p,'poi:2':q})
+        allowed,general,_=select_scope(request(acknowledgeUnverifiedConditions=True),{'poi:1':p,'poi:2':q})
         self.assertEqual(list(allowed),['poi:2']);self.assertTrue(general)
     def test_new_db_facts_do_not_change_immutable_search_index_contract(self):
         from src.api.public_search import search_public
@@ -136,4 +136,64 @@ class RecommendationPolicyTests(unittest.TestCase):
              patch.object(api,"validate_signing_configuration"),patch.object(api,"reserve_budget") as paid:
             result=api.generate_public(request(),"7")
             self.assertEqual(result["status"],"empty_candidates");paid.assert_not_called()
+
+def pending(identity="poi:9",weekly=None):
+    """PENDING public-data hours: status unverified, cost unknown (V128 pending_visit_catalog)."""
+    return {"id":identity,"name":"확인 전 장소","address":"서울 확인 전 주소","lat":37.5,"lon":127.0,"artist":"",
+      "visibility":"PUBLIC","visitStatus":"unverified","sourceUrl":"https://www.data.go.kr/data/15111405/fileData.do",
+      "openingHours":{"status":"unverified","sourceUrl":"https://www.data.go.kr/data/15111405/fileData.do",
+        "weekly":weekly or {str(d):[[540,1200]] for d in range(7)},"dateOverrides":{}},
+      "cost":{"status":"unknown"},"artistEvidence":[]}
+class PendingVisitPolicyTests(unittest.TestCase):
+    def general_request(self,**c):
+        return request(artists=[],artistIds=[],**c)
+    def test_pending_never_used_without_explicit_consent(self):
+        self.assertFalse(candidates(self.general_request(),{"poi:9":pending()}))
+        with self.assertRaises(HTTPException) as e:
+            select_scope(self.general_request(),{"poi:9":pending()})
+        self.assertEqual(e.exception.detail["code"],"consent_required")
+    def test_consent_admits_pending_with_unknown_cost_and_marks_it(self):
+        allowed,general,unverified=select_scope(self.general_request(acknowledgeUnverifiedConditions=True),{"poi:9":pending()})
+        self.assertEqual(list(allowed),["poi:9"]);self.assertTrue(unverified);self.assertFalse(general)
+        self.assertEqual(allowed["poi:9"]["visitStatus"],"unverified");self.assertIsNone(allowed["poi:9"]["visitCostKrw"])
+    def test_pending_closed_day_and_hours_still_exclude(self):
+        closed=pending(weekly={str(d):[] for d in range(7)})
+        req=self.general_request(acknowledgeUnverifiedConditions=True)
+        self.assertFalse(candidates(req,{"poi:9":closed},unverified=True))
+        evening_only=pending(weekly={str(d):[[1000,1200]] for d in range(7)})
+        self.assertEqual(candidates(req,{"poi:9":evening_only},unverified=True)["poi:9"]["allowedSlots"],["evening"])
+    def test_enough_verified_places_never_mix_in_pending(self):
+        verified={f"poi:{i}":place(f"poi:{i}") for i in range(1,4)}
+        req=request(acknowledgeUnverifiedConditions=True)
+        allowed,_,unverified=select_scope(req,{**verified,"poi:9":pending()})
+        self.assertNotIn("poi:9",allowed);self.assertFalse(unverified)
+    def test_few_verified_places_are_topped_up_only_with_consent(self):
+        cat={"poi:1":place(),"poi:9":pending()}
+        allowed,_,unverified=select_scope(self.general_request(),cat)
+        self.assertEqual(list(allowed),["poi:1"]);self.assertFalse(unverified)
+        allowed,_,unverified=select_scope(self.general_request(acknowledgeUnverifiedConditions=True),cat)
+        self.assertEqual(set(allowed),{"poi:1","poi:9"});self.assertTrue(unverified)
+    def test_artist_course_is_not_topped_up_with_unrelated_pending_places(self):
+        allowed,general,unverified=select_scope(request(acknowledgeUnverifiedConditions=True),{"poi:1":place(),"poi:9":pending()})
+        self.assertEqual(list(allowed),["poi:1"]);self.assertFalse(general);self.assertFalse(unverified)
+    def test_budget_with_unknown_cost_checks_only_known_part_against_max(self):
+        known={"visitCostKrw":20000};unknown={"visitCostKrw":None}
+        plan=lambda *ps:{"itinerary":[{"morning":{"places":list(ps)},"afternoon":{"places":[]},"evening":{"places":[]}}]}
+        self.assertEqual(check_budget(plan(known,unknown),{"min":30000,"max":30000}),(True,20000))
+        self.assertEqual(check_budget(plan({"visitCostKrw":40000},unknown),{"min":0,"max":30000}),(False,40000))
+        self.assertEqual(check_budget(plan(unknown),{"min":0,"max":30000}),(True,0))
+    def test_pending_feed_is_only_added_on_request_and_never_overrides_verified(self):
+        from src.api import public_search
+        feed={"data":[{**pending("poi:1"),"name":"덮어쓰기 시도"},pending("poi:9")]}
+        class R:
+            def raise_for_status(self):pass
+            def json(self):return feed
+        public_search._pending_cache.update(base=None,at=0.0,rows={})
+        with patch.object(public_search,"_public_catalog",return_value={"poi:1":place()}),\
+             patch.dict(os.environ,{"KRIDE_PUBLIC_CATALOG_URL":"http://spring"}),\
+             patch.object(public_search.httpx,"get",return_value=R()) as get:
+            self.assertEqual(set(public_search.public_catalog()),{"poi:1"});get.assert_not_called()
+            both=public_search.public_catalog(include_unverified=True)
+            self.assertEqual(set(both),{"poi:1","poi:9"});self.assertEqual(both["poi:1"]["name"],"검증 시험 장소")
+            get.assert_called_once_with("http://spring/api/v1/tour/recommendation-catalog/pending",timeout=8)
 if __name__=="__main__":unittest.main()

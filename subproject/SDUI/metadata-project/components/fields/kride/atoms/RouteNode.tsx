@@ -26,6 +26,10 @@ export default function RouteNode({ data, index = 0, onSelect }: Props) {
   const reason = data?.reason || data?.tip || "";
   const urls = buildExternalUrls(data);
   const evidenceUrl = data?.artistEvidence?.[0]?.sourceUrl ?? data?.sourceUrl;
+  // 공공데이터 영업시간만 있는 장소: 방문 전에 직접 확인해야 하고, 요금은 아직 모른다.
+  const unverified = data?.visitStatus === 'unverified';
+  const cost = data?.visitCostKrw;
+  const costText = typeof cost === 'number' && Number.isFinite(cost) ? `${cost.toLocaleString()}원` : '확인 필요';
 
   return (
     <div className="route-node flex w-full items-start gap-3 py-2">
@@ -56,7 +60,12 @@ export default function RouteNode({ data, index = 0, onSelect }: Props) {
               </span>
             )}
           </p>
-          {data?.visitTime && <p className="text-gray-300 text-xs">방문 {data.visitTime} · 1인 방문비 {Number(data.visitCostKrw).toLocaleString()}원</p>}
+          {unverified && (
+            <span className="route-node__unverified inline-block mt-0.5 rounded px-1.5 py-0.5 text-[11px] text-amber-200 bg-amber-500/20">
+              영업시간·방문비 확인 필요
+            </span>
+          )}
+          {data?.visitTime && <p className="text-gray-300 text-xs">방문 {data.visitTime} · 1인 방문비 {costText}</p>}
           {reason && <p className="text-yellow-400/80 text-[11px] mt-0.5 truncate">{reason}</p>}
         </div>
       </button>
