@@ -217,9 +217,6 @@ test('AI view never enables optional fallback or sends on view or preference cha
     fireEvent.click(screen.getByRole('button', {name: '부산'}));
     expect(mockedFetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', {name: '코스 만들기'}));
-    expect(screen.getByRole('button', {name: '코스 만들기'})).toBeDisabled();
-    expect(screen.getByText(/부산 · 당일치기 AI 코스는 아직 준비 중/)).toBeInTheDocument();
     expect(mockedFetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', {name: '서울'}));
     fireEvent.change(screen.getByRole('combobox', {name: '안내 언어'}), {target: {value: 'en'}});
@@ -261,34 +258,23 @@ test('Busan directions preserve the region, the selected stop, and the course on
     expect(mockedFetch).not.toHaveBeenCalled();
 });
 
-test('switching to supported AI conditions is explicit and never opts the user in', async () => {
+test.each([['부산', '당일치기'], ['제주', '1박2일'], ['서울', '1박2일']])('%s · %s AI 코스도 요청할 수 있고 동의는 자동으로 켜지지 않는다', async (region, duration) => {
     mockedFetch.mockClear();
     render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
     fireEvent.click(screen.getByText('AI 코스'));
-        fireEvent.change(screen.getByLabelText('방문 날짜'),{target:{value:'2026-10-26'}});
-    fireEvent.click(screen.getByRole('button', {name: '부산'}));
+    fireEvent.change(screen.getByLabelText('방문 날짜'),{target:{value:'2026-10-26'}});
+    fireEvent.click(screen.getByRole('button', {name: region}));
+    fireEvent.click(screen.getByRole('button', {name: duration}));
     expect(screen.getByRole('checkbox')).not.toBeChecked();
-    expect(screen.getByRole('button', {name: '코스 만들기'})).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', {name: '서울 당일치기로 바꾸기'}));
-    expect(screen.getByRole('button', {name: '서울'})).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
-    expect(mockedFetch).not.toHaveBeenCalled();
-});
-
-test('changing only the unsupported duration keeps the existing Seoul basic course', async () => {
-    mockedFetch.mockClear();
-    (fetchRestaurants as jest.Mock).mockResolvedValue([{contentId: 's1', title: '서울 장소', mapX: 127, mapY: 37.5}]);
-    render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
-    await screen.findByText('서울 장소');
-    fireEvent.click(screen.getByText('AI 코스'));
-        fireEvent.change(screen.getByLabelText('방문 날짜'),{target:{value:'2026-10-26'}});
-    fireEvent.click(screen.getByRole('button', {name: '1박2일'}));
-    expect(screen.getByRole('button', {name: '코스 만들기'})).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', {name: '서울 당일치기로 바꾸기'}));
-    fireEvent.click(screen.getByText('기본 코스'));
-    expect(screen.getByText('서울 장소')).toBeInTheDocument();
-    expect(screen.getByRole('button', {name: '당일치기'})).toHaveAttribute('aria-pressed', 'true');
-    expect(mockedFetch).not.toHaveBeenCalled();
+    expect(screen.queryByText(/아직 준비 중이에요/)).not.toBeInTheDocument();
+    const submit = screen.getByRole('button', {name: '코스 만들기'});
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(mockedFetch).toHaveBeenCalled());
+    const body = JSON.parse((mockedFetch.mock.calls as any[]).find((c) => String(c[0]).includes('itinerary'))[1].body);
+    expect(body.regions).toEqual([region]);
+    expect(body.duration).toBe(duration);
+    expect(body.acknowledgeUnverifiedConditions).toBe(false);
 });
 
 

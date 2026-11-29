@@ -19,8 +19,12 @@ test.each([false, undefined, 'true', 1])('never treats %s as explicit consent', 
     expect(() => validateItineraryRequest(body)).not.toThrow();
 });
 
-test.each([{ regions: ['부산'], selectedRegions: undefined }, { duration: 'onenight' }, { selectedRegions: [] }])('unsupported conditions stop before fetch: %j', change => {
+test.each([{ selectedRegions: [] }, { selectedRegions: ['서울', '제주'] }, { duration: 'threeweeks' }])('unsupported conditions stop before fetch: %j', change => {
     expect(() => validateItineraryRequest(buildItineraryRequest({ ...form, ...change }))).toThrow('unsupported');
+});
+
+test.each([{ regions: ['부산'], selectedRegions: undefined }, { regions: ['제주'], selectedRegions: undefined }, { duration: 'onenight' }])('other regions and overnight trips are sent: %j', change => {
+    expect(() => validateItineraryRequest(buildItineraryRequest({ ...form, ...change }))).not.toThrow();
 });
 
 test('verified course works without general consent; retry preserves explicit user choice', async () => {

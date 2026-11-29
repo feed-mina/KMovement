@@ -155,6 +155,30 @@ def find_feasible_course(places, budget):
     return plan
 
 
+def find_feasible_trip(day_places, budget):
+    """Multi-day version: one feasible day per entry of day_places (each with that day's allowedSlots),
+    places never repeat across days, and the known costs of the whole trip stay within budget."""
+    if len(day_places) == 1:
+        return find_feasible_course(day_places[0], budget)
+    used, days, spent = set(), [], 0
+    for index, places in enumerate(day_places):
+        pool = [p for p in places if p["id"] not in used]
+        plan = find_feasible_course(pool, {"min": 0, "max": budget["max"] - spent})
+        if plan is None:
+            return None
+        day = {**plan["itinerary"][0], "day": index + 1}
+        chosen = [s["places"][0]["poiId"] for k, s in day.items() if k in SLOTS]
+        costs = {p["id"]: p.get("visitCostKrw") for p in pool}
+        spent += sum(costs[i] or 0 for i in chosen)
+        used.update(chosen)
+        days.append(day)
+    every_known = all(c is not None for places in day_places for c in
+                      [p.get("visitCostKrw") for p in places if p["id"] in used])
+    if every_known and spent < budget["min"]:
+        return None
+    return {"itinerary": days}
+
+
 def _feasible(places, budget):
     by_slot = {slot: [place for place in places if slot in place["allowedSlots"]] for slot in SLOTS}
     by_price = {slot: sorted(rows, key=lambda place: place["visitCostKrw"])

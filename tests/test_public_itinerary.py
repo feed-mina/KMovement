@@ -217,3 +217,58 @@ def test_course_shows_ai_and_rule_reasons(monkeypatch):
     assert '<' not in item['aiReason'] and '\n' not in item['aiReason']
     assert '맛집' in item['selectionReason'] and '「드라마A」 촬영지' in item['selectionReason'] and '오전' in item['selectionReason']
     assert result['aiSummary'].startswith('맛집 테마')
+
+
+def _trip_catalog(address, count, closed_weekday=None):
+    hours = {str(d): ([] if d == closed_weekday else [[540, 1200]]) for d in range(7)}
+    base = {"lat": 35.1, "lon": 129.0, "artist": "", "visibility": "PUBLIC", "visitStatus": "unverified",
+            "sourceUrl": "https://www.data.go.kr/x", "cost": {"status": "unknown"}, "artistEvidence": [],
+            "placeType": "HOLY", "subCategory": "restaurant",
+            "openingHours": {"status": "unverified", "sourceUrl": "https://www.data.go.kr/x", "weekly": hours, "dateOverrides": {}}}
+    return {f"poi:{i}": {**base, "id": f"poi:{i}", "name": f"장소{i}", "address": address} for i in range(count)}
+
+
+def _patch_trip(monkeypatch, catalog, raw):
+    from src.api import public_itinerary as module
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: catalog)
+    monkeypatch.setattr(module, 'validate_signing_configuration', lambda: None)
+    monkeypatch.setattr(module, 'issue_context', lambda *a, **k: {})
+    monkeypatch.setattr(module, '_model_course', lambda *a: (raw, None))
+    return module
+
+
+def test_overnight_trip_in_busan_plans_two_days_without_repeating_places(monkeypatch):
+    """1박2일: 이틀 치 코스를 짜고, 장소는 날마다 겹치지 않는다(부산)."""
+    catalog = {**_trip_catalog("부산 해운대구", 8), "seoul": {**_trip_catalog("서울 중구", 1)["poi:0"], "id": "seoul"}}
+    raw = {"itinerary": [
+        {"day": 1, "morning": {"places": [{"poiId": "poi:0"}]}, "afternoon": {"places": [{"poiId": "poi:1"}]}, "evening": {"places": [{"poiId": "poi:2"}]}},
+        {"day": 2, "morning": {"places": [{"poiId": "poi:0"}, {"poiId": "poi:3"}]}, "afternoon": {"places": [{"poiId": "seoul"}]}, "evening": {"places": [{"poiId": "poi:4"}]}}],
+        "summary": "부산 이틀 코스"}
+    module = _patch_trip(monkeypatch, catalog, raw)
+    req = module.PublicItineraryRequest(regions=['부산'], purposes=['맛집투어'], duration='1박2일',
+        visitDate='2026-11-29', budget={'min': 0, 'max': 30000}, acknowledgeUnverifiedConditions=True)
+    result = module.generate_public(req, '7')
+    assert [d['day'] for d in result['itinerary']] == [1, 2]
+    ids = [m['id'] for m in result['mapData']['markers']]
+    assert len(ids) == len(set(ids)) and 'seoul' not in ids
+    assert all(m['day'] in (1, 2) for m in result['mapData']['markers'])
+    assert result['generationSource'] == 'ai'
+
+
+def test_overnight_trip_rebuilds_a_missing_day_and_respects_next_day_hours(monkeypatch):
+    """모델이 둘째 날을 빼먹으면 장소 자료로 이틀을 다시 짠다. 둘째 날 쉬는 곳은 둘째 날에 넣지 않는다(제주)."""
+    catalog = _trip_catalog("제주특별자치도 제주시", 6)
+    # 2026-11-30 은 월요일(weekday 0): poi:5 는 그날 쉰다.
+    catalog["poi:5"]["openingHours"] = {**catalog["poi:5"]["openingHours"],
+        "weekly": {str(d): ([] if d == 0 else [[540, 1200]]) for d in range(7)}}
+    raw = {"itinerary": [{"day": 1, "morning": {"places": [{"poiId": "poi:0"}]}}]}
+    module = _patch_trip(monkeypatch, catalog, raw)
+    req = module.PublicItineraryRequest(regions=['제주'], purposes=['맛집투어'], duration='1박2일',
+        visitDate='2026-11-29', budget={'min': 0, 'max': 30000}, acknowledgeUnverifiedConditions=True)
+    result = module.generate_public(req, '7')
+    assert [d['day'] for d in result['itinerary']] == [1, 2]
+    assert result['generationSource'] == 'verified_fallback'
+    day2 = [m['id'] for m in result['mapData']['markers'] if m['day'] == 2]
+    assert day2 and 'poi:5' not in day2
+    ids = [m['id'] for m in result['mapData']['markers']]
+    assert len(ids) == len(set(ids))

@@ -59,7 +59,8 @@ export function buildItineraryRequest(form: Record<string, unknown>): ItineraryR
 
 /** Match server policy without removing budget/artist preferences to bypass consent. */
 export function validateItineraryRequest(body: ItineraryRequest): void {
-    if (body.duration !== '당일치기' || body.regions.length !== 1 || body.regions[0] !== '서울') {
+    // 지역은 한 곳(서울·부산·제주 등), 기간은 당일치기·1박2일·2박3일.
+    if (!Object.values(DURATIONS).includes(body.duration) || body.regions.length !== 1) {
         throw new ItineraryRequestError('unsupported', 422);
     }
     if (body.artists.length && body.artists.length !== body.artistIds.length) {
@@ -110,7 +111,7 @@ export function classifyItineraryError(error: unknown): ItineraryErrorKind {
 export function itineraryErrorMessage(error: unknown): string {
     const messages: Record<ItineraryErrorKind, string> = {
         consent: '확인된 후보가 부족해요. 아티스트 관계나 영업시간·방문비를 아직 확인하지 않은 장소로 받으려면 아래 확인 칸에 직접 동의해 주세요.',
-        unsupported: '현재 서울 당일치기만 지원합니다. 지역과 기간을 바꿔 주세요.',
+        unsupported: '지역은 한 곳만 고르고, 기간은 당일치기·1박2일·2박3일 중에서 골라 주세요.',
         validation: '요청 조건을 확인해 주세요. 지역·기간·예산·안내 언어 입력이 올바르지 않습니다.',
         login: '로그인 후 AI 코스를 이용해 주세요.',
         forbidden: '현재 허용된 테스트 계정만 AI 코스를 이용할 수 있습니다.',

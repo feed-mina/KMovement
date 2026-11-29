@@ -148,7 +148,6 @@ export default function RouteScreen(_props: ScreenControllerProps) {
         setMode('road');
     };
     useEffect(() => { if (mode === 'road') roadHeading.current?.focus(); }, [mode]);
-    const unsupportedAi = region !== '서울' || duration !== '당일치기';
 
     const fetchAi = async () => {
         let body;
@@ -279,12 +278,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                     <p className="route-ai-help">{budgetMin.toLocaleString('ko-KR')}원 ~ {budgetMax.toLocaleString('ko-KR')}원 / 1인 · 교통·숙박비는 별도예요. 예약 가능 여부는 확인하지 않아요.</p>
                     </fieldset>
                     <div className="route-ai-consent"><span className="route-ai-optional">선택 사항</span><label><input type="checkbox" checked={acknowledged} disabled={aiLoading} onChange={e => { setAcknowledged(e.target.checked); setAiData(null); setAiError(null); fetchedKeyRef.current = ''; }} /><span>확인된 후보가 부족하면 일반 장소나 영업시간·방문비를 아직 확인하지 않은 장소(공공데이터 영업시간 기준)로 코스를 받는 데 동의합니다. 그런 장소에는 확인 필요 표시가 붙어요.</span></label><p>동의하지 않아도 이 화면에서는 시간·방문비 조건으로 코스를 만들 수 있어요.</p></div>
-                    {unsupportedAi && <div className="route-ai-scope" role="status">
-                        <p>{region} · {duration} AI 코스는 아직 준비 중이에요. 고른 지역의 기본 코스와 길찾기는 이용할 수 있어요.</p>
-                        <MotionButton type="button" className="route-pill" onClick={() => setMode('tour')}>{region} 기본 코스 보기</MotionButton>
-                        <MotionButton type="button" className="route-pill" onClick={() => { setRegion('서울'); setDuration('당일치기'); if (region !== '서울') setPois([]); setSelectedStopId(undefined); setAiData(null); setAiError(null); fetchedKeyRef.current = ''; }}>서울 당일치기로 바꾸기</MotionButton>
-                    </div>}
-                    <div className="route-ai-submit-area"><p className="route-ai-selection">{region} · {purpose} · {duration}{visitDate ? ' · '+visitDate : ''}</p><MotionButton type="button" className="route-ai-submit" disabled={authLoading || aiLoading || (isLoggedIn && (!visitDate || unsupportedAi))} aria-busy={aiLoading} onClick={createAiCourse}>{authLoading ? '로그인 상태 확인 중' : aiLoading ? '코스 만드는 중…' : isLoggedIn ? '코스 만들기' : '로그인하고 코스 만들기'}</MotionButton>{!isLoggedIn && <p className="route-ai-help">선택한 조건을 보관하고, 로그인 후 이 화면으로 돌아와요.</p>}</div>
+                    <div className="route-ai-submit-area"><p className="route-ai-selection">{region} · {purpose} · {duration}{visitDate ? ' · '+visitDate : ''}</p><MotionButton type="button" className="route-ai-submit" disabled={authLoading || aiLoading || (isLoggedIn && !visitDate)} aria-busy={aiLoading} onClick={createAiCourse}>{authLoading ? '로그인 상태 확인 중' : aiLoading ? '코스 만드는 중…' : isLoggedIn ? '코스 만들기' : '로그인하고 코스 만들기'}</MotionButton>{!isLoggedIn && <p className="route-ai-help">선택한 조건을 보관하고, 로그인 후 이 화면으로 돌아와요.</p>}</div>
                     </section>}
                 </div>
             )}
