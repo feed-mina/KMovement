@@ -18,6 +18,8 @@ export interface KrideChatRequest {
   purposes?: string[];
   duration?: number;
   budget?: [number, number];
+  /** 사용자가 '일반 장소 코스' 버튼으로 직접 동의한 경우에만 true */
+  acknowledgeUnverifiedConditions?: boolean;
 }
 
 /** 백엔드 ChatQueryResponse.java 와 1:1 대응 */

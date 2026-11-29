@@ -15,7 +15,7 @@ from src.api.course_context import issue_context, localized_place, scope_notice,
 from src.api.recommendation_policy import (
     select_scope, candidates as eligible_candidates, check_budget, find_feasible_course, SLOTS,
 )
-from src.api.course_context import resolve_context
+from src.api.course_context import resolve_context, resolve_context_any
 
 router=APIRouter()
 log = logging.getLogger(__name__)
@@ -68,6 +68,8 @@ def ground_plan(raw,catalog,max_days=3,strict=False):
                 item={**source,'poiId':identity,'reason':{'en':'Public location with a source; artist links and prices unverified.','ja':'出典のある一般の場所です。アーティストとの関連・料金は未確認です。'}.get(source.get('displayLocale'),'출처가 있는 일반 장소 · 아티스트 연관·가격 미확인')}
                 if strict:
                     item['reason']='공식 번호로 확인한 관계·영업시간·방문비 조건을 통과한 장소' if source.get('personalizedEligible') else '영업시간·방문비 조건을 통과한 일반 장소'
+                    if source.get('visitStatus')=='unverified':
+                        item['reason']='영업시간·방문비 확인 필요 · 공공데이터 영업시간 기준으로 고른 장소'
                     item['visitStartMinute'],item['visitEndMinute']=SLOTS[slot]
                     item['visitTime']=f"{SLOTS[slot][0]//60:02d}:{SLOTS[slot][0]%60:02d}–{SLOTS[slot][1]//60:02d}:{SLOTS[slot][1]%60:02d}"
                 kept.append(item);markers.append({'id':identity,'name':source['name'],'lat':source['lat'],'lng':source['lon'],'address':source['address'],'sourceUrl':source.get('sourceUrl'),'verifiedAt':source.get('verifiedAt'),'day':clean['day'],'slot':slot,'index':len(markers)})
@@ -82,7 +84,8 @@ def _empty_course(reason, status="empty_candidates"):
 
 def _missing_candidate_reason(req, catalog):
     general = bool(req.artistIds and req.acknowledgeUnverifiedConditions)
-    known = eligible_candidates(req, catalog, general=general, enforce_ceiling=False, require_open_slot=False)
+    known = eligible_candidates(req, catalog, general=general, unverified=req.acknowledgeUnverifiedConditions,
+                                enforce_ceiling=False, require_open_slot=False)
     if any(place["allowedSlots"] for place in known.values()):
         return "budget_no_combination"
     return "no_open_slot" if known else "no_verified_candidates"
@@ -120,15 +123,15 @@ def _model_course(identity, system, prompt):
 def generate_public(req,identity):
     validate_preferences(req)
     validate_signing_configuration()  # Fail before provider work or budget reservation.
-    catalog=public_catalog()
-    allowed, general = select_scope(req,catalog)
+    catalog=public_catalog(include_unverified=req.acknowledgeUnverifiedConditions)
+    allowed, general, unverified = select_scope(req,catalog)
     if not allowed:
         return _empty_course(_missing_candidate_reason(req, catalog))
     # Filter the full current catalog BEFORE selecting the prompt candidates.
     query=' '.join(req.regions+req.purposes)
     if len(query)>1000:raise HTTPException(422,'검색어가 너무 깁니다.')
     ranked=sorted((p for p in allowed.values() if not req.regions or any(r in p['address'] for r in req.regions)),
-        key=lambda p:(-sum(t.casefold() in (p['name']+' '+p['address']).casefold() for t in req.purposes),p['id']))
+        key=lambda p:(p.get('visitStatus')=='unverified',-sum(t.casefold() in (p['name']+' '+p['address']).casefold() for t in req.purposes),p['id']))
     candidates=ranked[:15]
     feasible = find_feasible_course(candidates, req.budget)
     if feasible is None:
@@ -145,9 +148,9 @@ def generate_public(req,identity):
     if len(prompt.encode())>20000:raise HTTPException(422,'후보 정보가 너무 큽니다.')
     raw, usage = _model_course(identity, system, prompt)
     # A second read excludes revocations that happened while the LLM was running.
-    current=public_catalog()
+    current=public_catalog(include_unverified=req.acknowledgeUnverifiedConditions)
     # Never loosen scope after generation: revocations cannot trigger a new general course.
-    rechecked=eligible_candidates(req,current,general=general)
+    rechecked=eligible_candidates(req,current,general=general,unverified=unverified)
     allowed={x['id']:localized_place(rechecked[x['id']],req.responseLocale)
              for x in candidates if x['id'] in rechecked and
              (not req.regions or any(r in rechecked[x['id']]['address'] for r in req.regions))}
@@ -171,15 +174,24 @@ def generate_public(req,identity):
     notice={'ko':'휴무일·영업시간과 1인 장소 방문비 합계를 확인했습니다. 교통·숙박비는 예산 합계에 포함하지 않습니다. 예약 가능 여부는 검사하지 않습니다.',
       'en':'Checked holidays, opening hours and per-person place visit costs. Transport, accommodation and reservation availability are outside this check.',
       'ja':'休業日・営業時間と1人の訪問費用合計を確認しました。交通費・宿泊費・予約可否は対象外です。'}[req.responseLocale]
+    if unverified and any(p.get('visitStatus')=='unverified' for p in (allowed.get(i,{}) for i in used)):
+        notice={'ko':'일부 장소는 영업시간·방문비를 아직 확인하지 않았습니다(공공데이터 영업시간 기준, 방문비 모름). 방문 전 꼭 확인하세요. ',
+          'en':'Some places have unverified hours and unknown visit costs (public-data hours). Check before visiting. ',
+          'ja':'一部の場所は営業時間・訪問費用が未確認です(公共データ基準)。訪問前に確認してください。'}[req.responseLocale]+notice
     if general:notice={'ko':'직접 동의한 일반 코스입니다. 아티스트 관계 조건은 적용하지 않았습니다. ',
       'en':'General course with explicit consent; artist matching was relaxed. ',
       'ja':'同意済みの一般コースです。アーティスト条件は適用していません。'}[req.responseLocale]+notice
-    if generation_source == 'verified_fallback':
+    if generation_source == 'verified_fallback' and unverified:
+        notice += {'ko':' AI 대신 장소 자료로 직접 코스를 구성했습니다.',
+          'en':' This course was assembled directly from catalog entries.',
+          'ja':' 場所データから直接コースを作成しました。'}[req.responseLocale]
+    elif generation_source == 'verified_fallback':
         notice += {'ko':' AI 대신 검증된 장소 자료로 코스를 구성했습니다.',
           'en':' This course was assembled from verified catalog entries.',
           'ja':' 確認済みの場所データからコースを作成しました。'}[req.responseLocale]
     return {**result,**context,'responseLocale':req.responseLocale,'source_pois':[allowed[i] for i in used],
       'sourcePoiCount':len(used),'status':'ok' if used else 'empty_result','usage':usage,'scopeNotice':notice,
+      'unverifiedPlaceCount':sum(1 for i in used if allowed.get(i,{}).get('visitStatus')=='unverified'),
       'personalizationStatus':'general_with_consent' if general else ('artist_verified' if req.artistIds else 'general'),
       'visitDate':req.visitDate,'visitCostTotalKrw':total if used else None,'budgetScope':'per_person_place_visits',
       **({'generationSource': generation_source} if used else {'reasonCode': reason})}
@@ -213,7 +225,7 @@ def video_context(req: VideoContextRequest, x_kride_token: str = Header(default=
     """Resolve the existing signed, owner-bound course; no new recommendation."""
     ai_runtime.authenticate(x_kride_token, x_kride_user)
     try:
-        record, places = resolve_context(req.courseContext, x_kride_user, public_catalog())
+        record, places = resolve_context_any(req.courseContext, x_kride_user, lambda pending: public_catalog(include_unverified=pending))
     except ValueError:
         raise HTTPException(409, '코스가 만료되거나 근거가 변경됐습니다. 코스를 다시 확인해주세요.')
     except RuntimeError:

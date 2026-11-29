@@ -12,6 +12,8 @@ from src.api.artist_place_policy import legacy_general_place
 
 COLLECTION = 'kride_public_poi_v1'
 log = logging.getLogger(__name__)
+PENDING_TTL_SECONDS = 120
+_pending_cache = {'base': None, 'at': 0.0, 'rows': {}}
 
 
 def curated_catalog(path=None, now=None):
@@ -76,7 +78,53 @@ def _with_verified_visits(result,base):
     return result
 
 
-def public_catalog():
+def _pending_visits(base, now=None):
+    """PENDING visit-hour places, marked 'unverified'. Only for explicitly consented itineraries."""
+    import time
+    now = time.monotonic() if now is None else now
+    if (_pending_cache['base'] == base and now - _pending_cache['at'] < PENDING_TTL_SECONDS):
+        return dict(_pending_cache['rows'])
+    rows = {}
+    try:
+        response = httpx.get(base + '/api/v1/tour/recommendation-catalog/pending', timeout=8)
+        response.raise_for_status()
+        feed = response.json().get('data')
+        if not isinstance(feed, list):
+            raise ValueError('invalid_pending_catalog')
+        for p in feed:
+            if (not isinstance(p, dict) or p.get('visibility') != 'PUBLIC' or p.get('visitStatus') != 'unverified'
+                or not re.fullmatch(r'poi:[1-9][0-9]*', str(p.get('id', '')))
+                or not all(isinstance(p.get(k), str) and p[k].strip() for k in ('name', 'address'))
+                or not isinstance(p.get('artistEvidence'), list)):
+                continue
+            try:
+                lat, lon = float(p['lat']), float(p['lon'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not (math.isfinite(lat) and math.isfinite(lon) and 33 <= lat <= 39 and 124 <= lon <= 132):
+                continue
+            rows[p['id']] = {**p, 'artist': '', 'poi_id': p['id']}
+    except (httpx.HTTPError, ValueError, TypeError):
+        # An older Spring has no pending feed: the strict catalog stays as it is.
+        log.warning('Pending visit catalog unavailable; unverified places are not offered')
+        return {}
+    _pending_cache.update(base=base, at=now, rows=rows)
+    return dict(rows)
+
+
+def public_catalog(include_unverified=False):
+    """include_unverified adds PENDING visit-hour places; only consented itineraries (and the
+    course chat that resolves their signed context) may ask for it."""
+    result = _public_catalog()
+    if include_unverified:
+        base = os.environ.get('KRIDE_PUBLIC_CATALOG_URL', '').rstrip('/')
+        if base:
+            for identity, place in _pending_visits(base).items():
+                result.setdefault(identity, place)  # a verified entry always wins
+    return result
+
+
+def _public_catalog():
     reviewed_path = os.environ.get('KRIDE_REVIEWED_CATALOG_PATH')
     if reviewed_path:
         from src.api.multilingual_catalog import load_reviewed_catalog

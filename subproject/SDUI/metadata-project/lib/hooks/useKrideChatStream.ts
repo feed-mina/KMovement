@@ -170,6 +170,9 @@ export interface UseKrideChatReturn {
   /** 대화 초기화 */
   reset: () => void;
   retry: () => Promise<void>;
+  /** 서버가 아티스트·예산 미확인 동의를 요구함 — 사용자가 버튼으로 동의하면 같은 질문을 다시 보낸다 */
+  needsConsent: boolean;
+  retryWithConsent: () => Promise<void>;
 }
 
 export function useKrideChatStream(opts: UseKrideChatOptions = {}): UseKrideChatReturn {
@@ -180,6 +183,7 @@ export function useKrideChatStream(opts: UseKrideChatOptions = {}): UseKrideChat
   const messagesRef=useRef(messages);messagesRef.current=messages;
   const abortRef = useRef<AbortController | null>(null);
   const lastRef = useRef('');
+  const [needsConsent, setNeedsConsent] = useState(false);
 
   useEffect(() => () => { abortRef.current?.abort(); abortRef.current = null; }, []);
 
@@ -191,7 +195,7 @@ export function useKrideChatStream(opts: UseKrideChatOptions = {}): UseKrideChat
     }, []);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, sendOpts: { acknowledgeUnverifiedConditions?: boolean } = {}) => {
       const trimmed = text.trim();
       if (!trimmed || abortRef.current) return;
       if(trimmed.length>1500){setError('질문은 1,500자 이하로 입력해 주세요.');return}
@@ -204,11 +208,13 @@ export function useKrideChatStream(opts: UseKrideChatOptions = {}): UseKrideChat
       setMessages((prev) => [...prev, userMsg, assistantMsg]);
       setIsLoading(true);
       setError(null);
+      setNeedsConsent(false);
 
       const form = opts.contextOverride ?? readKrideForm();
       const req = { ...buildRequest(trimmed, form), responseLocale: opts.responseLocale ?? 'ko', courseContext: opts.courseContext };
       // A question about this course is read-only. Never auto-regenerate on the word '코스'.
       if (opts.courseContext) req.intent = 'qa';
+      if (sendOpts.acknowledgeUnverifiedConditions) req.acknowledgeUnverifiedConditions = true;
       if (req.intent === 'itinerary') {
         trackEvent('itinerary_start', { entry_point: 'chat_message' });
         trackEvent('preferences_complete', {
@@ -252,7 +258,17 @@ export function useKrideChatStream(opts: UseKrideChatOptions = {}): UseKrideChat
             body: JSON.stringify(req),
             signal: controller.signal,
           });
-          if (!res.ok){const problem=await res.json().catch(()=>({}));throw new Error(problemMessage(problem,res.status))}
+          if (!res.ok){
+            const problem=await res.json().catch(()=>({}));
+            if (res.status===422 && (problem as {detail?:{code?:unknown}})?.detail?.code==='consent_required') {
+              if (abortRef.current !== controller) return;
+              const consentText='아티스트 연관과 예산은 아직 확인되지 않았어요. 아래 버튼을 누르면 일반 장소 코스로 안내해 드려요.';
+              setNeedsConsent(true);
+              updateLast({ streaming: false, text: consentText });
+              return;
+            }
+            throw new Error(problemMessage(problem,res.status));
+          }
 
           // SDUI 공통 응답 래퍼 ApiResponse<T> = { success, data, message } 가능성 고려
           const json = await res.json();
@@ -384,8 +400,10 @@ export function useKrideChatStream(opts: UseKrideChatOptions = {}): UseKrideChat
     messagesRef.current=[];
     setError(null);
     lastRef.current='';
+    setNeedsConsent(false);
   }, [abort]);
 
   const retry=useCallback(()=>send(lastRef.current),[send]);
-  return { messages, isLoading, error, send, abort, reset, retry };
+  const retryWithConsent=useCallback(()=>send(lastRef.current,{acknowledgeUnverifiedConditions:true}),[send]);
+  return { messages, isLoading, error, send, abort, reset, retry, needsConsent, retryWithConsent };
 }

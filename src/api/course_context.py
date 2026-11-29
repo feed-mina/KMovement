@@ -53,6 +53,14 @@ def issue_context(user, poi_ids, catalog, now=None):
             'catalogRevision': record['catalogRevision'], 'contextExpiresAt': record['exp']}
 
 
+def resolve_context_any(token, user, catalog_for, now=None):
+    """A consented course was signed against the catalog that includes PENDING places."""
+    try:
+        return resolve_context(token, user, catalog_for(False), now)
+    except ValueError:
+        return resolve_context(token, user, catalog_for(True), now)
+
+
 def resolve_context(token, user, catalog, now=None):
     now = int(time.time() if now is None else now)
     try:

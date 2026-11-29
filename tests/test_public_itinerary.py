@@ -76,7 +76,7 @@ def test_internal_auth_and_empty_result(monkeypatch):
 def test_empty_candidates_never_load_paid_client(monkeypatch):
     from src.api import public_itinerary as module
     from src.api import rag_client
-    monkeypatch.setattr(module,'public_catalog',lambda:{})
+    monkeypatch.setattr(module,'public_catalog',lambda **_:{})
     monkeypatch.setattr(module,'search_public',lambda *_:[])
     monkeypatch.setattr(rag_client,'get_chroma',lambda:object())
     monkeypatch.delenv('GROQ_API_KEY',raising=False)
@@ -89,7 +89,7 @@ def test_full_generation_rechecks_approval_and_records_usage(tmp_path,monkeypatc
     from tests.test_recommendation_policy import place
     source={'a':place('a'),'b':place('b')}
     calls=iter([source,{'a':source['a']}])
-    monkeypatch.setattr(module,'public_catalog',lambda:next(calls))
+    monkeypatch.setattr(module,'public_catalog',lambda **_:next(calls))
     monkeypatch.setattr(module,'search_public',lambda *_:list(source.values()))
     monkeypatch.setattr(rag_client,'get_chroma',lambda:object())
     response=SimpleNamespace(usage=SimpleNamespace(prompt_tokens=100,completion_tokens=50),choices=[SimpleNamespace(message=SimpleNamespace(content='{"itinerary":[{"morning":{"places":[{"poiId":"a"}]},"afternoon":{"places":[{"poiId":"b"}]},"evening":{"places":[{"poiId":"invented"}]}}]}'))])
@@ -121,7 +121,7 @@ def test_reviewed_seoul_fallback_handles_free_route_and_tower_ceiling(monkeypatc
     monkeypatch.setattr(policy, 'datetime', ReviewClock)
     monkeypatch.delenv('GROQ_API_KEY', raising=False)
     source = curated_catalog(now=now)
-    monkeypatch.setattr(module, 'public_catalog', lambda: source)
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: source)
     req = module.PublicItineraryRequest(regions=['서울'], visitDate='2026-11-29', budget={'min': 0, 'max': 0})
 
     result = module.generate_public(req, '7')
@@ -151,7 +151,7 @@ def test_feasible_place_outside_first_fifteen_is_available_to_generation(monkeyp
 
     source = {p['id']: p for p in [place(f'poi:{i:02}', cost=0) for i in range(1, 16)]}
     source['poi:16'] = place('poi:16', cost=29000)
-    monkeypatch.setattr(module, 'public_catalog', lambda: source)
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: source)
     req = module.PublicItineraryRequest(regions=['서울'], visitDate='2026-11-29', budget={'min': 29000, 'max': 29000})
 
     def generated(_identity, _system, prompt):
@@ -171,7 +171,7 @@ def test_model_transport_failure_keeps_reserved_usage_and_uses_verified_plan(mon
     from src.api import public_itinerary as module
     from tests.test_recommendation_policy import place
 
-    monkeypatch.setattr(module, 'public_catalog', lambda: {'poi:1': place()})
+    monkeypatch.setattr(module, 'public_catalog', lambda **_: {'poi:1': place()})
     monkeypatch.setenv('GROQ_API_KEY', 'fixture')
     monkeypatch.setenv('KRIDE_AI_MODEL', 'fixture-model')
     reserve, calls, close = [], [], []

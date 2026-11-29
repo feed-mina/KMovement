@@ -43,7 +43,7 @@ def test_course_language_keeps_order_and_owner(setup,monkeypatch,locale,expected
     client,headers,_=setup
     monkeypatch.setenv('KRIDE_COURSE_SIGNING_KEY','test-key-not-for-production'*2)
     catalog={i:{'id':i,'name':i,'address':'서울','lat':37.5,'lon':127,'sourceUrl':'https://example.test/'+i} for i in ['a','b']}
-    monkeypatch.setattr(api,'public_catalog',lambda:catalog)
+    monkeypatch.setattr(api,'public_catalog',lambda **_:catalog)
     monkeypatch.setattr(api,'lookup_public',lambda *_:pytest.fail('Course questions must resolve the existing course'))
     provider,_=fake_provider(monkeypatch)
     token=issue_context('7',['b','a'],catalog)['courseContext']
@@ -144,7 +144,7 @@ def test_travel_recommend_uses_same_catalog_and_auth_quota(setup,monkeypatch):
     client,headers,path=setup
     poi={'id':'a','name':'공개 장소','address':'서울','lat':37.5,'lon':127,'sourceUrl':'https://example.test/a'}
     monkeypatch.setattr(api,'lookup_public',lambda *_:[poi,{'id':'revoked'}])
-    monkeypatch.setattr(api,'public_catalog',lambda:{'a':poi})
+    monkeypatch.setattr(api,'public_catalog',lambda **_:{'a':poi})
     body={'message':'서울 추천','intent':'recommend','regions':['서울']}
     assert client.post('/api/public/chat',json=body).status_code==401
     result=client.post('/api/public/chat',json=body,headers=headers)
