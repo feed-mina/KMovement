@@ -69,15 +69,6 @@
 .language-chat-end button.is-danger { background: var(--danger-soft); color: var(--danger-strong); border-color: transparent; }
 .language-chat h1 { margin: 4px 0 0 !important; }
 .language-chat-sub { margin: 0; color: var(--text-muted); }
-.language-chat-notice {
-    margin: 0;
-    padding: 8px 12px;
-    border: 1px solid rgba(217, 119, 6, .35);
-    border-radius: 10px;
-    background: rgba(217, 119, 6, .08);
-    color: #6b4e00;
-    font-size: 13px;
-}
 .language-chat-status { color: var(--text-muted); }
 
 /* 스레드 */
@@ -135,6 +126,8 @@
     line-height: 1.55;
 }
 .language-message__bubble p { margin: 0; }
+.language-message__speech { margin-top: 8px; }
+.language-message__speech:disabled { opacity: .55; cursor: not-allowed; }
 .language-message[data-role="assistant"] .language-message__bubble { border-bottom-left-radius: 4px; border: 1px solid var(--border-hair); background: var(--surface-card); }
 .language-message[data-role="user"] .language-message__bubble { border-bottom-right-radius: 4px; background: var(--semantic-accent); color: var(--text-invert); }
 .language-message.is-failed .language-message__bubble {
@@ -201,6 +194,7 @@
 }
 .language-composer textarea {
     flex: 1;
+    min-width: 0;
     min-height: 44px;
     max-height: 160px;
     padding: 10px 0;
@@ -212,6 +206,7 @@
     outline: none;
 }
 .language-composer__send,
+.language-composer__voice,
 .language-composer__stop {
     flex: none;
     min-height: 44px;
@@ -225,7 +220,11 @@
     cursor: pointer;
 }
 .language-composer__send:disabled { background: var(--surface-track); color: var(--text-muted); opacity: 1; cursor: not-allowed; }
+.language-composer__voice,
 .language-composer__stop { background: var(--surface-card); color: var(--text-body); border: 1px solid var(--border-hair); }
+.language-composer__voice { padding-inline: 12px; }
+.language-composer__voice:disabled { opacity: .55; cursor: not-allowed; }
+.language-voice-help,
 .language-composer__hint { margin: 0; font-size: 12px; color: var(--text-muted); }
 
 @media (max-width: 750px) {
