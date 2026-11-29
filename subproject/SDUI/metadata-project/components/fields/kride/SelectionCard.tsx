@@ -1,5 +1,8 @@
 'use client';
+import { useContext } from "react";
 import { useAnimate } from "framer-motion";
+import { AuthContext } from "@/context/AuthContext";
+import { saveSelectedArtist } from "@/lib/kride/saveSelectedArtist";
 import { useKrideReducedMotion } from "@/components/motion/KrideMotion";
 import CardImage from "./atoms/CardImage";
 import CardLabel from "./atoms/CardLabel";
@@ -25,6 +28,8 @@ export default function SelectionCard({ id, meta, data, onChange, onAction, form
   const disabled = maxReached && !selected;
 
   const reduced = useKrideReducedMotion();
+  const auth = useContext(AuthContext);
+  const loggedIn = Boolean(auth?.isLoggedIn && !auth.isLoading);
   const [scope, animate] = useAnimate<HTMLDivElement>();
 
   const handleClick = () => {
@@ -41,6 +46,14 @@ export default function SelectionCard({ id, meta, data, onChange, onAction, form
     const updated = exists ? list.filter((x) => x.id !== data.id) : [...list, data];
     onChange?.(key, updated);
     onAction?.(meta, data);
+    // 로그인한 사용자가 아티스트를 새로 고르면 '저장한 아티스트'에도 담는다.
+    // 선택을 해제해도 저장 목록에서는 지우지 않는다(원래 저장해 둔 아티스트일 수 있어서).
+    if (isArtist && !exists && loggedIn) {
+      const name = data?.name ?? "아티스트";
+      void saveSelectedArtist(data?.artistId ?? data?.id).then((saved) => {
+        if (saved) window.dispatchEvent(new CustomEvent('kride-warning', { detail: { msg: `${name}을(를) 내 아티스트에 저장했어요` } }));
+      });
+    }
   };
 
   // chip 모드: TED 스타일 텍스트 태그 (INTRO3 지역 선택)

@@ -291,12 +291,12 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             {mode === 'ai' && aiError && (
                 <KrideStatePanel
                     kind={aiErrorKind === 'login' ? 'forbidden' : aiErrorKind === 'candidates' || aiErrorKind === 'no-route' ? 'empty-first' : 'error'}
-                    title={aiErrorKind === 'login' ? '로그인 후 AI 코스를 받을 수 있어요' : aiErrorKind === 'candidates' || aiErrorKind === 'no-route' ? '추천 자료가 아직 없어요' : 'AI 코스를 불러오지 못했어요'}
+                    title={aiErrorKind === 'login' ? '로그인 후 AI 코스를 받을 수 있어요' : aiErrorKind === 'forbidden' ? 'AI 코스는 지금 테스트 계정에서만 받을 수 있어요' : aiErrorKind === 'candidates' || aiErrorKind === 'no-route' ? '추천 자료가 아직 없어요' : 'AI 코스를 불러오지 못했어요'}
                     description={aiError}
                     context={<KrideStateChips label="고른 조건" items={[{ text: region, accent: true }, { text: purpose }, { text: duration }]} />}
                     primaryAction={aiErrorKind === 'login'
                         ? { label: '로그인하기', onClick: openCourseLogin }
-                        : aiErrorKind === 'candidates' || aiErrorKind === 'no-route'
+                        : aiErrorKind === 'candidates' || aiErrorKind === 'no-route' || aiErrorKind === 'forbidden'
                             ? { label: '기본 코스 보기', onClick: () => setMode('tour') }
                             : ['consent', 'unsupported', 'validation', 'forbidden'].includes(aiErrorKind ?? '')
                             ? { label: '조건 확인하기', onClick: () => setAiError(null) }
