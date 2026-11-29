@@ -4,6 +4,18 @@
     "appVersionSource": "local"
   },
   "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_BASE": "https://yerin.duckdns.org",
+        "EXPO_PUBLIC_ADDRESS_API_BASE": "https://kmovement.srv1869569.hstgr.cloud"
+      },
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleDebug"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "channel": "preview",

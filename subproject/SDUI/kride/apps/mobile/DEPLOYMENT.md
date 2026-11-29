@@ -78,7 +78,8 @@ value produces a no-op button no matter what the app does (see `V21`).
 Expo Go for SDK 58 bundles `react-native-maps`, so `MAP_VIEW` screens
 (`KRIDE_FOCUS`) render real map tiles and markers there; the former
 "지도는 개발 빌드에서 표시됩니다" guard in `KrideMap.tsx` is gone. Two things
-still need a development build (`expo-dev-client`) or an EAS APK:
+still need a development build (`expo-dev-client`, see "Development Build" below)
+or an EAS APK:
 
 - **Kakao login return**: Expo Go registers only its own `exp://` scheme, so the
   server's `state=app` redirect to `kride://kakao-callback` has no app to open.
@@ -88,6 +89,83 @@ still need a development build (`expo-dev-client`) or an EAS APK:
 The login path (`LOGIN_PAGE` → `MAIN_PAGE`), onboarding (`INTRO1`~`INTRO5`,
 slider included), address search, image picker, and the community screens all
 run in Expo Go 58.
+
+## Development Build: 카카오 로그인 복귀 테스트
+
+Expo Go는 자기 스킴(`exp://`)만 OS에 등록하므로 서버가 `state=app` 로그인 끝에
+보내는 `kride://kakao-callback?accessToken=…` 302를 받을 앱이 없다. 개발 빌드
+(`expo-dev-client`)는 `app.json`의 `scheme: "kride"`를 MainActivity의 intent
+filter로 등록한 진짜 바이너리라서 이 복귀를 받는다. JS는 Expo Go처럼 Metro에서
+받으므로 코드 수정은 빌드를 다시 하지 않고 바로 반영된다.
+
+설정 요약:
+
+- `expo-dev-client` (`~58.0.22`, SDK 58 번들 버전) + `app.json` 플러그인
+  `launchMode: "most-recent"`: 딥링크로 앱이 새로 켜져도 런처 화면에서 멈추지
+  않고 마지막 Metro 프로젝트를 바로 연다.
+- `eas.json` `development` 프로필: `developmentClient: true`, internal APK
+  (`:app:assembleDebug`), env는 `preview`와 동일(`yerin.duckdns.org`).
+- 생성되는 매니페스트(`expo prebuild`로 확인): MainActivity `singleTask` +
+  `<data android:scheme="kride"/>`, `<data android:scheme="exp+kride-mobile"/>`.
+
+### 1. 개발 빌드 설치 (둘 중 하나)
+
+**A. EAS 클라우드 빌드** — PC에 Android SDK가 없어도 된다. 가드가 같은
+SHA/versionCode의 development 빌드 중복을 막는다.
+
+```powershell
+cd <repo>\subproject\SDUI\kride\apps\mobile
+npx eas-cli@latest login        # 처음 한 번
+pnpm run eas:build:development   # 끝나면 QR/링크로 APK 설치
+```
+
+**B. 로컬 빌드** — Android Studio(SDK, JDK 17)와 USB 디버깅 기기가 있을 때.
+`android/` 폴더가 생기는데 커밋하지 않는다(prebuild 산출물).
+
+```powershell
+cd <repo>\subproject\SDUI\kride\apps\mobile
+npx expo run:android
+```
+
+같은 패키지(`com.kride.mobile`)라서 폰에 preview APK가 있으면 덮어쓴다. EAS
+빌드끼리는 같은 키로 서명돼 그대로 업데이트되지만, B(로컬 debug 키)는 서명이
+달라 설치가 거절된다. 그때는 preview 앱을 먼저 지운다. 테스트 후 preview로
+돌아가려면 개발 빌드를 지우고 preview APK를 다시 설치한다.
+
+### 2. Metro 연결
+
+```powershell
+Copy-Item .env.example .env      # 처음 한 번
+pnpm run start:dev-client        # LAN이 막히면: pnpm exec expo start --dev-client --tunnel -c
+```
+
+폰의 KRIDE 개발 빌드에서 QR을 찍거나 목록의 서버를 누른다. Expo Go로 찍지
+않는다.
+
+### 3. 카카오 복귀 확인
+
+| # | 조작 | 통과 기준 |
+|---|---|---|
+| 1 | LOGIN_PAGE에서 카카오 버튼 | 외부 브라우저(Chrome)에 카카오 로그인 화면, 주소에 `state=app` |
+| 2 | 카카오 계정으로 동의·로그인 | 브라우저가 "KRIDE에서 열기"로 넘기거나 바로 앱으로 돌아온다 |
+| 3 | 앱 복귀 직후 | "카카오 로그인 처리 중…"이 잠깐 보이고 MAIN_PAGE로 이동 |
+| 4 | 앱 강제 종료 후 재실행 | 로그인 상태 유지(보안저장소) |
+| 5 | 앱을 완전히 끈 상태에서 1~3 반복 | 런처 화면 없이 마지막 프로젝트로 열려 MAIN_PAGE |
+
+실패 시 볼 곳:
+
+- 브라우저에 JSON이 보인다: `state`가 `app`이 아니다(`mobile`이면 서버가 JSON을
+  돌려준다). 카카오 authorize 주소에 `state=app`이 붙었는지 본다.
+- 브라우저가 빈 화면/"열 수 있는 앱 없음"에서 멈춘다: Expo Go로 연 것이다.
+  개발 빌드 앱에서 Metro에 붙었는지 확인한다. 개발 빌드인데도 멈추면 Chrome이
+  사용자 제스처 없는 사용자 정의 스킴 이동을 막은 경우다. 이때의 대안은
+  `expo-web-browser`의 `openAuthSessionAsync`(Custom Tabs)로 여는 것이며, 별건
+  코드 변경이다.
+- 앱은 열렸는데 LOGIN_PAGE로 돌아간다: 딥링크에 `accessToken`이 없다. Spring
+  로그의 `KAKAOCONTROLLER-app deep link redirect`를 확인한다.
+- 수동 딥링크로 앱 쪽만 확인(서버 없이):
+  `adb shell am start -W -a android.intent.action.VIEW -d "kride://kakao-callback?accessToken=test&role=ROLE_USER" com.kride.mobile`
+  → MAIN_PAGE로 가면 앱 측 경로는 정상(가짜 토큰이라 이후 API는 401).
 
 ## Bundle Check
 
