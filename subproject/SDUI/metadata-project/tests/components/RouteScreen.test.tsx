@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import RouteScreen, { legLabel } from '@/components/plugins/travel/RouteScreen';
 import { fetchHolyPois, fetchRestaurants } from '@/services/tourApi';
 
@@ -258,7 +258,7 @@ test('Busan directions preserve the region, the selected stop, and the course on
     expect(mockedFetch).not.toHaveBeenCalled();
 });
 
-test.each([['부산', '당일치기'], ['제주', '1박2일'], ['서울', '1박2일']])('%s · %s AI 코스도 요청할 수 있고 동의는 자동으로 켜지지 않는다', async (region, duration) => {
+test.each([['부산', '당일치기'], ['제주', '1박2일'], ['충북', '당일치기'], ['경남', '1박2일'], ['세종', '당일치기']])('%s · %s 는 동의 체크 후에만 AI 코스를 요청한다', async (region, duration) => {
     mockedFetch.mockClear();
     render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
     fireEvent.click(screen.getByText('AI 코스'));
@@ -266,15 +266,43 @@ test.each([['부산', '당일치기'], ['제주', '1박2일'], ['서울', '1박2
     fireEvent.click(screen.getByRole('button', {name: region}));
     fireEvent.click(screen.getByRole('button', {name: duration}));
     expect(screen.getByRole('checkbox')).not.toBeChecked();
-    expect(screen.queryByText(/아직 준비 중이에요/)).not.toBeInTheDocument();
+    expect(screen.getByText('필수')).toBeInTheDocument();
     const submit = screen.getByRole('button', {name: '코스 만들기'});
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect((mockedFetch.mock.calls as any[]).some((c) => String(c[0]).includes('itinerary'))).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox'));
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
-    await waitFor(() => expect(mockedFetch).toHaveBeenCalled());
+    await waitFor(() => expect((mockedFetch.mock.calls as any[]).some((c) => String(c[0]).includes('itinerary'))).toBe(true));
     const body = JSON.parse((mockedFetch.mock.calls as any[]).find((c) => String(c[0]).includes('itinerary'))[1].body);
     expect(body.regions).toEqual([region]);
     expect(body.duration).toBe(duration);
+    expect(body.acknowledgeUnverifiedConditions).toBe(true);
+});
+
+test('서울 · 1박2일 은 동의 없이도 요청할 수 있고 동의는 자동으로 켜지지 않는다', async () => {
+    mockedFetch.mockClear();
+    render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+    fireEvent.click(screen.getByText('AI 코스'));
+    fireEvent.change(screen.getByLabelText('방문 날짜'),{target:{value:'2026-10-26'}});
+    fireEvent.click(screen.getByRole('button', {name: '1박2일'}));
+    expect(screen.getByText('선택 사항')).toBeInTheDocument();
+    const submit = screen.getByRole('button', {name: '코스 만들기'});
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    await waitFor(() => expect((mockedFetch.mock.calls as any[]).some((c) => String(c[0]).includes('itinerary'))).toBe(true));
+    const body = JSON.parse((mockedFetch.mock.calls as any[]).find((c) => String(c[0]).includes('itinerary'))[1].body);
+    expect(body.regions).toEqual(['서울']);
     expect(body.acknowledgeUnverifiedConditions).toBe(false);
+});
+
+test('17개 시·도 지역 버튼이 모두 있다', () => {
+    render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+    const group = screen.getByRole('group', {name: '지역'});
+    for (const r of ['서울', '부산', '제주', '경기', '인천', '강원', '대구', '대전', '광주', '울산', '세종', '충북', '충남', '전북', '전남', '경북', '경남']) {
+        expect(within(group).getByRole('button', {name: r})).toBeInTheDocument();
+    }
 });
 
 

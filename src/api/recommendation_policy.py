@@ -4,7 +4,20 @@ from datetime import date, datetime, timezone
 from itertools import combinations, product
 from urllib.parse import urlparse
 
+from src.api.graphrag_client import _REGION_ALIASES
+
 SLOTS = {"morning": (540, 570), "afternoon": (780, 810), "evening": (1080, 1110)}
+
+
+def in_regions(address, regions):
+    """True when the address's first word (its 시·도) is one of the chosen regions.
+    Short names use the alias table (충북 → 충청북도, 전북 → 전라북도/전북특별자치도), and only the
+    first word is compared so 서울 세종대로 is not 세종 and 경기도 광주시 is not 광주."""
+    if not regions:
+        return True
+    words = address.split() if isinstance(address, str) else []
+    head = words[0] if words else ""
+    return any(head.startswith(alias) for region in regions for alias in _REGION_ALIASES.get(region, (region,)))
 
 def url_ok(value):
     try:
@@ -96,7 +109,7 @@ def candidates(req, catalog, general=False, now=None, unverified=False, *, enfor
     for identity, p in catalog.items():
         if not isinstance(p, dict) or p.get("visibility") != "PUBLIC" or p.get("id") != identity:
             continue
-        if req.regions and not any(r in p.get("address","") for r in req.regions):
+        if not in_regions(p.get("address", ""), req.regions):
             continue
         pending = p.get("visitStatus") == "unverified"
         if pending and not unverified:

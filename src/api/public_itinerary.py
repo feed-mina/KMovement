@@ -13,7 +13,7 @@ from src.api import ai_runtime
 from src.api.course_context import issue_context, localized_place, scope_notice, validate_signing_configuration
 
 from src.api.recommendation_policy import (
-    select_scope, candidates as eligible_candidates, check_budget, find_feasible_course, find_feasible_trip, SLOTS,
+    select_scope, candidates as eligible_candidates, in_regions, check_budget, find_feasible_course, find_feasible_trip, SLOTS,
     themes_of, matches_theme,
 )
 from src.api.course_context import resolve_context, resolve_context_any
@@ -178,7 +178,7 @@ def generate_public(req,identity):
         return result
     query=' '.join(req.regions+req.purposes)
     if len(query)>1000:raise HTTPException(422,'검색어가 너무 깁니다.')
-    ranked=sorted((p for p in allowed.values() if not req.regions or any(r in p['address'] for r in req.regions)),
+    ranked=sorted((p for p in allowed.values() if in_regions(p['address'],req.regions)),
         key=lambda p:(not matches_theme(p,themes),p.get('visitStatus')=='unverified',-sum(t.casefold() in (p['name']+' '+p['address']).casefold() for t in req.purposes),p['id']))
     limit=15 if days==1 else min(10*days,30)
     candidates=ranked[:limit]
@@ -211,11 +211,11 @@ def generate_public(req,identity):
     rechecked=eligible_candidates(req,current,general=general,unverified=unverified)
     allowed={x['id']:localized_place(rechecked[x['id']],req.responseLocale)
              for x in candidates if x['id'] in rechecked and
-             (not req.regions or any(r in rechecked[x['id']]['address'] for r in req.regions))}
+             in_regions(rechecked[x['id']]['address'],req.regions)}
     if days==1:
         day_allowed=None
     else:
-        in_region={x['id'] for x in candidates if not req.regions or any(r in x['address'] for r in req.regions)}
+        in_region={x['id'] for x in candidates if in_regions(x['address'],req.regions)}
         day_allowed=[{k:localized_place(v,req.responseLocale) for k,v in day.items()} for day in per_day(current,in_region)]
         for day in day_allowed[1:]:
             for k,v in day.items():allowed.setdefault(k,v)
