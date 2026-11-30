@@ -272,3 +272,18 @@ def test_overnight_trip_rebuilds_a_missing_day_and_respects_next_day_hours(monke
     assert day2 and 'poi:5' not in day2
     ids = [m['id'] for m in result['mapData']['markers']]
     assert len(ids) == len(set(ids))
+
+
+def test_province_course_matches_full_province_name_and_skips_lookalike_addresses(monkeypatch):
+    """충북을 고르면 '충청북도' 주소 장소로 코스를 짜고, 이름만 비슷한 다른 지역 장소는 쓰지 않는다."""
+    catalog = {**_trip_catalog("충청북도 청주시 상당구", 4),
+               "seoul": {**_trip_catalog("서울특별시 중구 충북로", 1)["poi:0"], "id": "seoul"}}
+    raw = {"itinerary": [{"day": 1, "morning": {"places": [{"poiId": "poi:0"}]},
+        "afternoon": {"places": [{"poiId": "seoul"}]}, "evening": {"places": [{"poiId": "poi:1"}]}}]}
+    module = _patch_trip(monkeypatch, catalog, raw)
+    req = module.PublicItineraryRequest(regions=['충북'], purposes=['맛집투어'], duration='당일치기',
+        visitDate='2026-11-29', budget={'min': 0, 'max': 30000}, acknowledgeUnverifiedConditions=True)
+    result = module.generate_public(req, '7')
+    ids = [m['id'] for m in result['mapData']['markers']]
+    assert ids and 'seoul' not in ids
+    assert all(i.startswith('poi:') for i in ids)
