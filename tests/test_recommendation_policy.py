@@ -244,6 +244,21 @@ class CourseThemeTests(unittest.TestCase):
         allowed, _, unverified = select_scope(self.req("자연·힐링"), cat)
         self.assertEqual(set(allowed), {"poi:1", "poi:2", "poi:3"}); self.assertFalse(unverified)
         self.assertFalse(matches_theme({"name": "부산 산채식당"}, {"nature"}))
+    def test_nature_names_include_mountains_lakes_islands_and_capes(self):
+        from src.api.recommendation_policy import matches_theme
+        for name in ("구담봉", "괴산호", "금당산", "합천 황매산", "비내섬", "간절곶", "탄금호 무지개길", "수주팔봉캠핑장", "순천만습지"):
+            self.assertTrue(matches_theme({"name": name, "subCategory": "playground"}, {"nature"}), name)
+        for name in ("부산 자갈치 시장", "일산 비버리 힐스", "여의도 금호 리첸시아", "섬진강 기차마을", "동국대학교 일산 캠퍼스"):
+            self.assertFalse(matches_theme({"name": name, "subCategory": "playground"}, {"nature"}), name)
+        # Food places keep the old rule: a restaurant named after a mountain is not a nature stop.
+        self.assertFalse(matches_theme({"name": "금당산", "subCategory": "restaurant"}, {"nature"}))
+    def test_themed_scope_too_small_for_the_trip_keeps_every_place(self):
+        cat = self.catalog()
+        nature_day, _, _ = select_scope(self.req("자연·힐링"), cat)
+        self.assertEqual(set(nature_day), {"poi:21", "poi:22", "poi:23"})
+        # 1박2일 needs 6 places: 3 nature places alone would leave day 2 empty.
+        nature_trip, _, unverified = select_scope(self.req("자연·힐링"), cat, need=6)
+        self.assertTrue({"poi:21", "poi:22", "poi:23"} < set(nature_trip)); self.assertTrue(unverified)
     def test_no_theme_keeps_previous_behaviour(self):
         allowed, _, unverified = select_scope(request(artists=[], artistIds=[], acknowledgeUnverifiedConditions=True), self.catalog())
         self.assertEqual(set(allowed), {"poi:1", "poi:2", "poi:3"}); self.assertFalse(unverified)

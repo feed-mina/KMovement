@@ -1,4 +1,5 @@
 """Eligibility is checked against current DB facts, never names or generated claims."""
+import re
 from bisect import bisect_left
 from datetime import date, datetime, timezone
 from itertools import combinations, product
@@ -229,6 +230,27 @@ THEMES = {"성지순례": "holy", "맛집투어": "food", "맛집": "food", "자
 FOOD_CATEGORIES = {"restaurant", "cafe"}
 NATURE_WORDS = ("공원", "숲", "한강", "호수", "정원", "수목원", "해변", "해수욕장", "계곡", "둘레길",
                 "오름", "폭포", "생태", "산책로", "저수지", "강변", "자연휴양림", "식물원", "등산로")
+# Names of mountains, peaks, lakes, islands, capes and campsites outside the food categories
+# (구담봉, 괴산호, 금당산, 비내섬, 간절곶). Small regions had 0~4 nature places without these.
+NATURE_EXTRA_WORDS = ("곶", "캠핑장", "국립공원", "습지", "해안", "유원지", "휴양림", "바다", "전망대")
+_NATURE_TOKEN = re.compile(r"^[가-힣]{1,4}(산|봉|호)$")
+# Words that end like a mountain or lake but name a city, district or building (부산 자갈치 시장, 일산, 금호 아파트).
+_NOT_NATURE_TOKENS = {"부산", "일산", "군산", "아산", "논산", "울산", "마산", "익산", "서산", "경산", "양산", "오산",
+                      "금호", "증산", "천호", "모산"}
+
+def _nature_name(name, sub_category):
+    if any(word in name for word in NATURE_WORDS):
+        return True
+    if sub_category in FOOD_CATEGORIES:
+        return False
+    if any(word in name for word in NATURE_EXTRA_WORDS):
+        return True
+    for token in name.split():
+        if token in _NOT_NATURE_TOKENS:
+            continue
+        if _NATURE_TOKEN.match(token) or ("섬" in token and not token.startswith("섬")):
+            return True
+    return False
 
 def themes_of(purposes):
     return {THEMES[p.strip()] for p in purposes if isinstance(p, str) and p.strip() in THEMES}
@@ -242,16 +264,18 @@ def matches_theme(place, themes):
             return True
         if theme == "food" and place.get("subCategory") in FOOD_CATEGORIES:
             return True
-        if theme == "nature" and any(word in name for word in NATURE_WORDS):
+        if theme == "nature" and _nature_name(name, place.get("subCategory")):
             return True
     return False
 
 def themed(places, themes):
     return {k: v for k, v in places.items() if matches_theme(v, themes)}
 
-def select_scope(req, catalog):
+def select_scope(req, catalog, need=MIN_VERIFIED_FOR_COURSE):
     """Returns (candidates, general, unverified). Verified places always come first;
-    PENDING visit-hour places are added only after explicit consent."""
+    PENDING visit-hour places are added only after explicit consent.
+    need is how many places the whole trip uses (3 per day): a themed scope smaller than that
+    would leave a later day empty, so the full scope is kept and the theme only ranks places first."""
     from fastapi import HTTPException
     ack = req.acknowledgeUnverifiedConditions
     exact = candidates(req, catalog)
@@ -269,7 +293,7 @@ def select_scope(req, catalog):
         general = False
     themes = themes_of(req.purposes)
     exact_fit = themed(exact, themes)  # == exact when no theme was chosen
-    if len(exact_fit) >= MIN_VERIFIED_FOR_COURSE:
+    if len(exact_fit) >= need:
         return exact_fit, general, False
     loose = candidates(req, catalog, general=general, unverified=True)
     if not loose and req.artistIds and not general:
@@ -284,6 +308,6 @@ def select_scope(req, catalog):
         raise HTTPException(422, {"code": "consent_required",
             "message": "영업시간·방문비를 아직 확인하지 않은 장소만 있어요. 확인 필요 장소로 코스를 받으려면 직접 동의해 주세요."})
     # A theme that can fill a course on its own keeps the course on theme.
-    if len(loose_fit) >= MIN_VERIFIED_FOR_COURSE:
+    if len(loose_fit) >= need:
         return loose_fit, general, True
     return loose, general, True
