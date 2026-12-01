@@ -34,6 +34,8 @@ export default function HomeAccountStrip() {
                 <div className={styles.stripLinks}>
                     <Link href="/view/KPOP_SAVED_ITEMS">저장한 목록</Link>
                     <Link href="/view/ROUTE_PLANNER">코스 만들기</Link>
+                    <Link href="/view/TRIP_LOG">내 여행</Link>
+                    <Link href="/view/BENEFITS">혜택함</Link>
                     <Link href="/view/MY_PAGE">마이</Link>
                 </div>
             </div>

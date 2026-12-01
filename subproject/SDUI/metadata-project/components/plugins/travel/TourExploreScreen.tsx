@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {AnimatePresence, motion, useAnimate} from 'framer-motion';
 import {MotionButton, PastelBackdrop, useKrideReducedMotion} from '@/components/motion/KrideMotion';
 import { useSearchParams } from 'next/navigation';
@@ -24,6 +24,10 @@ import TourExploreMap, {hasTourCoordinates, tourPoiKey} from '@/components/plugi
 import Skeleton from '@/components/utils/Skeleton';
 import KrideStatePanel from '@/components/fields/kride/atoms/KrideStatePanel';
 import { trackEvent } from '@/lib/analytics/dataLayer';
+import Link from 'next/link';
+import AdSlot from '@/components/ads/AdSlot';
+import { backfillSavedPlaces, forgetSavedPlace, readSavedPlaces, rememberSavedPlace, SAVED_KEY } from '@/lib/travel/savedPlaces';
+import { BOOKING_LABEL, bookingLinks } from '@/lib/travel/booking';
 
 // [탐색] 화면 컨트롤러 (여행 플러그인). TourAPI POI를 지역·카테고리·정렬로 탐색.
 // Epic #74 · #85 · 성지 #78.
@@ -105,7 +109,6 @@ const CONTENT_CATEGORY_LABELS: Record<string, string> = {
     kpop: 'K-POP', drama: '드라마', movie: '영화', show: '예능',
 };
 
-const SAVED_KEY = 'kride:saved-pois';
 
 function safeExternalUrl(url?: string): string | undefined {
     if (!url) return undefined;
@@ -261,6 +264,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
     const [selectedContent, setSelectedContent] = useState<HolyContentOption | null>(null);
     const [selected, setSelected] = useState<TourPoi | null>(null);
     const [saved, setSaved] = useState<Set<string>>(new Set());
+    /** ♥ 중 이름·좌표가 있어 코스로 보낼 수 있는 장소 수. */
+    const [courseReadyCount, setCourseReadyCount] = useState(0);
     const dialogTitleId = useId();
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -287,6 +292,7 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                 const raw = localStorage.getItem(SAVED_KEY);
                 if (raw) setSaved(new Set<string>(JSON.parse(raw)));
             } catch { /* noop */ }
+            setCourseReadyCount(readSavedPlaces().length);
         });
         return () => { alive = false; };
     }, []);
@@ -470,15 +476,26 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
         return () => document.removeEventListener('keydown', handleDialogKeyDown);
     }, [closePlace, selected]);
 
+    // 예전에 하트만 눌러 둔 장소는 목록에 다시 보일 때 이름·좌표를 채워 코스로 보낼 수 있게 한다.
+    useEffect(() => {
+        if (saved.size === 0 || pois.length === 0) return;
+        backfillSavedPlaces(pois, saved);
+        queueMicrotask(() => setCourseReadyCount(readSavedPlaces().length));
+    }, [pois, saved]);
+
     const toggleSave = (id?: string) => {
         if (!id) return;
         const isAdding = !saved.has(id);
+        const poi = pois.find((item) => item.contentId === id) ?? (selected?.contentId === id ? selected : undefined);
+        if (isAdding && poi) rememberSavedPlace(poi);
+        if (!isAdding) forgetSavedPlace(id);
         setSaved((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id); else next.add(id);
             try { localStorage.setItem(SAVED_KEY, JSON.stringify([...next])); } catch { /* noop */ }
             return next;
         });
+        queueMicrotask(() => setCourseReadyCount(readSavedPlaces().length));
         if (isAdding) trackEvent('save_place', { item_id: id, item_category: category });
     };
 
@@ -737,7 +754,7 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                     <p className="tour-result-count" aria-live="polite">
                         <b>{selectedAreaName} {categoryLabel} {filteredPois.length}곳</b>
                         {placeQuery.trim() ? ` · 불러온 ${pois.length}곳 중` : ''}
-                        {saved.size > 0 && <span className="tour-saved-note"> · ♥ 저장 {saved.size}곳 (이 브라우저에만 보관)</span>}
+                        {saved.size > 0 && <span className="tour-saved-note"> · ♥ 저장 {saved.size}곳 (이 브라우저에만 보관 · 계정 저장은 준비 중)</span>}
                     </p>
                     {!isHolyCategory(category) && (
                         <div className="tour-sort-group" role="group" aria-label="정렬">
@@ -768,8 +785,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                     <div className="tour-results-list">
                     <div className="tour-card-grid">
                         {displayedPois.map((poi, index) => (
+                            <Fragment key={tourPoiKey(poi)}>
                             <TourPoiCard
-                                key={tourPoiKey(poi)}
                                 cardId={`tour-card-${encodeURIComponent(tourPoiKey(poi))}`}
                                 selected={activeMapId === tourPoiKey(poi)}
                                 onMapSelect={hasTourCoordinates(poi) ? () => {setSelectedMapId(tourPoiKey(poi)); setMobileView('map');} : undefined}
@@ -783,6 +800,9 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                                 onOpen={openPlace}
                                 onToggleSave={toggleSave}
                             />
+                            {/* 광고 칸: 목록 3번째 카드 뒤 (가이드 01) */}
+                            {index === 2 && <AdSlot placement="EXPLORE_LIST" className="tour-card-grid__ad" />}
+                            </Fragment>
                         ))}
                     </div>
                     {((category === '39' && restaurantHasMore) || (category !== '39' && visibleCount < filteredPois.length)) && (
@@ -813,6 +833,14 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                     <div className="tour-results-map"><TourExploreMap pois={displayedPois} selectedId={activeMapId} onSelect={selectFromMap}/></div>
                     </div>
                 </>
+            )}
+
+            {courseReadyCount > 0 && (
+                <div className="tour-saved-course-bar">
+                    <Link href="/view/ROUTE_PLANNER?from=saved" className="tour-saved-course-bar__btn">
+                        ♥ 저장한 {courseReadyCount}곳으로 코스 만들기
+                    </Link>
+                </div>
             )}
 
             {selected && (
@@ -873,6 +901,17 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                                     {selected.contentId && saved.has(selected.contentId) ? '♥' : '♡'}
                                 </MotionButton>
                             </div>
+                            {selected.mapY != null && selected.mapX != null && (
+                                <div className="tour-detail-booking" aria-label="예약·교통 연결">
+                                    {bookingLinks({ title: selected.title, lat: Number(selected.mapY), lng: Number(selected.mapX) }).map((link) => (
+                                        <a key={link.category} href={link.url} target="_blank" rel="noopener noreferrer"
+                                            onClick={() => trackEvent('booking_out', { category: link.category, item_id: selected.contentId || 'unknown', source: 'poi_detail' })}>
+                                            <span>{BOOKING_LABEL[link.category]}</span>{link.label}
+                                        </a>
+                                    ))}
+                                </div>
+                            )}
+                            <AdSlot placement="POI_DETAIL_BOTTOM" compact className="tour-detail-ad" />
                         </div>
                     </motion.div>
                 </div>

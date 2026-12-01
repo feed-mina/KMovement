@@ -185,11 +185,12 @@ describe('RouteScreen — H5 조건 → 결과', () => {
         expect(mockedFetch).not.toHaveBeenCalled();
     });
 
-    it('모드는 기본/AI 두 개이고 길 찾기·공유·약속 시간은 하단 액션 바에 있다', async () => {
+    it('모드는 기본/AI/저장한 장소 세 개이고 길 찾기·공유·약속 시간은 하단 액션 바에 있다', async () => {
         render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
         await waitFor(() => expect(screen.getByTestId('route-map')).toBeInTheDocument());
         const modes = screen.getByRole('group', { name: '코스 방식' });
-        expect(modes.querySelectorAll('button')).toHaveLength(2);
+        expect(modes.querySelectorAll('button')).toHaveLength(3);
+        expect(within(modes).getByRole('button', { name: /저장한 장소/ })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /길 찾기/ })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '공유' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /약속 시간/ })).toHaveAttribute('href', '/view/SET_TIME_PAGE');

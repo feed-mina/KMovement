@@ -1,0 +1,127 @@
+/* 여행 운영·광고 (2026-12-01): 광고 칸 · 저장 장소 코스 · 여행 중 모드 · 내 여행 · 혜택함 */
+
+/* 광고·안내 칸 — 모든 칸에 '광고' 또는 'KRIDE 추천' 글자 */
+.kride-ad { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-subtle); color: var(--text-body); text-decoration: none; }
+.kride-ad:hover { border-color: var(--semantic-accent); }
+.kride-ad:focus-visible { outline: 3px solid var(--focus-outline); outline-offset: 3px; }
+.kride-ad__label { position: absolute; top: 6px; right: 8px; padding: 1px 7px; border-radius: var(--kride-radius-pill); background: var(--surface-card); border: 1px solid var(--border-strong); font-size: 10px; font-weight: 600; color: var(--text-muted); }
+.kride-ad--partner .kride-ad__label { border-color: var(--warning, #D97706); color: var(--warning-strong, #92400E); }
+.kride-ad__icon { flex: none; font-size: 22px; }
+.kride-ad__text { display: grid; gap: 3px; min-width: 0; padding-right: 64px; }
+.kride-ad__text strong { font-size: 14px; color: var(--text-strong); }
+.kride-ad__text span { font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.kride-ad__cta { margin-left: auto; flex: none; align-self: flex-end; font-size: 12px; font-weight: 600; color: var(--semantic-accent-strong); }
+.kride-ad--home { margin-top: 4px; }
+.tour-card-grid__ad { grid-column: 1 / -1; }
+.tour-detail-ad { margin-top: 12px; }
+@media (max-width: 520px) { .kride-ad { flex-wrap: wrap; } .kride-ad__text { padding-right: 0; padding-top: 10px; } .kride-ad__cta { margin-left: 0; } }
+
+.kride-popup { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .45); }
+.kride-popup__card { position: relative; width: 100%; max-width: 340px; padding: 26px 20px 18px; border-radius: var(--kride-radius-lg); background: var(--surface-card); text-align: center; box-shadow: var(--kride-shadow-lift); }
+.kride-popup__card .kride-ad__label { top: 10px; left: 12px; right: auto; }
+.kride-popup__icon { font-size: 36px; }
+.kride-popup__card h2 { margin: 8px 0 6px; font-size: 18px; color: var(--text-strong); }
+.kride-popup__card p { margin: 0 0 6px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+.kride-popup__period { font-size: 12px !important; }
+.kride-popup__actions { display: flex; gap: 8px; margin-top: 14px; }
+.kride-popup__actions > * { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--kride-radius-sm); font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.kride-popup__actions button { border: 1px solid var(--border-strong); background: transparent; color: var(--text-body); }
+.kride-popup__actions a { background: var(--semantic-accent); color: var(--text-invert); }
+.kride-popup__close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: none; border-radius: 50%; background: transparent; font-size: 16px; cursor: pointer; color: var(--text-muted); }
+
+/* 탐색: 저장한 장소로 코스 만들기 버튼 · 예약 연결 */
+.tour-saved-course-bar { position: sticky; bottom: calc(12px + var(--kride-tabbar-h, 0px)); z-index: 30; display: flex; justify-content: center; margin-top: 16px; pointer-events: none; }
+.tour-saved-course-bar__btn { pointer-events: auto; display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: var(--kride-radius-pill); background: var(--semantic-accent); color: var(--text-invert); font-size: 14px; font-weight: 600; text-decoration: none; box-shadow: var(--kride-shadow-lift); }
+.tour-saved-course-bar__btn:focus-visible { outline: 3px solid var(--focus-outline); outline-offset: 3px; }
+.tour-detail-booking { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tour-detail-booking a { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 10px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-pill); font-size: 12px; color: var(--text-body); text-decoration: none; }
+.tour-detail-booking a span { font-size: 10px; font-weight: 600; color: var(--semantic-accent-strong); }
+
+/* 동선: 저장한 장소 코스 */
+.saved-course { display: grid; gap: 12px; margin-top: 12px; }
+.saved-course__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.saved-course__head h2 { margin: 0; font-size: 17px; color: var(--text-strong); }
+.saved-course__head p { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
+.saved-course__controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.saved-course__controls label { display: grid; gap: 3px; font-size: 11px; color: var(--text-muted); }
+.saved-course__controls input, .saved-course__controls select { min-height: 36px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--kride-radius-sm); font: inherit; font-size: 13px; background: var(--surface-card); }
+.saved-course__check { margin: 0; padding: 10px 12px; border-radius: var(--kride-radius-sm); font-size: 13px; }
+.saved-course__check--ok { background: var(--success-soft); color: var(--success-strong); }
+.saved-course__check--warn { background: var(--danger-soft); color: var(--danger-strong); }
+.saved-course__stops { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.saved-stop { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-hair); }
+.saved-stop__time { font-size: 14px; font-weight: 600; color: var(--semantic-accent-strong); font-variant-numeric: tabular-nums; }
+.saved-stop__body strong { font-size: 14px; color: var(--text-strong); }
+.saved-stop__body p { margin: 3px 0 0; font-size: 12px; color: var(--text-muted); }
+.saved-stop__basis { margin-left: 6px; padding: 1px 6px; border-radius: var(--kride-radius-pill); font-size: 10px; font-weight: 600; }
+.saved-stop__basis--verified { background: var(--success-soft); color: var(--success-strong); }
+.saved-stop__basis--pending { background: var(--surface-track); color: var(--text-muted); }
+.saved-stop__status { font-weight: 600; }
+.saved-stop--closed-day .saved-stop__status, .saved-stop--closed-time .saved-stop__status { color: var(--danger-strong); }
+.saved-stop--closed-day .saved-stop__status::before, .saved-stop--closed-time .saved-stop__status::before { content: '⚠ '; }
+.saved-stop--open .saved-stop__status { color: var(--success-strong); }
+.saved-stop__leg { color: var(--text-muted); }
+.saved-course__booking { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.saved-course__booking a { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-card); text-decoration: none; color: var(--text-body); font-size: 12px; }
+.saved-course__booking a strong { font-size: 13px; color: var(--text-strong); }
+.saved-course__booking-tag { justify-self: start; padding: 1px 7px; border-radius: var(--kride-radius-pill); background: var(--semantic-accent-soft); color: var(--semantic-accent-strong); font-size: 10px; font-weight: 600; }
+.saved-course__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.saved-course__actions .route-pill { min-height: 40px; display: inline-flex; align-items: center; text-decoration: none; }
+.saved-course__start { min-height: 44px; padding: 0 18px; border: none; border-radius: var(--kride-radius-pill); background: var(--semantic-accent); color: var(--text-invert); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.saved-course__loading { font-size: 13px; color: var(--text-muted); }
+
+/* 여행 중 모드 · 내 여행 · 혜택함 공통 */
+.trip-live, .trip-log, .benefits { display: grid; gap: 14px; max-width: 760px; margin: 0 auto; padding: 16px 16px calc(24px + var(--kride-tabbar-h, 0px) + var(--kride-safe-bottom, 0px)); }
+.trip-live__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.trip-live__head h1 { margin: 2px 0 0; font-size: 20px; color: var(--text-strong); }
+.trip-live__head p { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
+.trip-live__head .route-pill { flex: none; white-space: nowrap; min-height: 36px; display: inline-flex; align-items: center; text-decoration: none; }
+.trip-live__eyebrow { font-size: 11px; font-weight: 600; color: var(--semantic-accent-strong); }
+.trip-live__note { margin: 0; font-size: 11px; color: var(--text-muted); }
+.trip-next { padding: 14px; border-radius: var(--kride-radius-md); background: var(--semantic-accent-soft); }
+.trip-next strong { font-size: 15px; color: var(--text-strong); }
+.trip-next p { margin: 3px 0 0; font-size: 12px; color: var(--text-muted); }
+.trip-next__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.trip-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--kride-radius-pill); background: var(--surface-card); color: var(--text-body); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+.trip-btn--primary { border-color: var(--semantic-accent); background: var(--semantic-accent); color: var(--text-invert); font-weight: 600; }
+.trip-btn:focus-visible, .trip-log__item:focus-visible { outline: 3px solid var(--focus-outline); outline-offset: 3px; }
+.trip-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.trip-filters .route-chip { min-height: 36px; }
+.trip-cards { display: grid; gap: 10px; }
+.trip-card { padding: 14px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-card); }
+.trip-card h2 { margin: 0; font-size: 14px; color: var(--text-strong); }
+.trip-card p { margin: 5px 0 10px; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
+.trip-card--alert { border-color: var(--info); background: var(--info-soft); }
+.trip-card--muted { background: var(--surface-subtle); }
+.trip-alts { padding: 14px; border: 1px solid var(--border-strong); border-radius: var(--kride-radius-md); }
+.trip-alts h2, .trip-facilities h2 { margin: 0 0 6px; font-size: 14px; color: var(--text-strong); }
+.trip-alts ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.trip-alts li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.trip-alts__note, .trip-facilities p { margin: 8px 0 0; font-size: 11px; color: var(--text-muted); }
+.trip-stops, .trip-log__detail ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.trip-stop { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--kride-radius-sm); background: var(--surface-subtle); font-size: 13px; }
+.trip-stop small { color: var(--text-muted); font-size: 11px; }
+.trip-stop--visited > span:first-child { color: var(--success-strong); font-weight: 700; }
+.trip-stop--skipped, .trip-stop--replaced { color: var(--text-muted); }
+.trip-log__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.trip-log__item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-card); font: inherit; text-align: left; cursor: pointer; }
+.trip-log__item strong { display: block; font-size: 14px; color: var(--text-strong); }
+.trip-log__item small { font-size: 12px; color: var(--text-muted); }
+.trip-log__state { flex: none; padding: 2px 9px; border-radius: var(--kride-radius-pill); font-size: 11px; font-weight: 600; }
+.trip-log__state--done { background: var(--success-soft); color: var(--success-strong); }
+.trip-log__state--planned { background: var(--info-soft); color: var(--info-strong); }
+.trip-log__state--live { background: var(--semantic-accent-soft); color: var(--semantic-accent-strong); }
+.trip-log__detail { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-card); }
+.trip-log__detail h2 { margin: 0; font-size: 15px; color: var(--text-strong); }
+.trip-log__memo input { width: 100%; min-height: 34px; margin-top: 6px; padding: 0 8px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-sm); font: inherit; font-size: 12px; background: var(--surface-card); }
+.trip-log__detail .trip-stop > div { flex: 1; min-width: 0; }
+.benefits__empty { padding: 28px 16px; border: 1px dashed var(--border-strong); border-radius: var(--kride-radius-md); text-align: center; }
+.benefits__empty strong { font-size: 14px; color: var(--text-strong); }
+.benefits__empty p { margin: 6px 0 0; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
+.benefits__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.benefit-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-card); }
+.benefit-card > div { flex: 1; min-width: 160px; display: grid; gap: 2px; }
+.benefit-card small { font-size: 11px; color: var(--text-muted); }
+.benefit-card__value { font-size: 18px; font-weight: 700; color: var(--semantic-accent); }
+.benefit-card__state { font-size: 12px; font-weight: 600; color: var(--success-strong); }
+.benefit-card--used { opacity: .6; }

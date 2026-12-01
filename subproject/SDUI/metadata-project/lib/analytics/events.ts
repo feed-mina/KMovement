@@ -13,6 +13,14 @@ export interface AnalyticsEventMap {
     map_open: { provider: string; item_id: string };
     login: { method: string };
     sign_up: { method: string };
+    /** 여행 운영·광고 (2026-12-01) */
+    saved_course_build: { place_count: number; conflict_count: number; unknown_count: number };
+    trip_start: { place_count: number; source: string };
+    trip_stop_update: { status: string; reason: string };
+    booking_out: { category: string; item_id: string; source: string };
+    ad_impression: { ad_id: string; placement: string; ad_kind: string };
+    ad_click: { ad_id: string; placement: string; ad_kind: string };
+    promotion_claim: { promotion_id: string; kind: string };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;

@@ -177,6 +177,28 @@ export default function PartnerDashboardPage() {
           )}
         </section>
 
+        <section className="mt-7 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="booking-heading">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="booking-heading" className="text-lg font-bold">예약 연결</h2>
+              <p className="mt-1 text-sm text-gray-500">코스·장소 상세의 예약 버튼으로 외부 예약 사이트에 넘어간 횟수예요. 숙박·관광상품·교통으로 나눠 보여 드려요.</p>
+            </div>
+            <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">집계 준비 중</span>
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <article className="rounded-2xl border border-dashed p-5">
+              <p className="text-sm text-gray-500">예약 이동</p>
+              <strong className="mt-2 block text-3xl text-gray-300">—</strong>
+              <p className="mt-2 text-xs text-gray-500">버튼은 화면에 열렸고, 이동 기록 표가 생기면 여기에 숫자가 나와요.</p>
+            </article>
+            <article className="rounded-2xl border border-dashed p-5">
+              <p className="text-sm text-gray-500">예약 완료</p>
+              <strong className="mt-2 block text-3xl text-gray-300">—</strong>
+              <p className="mt-2 text-xs text-gray-500">제휴사가 “예약됨” 알림(전환 추적)을 보내 줄 때만 셀 수 있어요.</p>
+            </article>
+          </div>
+        </section>
+
         <p className="mt-5 text-sm text-gray-500">파일럿 단계에서는 관리자가 슬롯을 승인하며 계약·정산은 외부에서 처리합니다.</p>
       </div>
     </main>
