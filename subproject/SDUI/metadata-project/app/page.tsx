@@ -13,6 +13,8 @@ import JsonLd from '@/components/seo/JsonLd';
 import { webApplicationJsonLd, websiteJsonLd } from '@/lib/seo/structuredData';
 import { foodAreaPath, foodAreas } from '@/lib/seo/travelContent';
 import styles from '@/components/marketing/marketing.module.css';
+import AdSlot from '@/components/ads/AdSlot';
+import MainPopupAd from '@/components/ads/MainPopupAd';
 
 export const metadata: Metadata = {
     title: 'AI K-컬처 여행 플래너',
@@ -30,6 +32,14 @@ const TILES = [
     { href: '/travel/food', icon: '🍜', title: '맛집', note: `${foodAreas.length}개 시·도 가이드` },
     { href: '/view/kpop', icon: '💜', title: '아티스트', live: { url: '/api/v1/kpop/artists?q=&page=1&pageSize=1', unit: '팀', fallback: '공식 채널 모음' } },
     { href: '/view/KPOP_EVENTS', icon: '📅', title: '팬 일정', live: { url: '/api/v1/kpop/event-feed?geography=all&page=1', unit: '건', prefix: '다가오는 ', fallback: '다가오는 일정' } },
+];
+
+// 여행 운영 (2026-12-01): 저장 장소 코스 → 여행 중 모드 → 내 여행 기록 → 혜택함.
+const TRIP_TOOLS = [
+    { href: '/view/ROUTE_PLANNER?from=saved', icon: '♥', title: '저장한 장소로 코스', note: '가까운 순서 · 영업시간 확인' },
+    { href: '/view/TRIP_LIVE', icon: '🧭', title: '여행 중 모드', note: '비 · 웨이팅 · 임시 휴무 대체' },
+    { href: '/view/TRIP_LOG', icon: '📒', title: '내 여행 기록', note: '갔다 · 건너뜀 · 메모' },
+    { href: '/view/BENEFITS', icon: '🎁', title: '혜택함', note: '쿠폰 · 샘플' },
 ];
 
 export default function HomePage() {
@@ -53,6 +63,7 @@ export default function HomePage() {
                 </div>
             </header>
             <HomeAccountStrip />
+            <div className={styles.section}><AdSlot placement="MAIN_TOP_BANNER" className="kride-ad--home" /></div>
             <section className={styles.section}>
                 <h2>무엇부터 찾아볼까요?</h2>
                 <div className={styles.tileGrid}>
@@ -92,6 +103,18 @@ export default function HomePage() {
                     <MotionCard><article className={styles.card}><AmbientVideo className="kride-ambient--card" label="AI 코스 예고편: 지도 위에 동선이 그려지는 짧은 영상" {...COURSE_TRAILER_CLIP} /><h3>나만의 AI 동선</h3><p>지역, 여행 목적, 기간을 선택하고 맞춤형 방문 순서를 추천받습니다.</p><TrackedLink href="/view/ROUTE_PLANNER" entryPoint="seo_home_card">AI 코스 만들기 →</TrackedLink></article></MotionCard>
                 </div>
             </section>
+            <section className={styles.section}>
+                <h2>여행 중에도 함께해요</h2>
+                <div className={styles.tileGrid}>
+                    {TRIP_TOOLS.map((tile, index) => (
+                        <MotionCard key={tile.href} entranceIndex={index}><Link className={styles.tile} href={tile.href}>
+                            <span className={styles.tileIcon} aria-hidden="true">{tile.icon}</span>
+                            <span><strong>{tile.title}</strong><span>{tile.note}</span></span>
+                        </Link></MotionCard>
+                    ))}
+                </div>
+            </section>
+            <MainPopupAd />
             <footer className={styles.footer}>© KRIDE · AI K-컬처 여행 플래너</footer>
         </main>
     );

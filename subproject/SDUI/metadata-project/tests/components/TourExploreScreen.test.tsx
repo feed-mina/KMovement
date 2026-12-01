@@ -522,8 +522,9 @@ describe('TourExploreScreen — [탐색] TourAPI 카드', () => {
         const closeButton = screen.getByRole('button', { name: '닫기' });
         await waitFor(() => expect(closeButton).toHaveFocus());
 
+        // 모달 마지막 칸은 '장소 상세 아래' 안내 칸이다 (여행 운영 가이드 2단계).
         fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
-        expect(within(dialog).getByRole('button', { name: '키보드 성지 저장' })).toHaveFocus();
+        expect(within(dialog).getByRole('link', { name: /이 근처로 하루 코스 받기/ })).toHaveFocus();
 
         fireEvent.keyDown(document, { key: 'Escape' });
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

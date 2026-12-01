@@ -5,6 +5,8 @@ import type { ScreenControllerProps } from '@/components/screens/types';
 import {MotionButton} from '@/components/motion/KrideMotion';
 import {ROUTE_MARKER_SELECT_EVENT, type RouteMapMarker} from '@/components/fields/kride/maps/mapTypes';
 import RoadRoutePlanner from './RoadRoutePlanner';
+import SavedCourseView from './SavedCourseView';
+import { readSavedPlaces } from '@/lib/travel/savedPlaces';
 import {motion} from 'framer-motion';
 import {useRouteTimeline} from './useRouteTimeline';
 import { type DirectionPlace, validDirectionPlace } from '@/lib/kride/directions';
@@ -61,7 +63,8 @@ export default function RouteScreen(_props: ScreenControllerProps) {
     const [tourFallback, setTourFallback] = useState(false);
     const [tourAttempt, setTourAttempt] = useState(0);
 
-    const [mode, setMode] = useState<'tour' | 'ai' | 'road'>('tour');
+    const [mode, setMode] = useState<'tour' | 'ai' | 'road' | 'saved'>('tour');
+    const [savedCount, setSavedCount] = useState(0);
     const [region, setRegion] = useState('서울');
     const [purpose, setPurpose] = useState('성지순례');
     const [duration, setDuration] = useState('당일치기');
@@ -87,6 +90,11 @@ export default function RouteScreen(_props: ScreenControllerProps) {
     useEffect(() => {
         if (restoredDraft.current) return;
         restoredDraft.current = true;
+        setSavedCount(readSavedPlaces().length);
+        // 탐색 화면 "저장한 N곳으로 코스 만들기"·내 여행 "이 코스 다시 쓰기"로 들어온 경우
+        if (new URLSearchParams(window.location.search).get('from') === 'saved') {
+            setMode('saved');
+        }
         const draft = consumeRouteDraft();
         if (!draft) {
             // Fill the default after mounting so server/browser clocks cannot cause hydration differences.
@@ -150,7 +158,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
     const destinations = directionsMarkers.map(m => ({ id: m.id, name: m.name, address: m.address, lat: m.lat, lon: m.lng })).filter(validDirectionPlace);
     const openDirections = (destination?: DirectionPlace) => {
         if (mode === 'road') return;
-        setRoadReturnMode(mode);
+        setRoadReturnMode(mode === 'ai' ? 'ai' : 'tour');
         setRoadDestination(destination ?? destinations.find(place => place.id === selectedStopId));
         setMode('road');
     };
@@ -269,8 +277,9 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                         <div className="route-seg" role="group" aria-label="코스 방식">
                             <MotionButton type="button" onClick={() => setMode('tour')} aria-pressed={mode === 'tour'} className="route-seg__btn"><span>기본 코스</span></MotionButton>
                             <MotionButton type="button" onClick={requestAiCourse} aria-pressed={mode === 'ai'} className="route-seg__btn"><span>AI 코스</span>{!isLoggedIn && <span className="route-seg__badge">로그인</span>}</MotionButton>
+                            <MotionButton type="button" onClick={() => setMode('saved')} aria-pressed={mode === 'saved'} className="route-seg__btn"><span>저장한 장소</span>{savedCount > 0 && <span className="route-seg__badge">♥ {savedCount}</span>}</MotionButton>
                         </div>
-                        <p className="route-prefs__hint">{mode === 'ai' ? '조건을 확인한 뒤 코스 만들기를 눌러 주세요' : '기본 코스는 고른 지역의 맛집을 가까운 순으로 이어요 · 목적·기간은 AI 코스에 반영'}</p>
+                        <p className="route-prefs__hint">{mode === 'saved' ? '탐색에서 ♥ 저장한 장소를 가까운 순서로 잇고 운영시간을 확인해요 · 지역·목적은 쓰지 않아요' : mode === 'ai' ? '조건을 확인한 뒤 코스 만들기를 눌러 주세요' : '기본 코스는 고른 지역의 맛집을 가까운 순으로 이어요 · 목적·기간은 AI 코스에 반영'}</p>
                     </div>
                     {mode === 'ai' && <section className="route-ai-form" aria-label="AI 코스 안내">
                     <div className="route-ai-intro"><span className="route-ai-eyebrow">나에게 맞는 하루 여행</span><h2>어떤 하루를 보내고 싶으세요?</h2><p>방문 날짜와 예산을 고르면, 확인된 장소를 바탕으로 코스를 제안해요.</p><span className="route-ai-support">현재 서울 · 당일치기 지원</span></div>
@@ -290,6 +299,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                 </div>
             )}
 
+            {mode === 'saved' && <SavedCourseView />}
             {mode === 'ai' && aiScope && <p role="status">{aiScope}</p>}
             {mode === 'ai' && aiData !== null && !aiLoading && !aiError && (aiSummary ? (
                 <div className="route-ai-summary" aria-label="AI 추천 이유">
@@ -335,7 +345,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                 />
             )}
 
-            {mode !== 'road' && (mode === 'ai' || (!loading && !error)) && !(mode === 'ai' && (aiLoading || aiError)) && (
+            {mode !== 'road' && mode !== 'saved' && (mode === 'ai' || (!loading && !error)) && !(mode === 'ai' && (aiLoading || aiError)) && (
                 <>
                     {mode === 'ai' && aiSources.length > 0 && <details><summary>추천 자료 출처와 확인 시각</summary><p>공개 장소 근거 · 영업시간과 여행 지출은 별도 확인이 필요합니다.</p><ul>{aiSources.map(p => <li key={p.id}><a href={p.sourceUrl} target="_blank" rel="noopener noreferrer">{p.name}</a> · 확인 {p.verifiedAt}</li>)}</ul></details>}
                     {markers.length > 0 && (
@@ -401,7 +411,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                 </>
             )}
 
-            {mode !== 'road' && (mode === 'tour' || !!aiData) && (
+            {mode !== 'road' && mode !== 'saved' && (mode === 'tour' || !!aiData) && (
                 <div className="route-actions">
                     {mode === 'ai' && <PhotoVideoCourseLink data={aiData} />}
                     <MotionButton type="button" className="route-pill" onClick={() => openDirections()}>길 찾기</MotionButton>

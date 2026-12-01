@@ -18,6 +18,9 @@ import TypewriterText from "@/components/fields/kride/TypewriterText";
 import KrideChatComponent from "@/components/fields/kride/chat/KrideChatComponent";
 import RouteScreen from "./RouteScreen";
 import TourExploreScreen from "./TourExploreScreen";
+import TripLiveScreen from "./TripLiveScreen";
+import TripLogScreen from "./TripLogScreen";
+import BenefitsScreen from "./BenefitsScreen";
 
 // 여행(K-RIDE) 도메인 플러그인.
 // 엔진 오픈코어 추출 시: bootstrap.ts의 registerTravelPlugin() 호출 1줄 +
@@ -53,6 +56,9 @@ export function registerTravelPlugin(): void {
         "/CHAT": "KRIDE_CHAT",
         "/ROUTE_PLANNER": "ROUTE_PLANNER",
         "/TOUR_EXPLORE": "TOUR_EXPLORE",
+        "/TRIP_LIVE": "TRIP_LIVE",
+        "/TRIP_LOG": "TRIP_LOG",
+        "/BENEFITS": "BENEFITS",
     });
 
     // FOCUS 화면 컨트롤러
@@ -62,6 +68,10 @@ export function registerTravelPlugin(): void {
     registerScreen({ match: (id) => id === "ROUTE_PLANNER", controller: RouteScreen });
     // [탐색] 화면 컨트롤러 (TourAPI POI 카드)
     registerScreen({ match: (id) => id === "TOUR_EXPLORE", controller: TourExploreScreen });
+    // 여행 운영 (2026-12-01): 여행 중 모드 · 내 여행 기록 · 혜택함. 메타데이터 없이 컨트롤러만으로 그린다.
+    registerScreen({ match: (id) => id === "TRIP_LIVE", controller: TripLiveScreen });
+    registerScreen({ match: (id) => id === "TRIP_LOG", controller: TripLogScreen });
+    registerScreen({ match: (id) => id === "BENEFITS", controller: BenefitsScreen });
 
     // 접근제어: 로그인 필요 + 리다이렉트 전 alert
     registerScreenAccess(
