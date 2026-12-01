@@ -87,6 +87,19 @@ describe('PartnerDashboardPage access and data states', () => {
     expect(api.get).toHaveBeenCalledWith('/api/admin/b2b/dashboard');
   });
 
+  it('shows booking moves from the server for the partner', async () => {
+    mockAuthState = { user: { role: 'ROLE_PARTNER' }, isLoading: false };
+    (api.get as jest.Mock).mockImplementation((url: string) => Promise.resolve(url.includes('booking-stats')
+      ? { data: { data: { total: 1520, stay: 1000, tour: 400, transport: 120, converted: 0 } } }
+      : { data: { data: dashboard } }));
+
+    render(<PartnerDashboardPage />);
+
+    expect(await screen.findByText('1,520')).toBeInTheDocument();
+    expect(screen.getByText(/숙박 1,000 · 관광상품 400 · 교통 120/)).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('/api/partner/travel/booking-stats');
+  });
+
   it('shows an explicit empty slot state for a valid empty response', async () => {
     mockAuthState = { user: { role: 'ROLE_PARTNER' }, isLoading: false };
     (api.get as jest.Mock).mockResolvedValue({ data: { ...dashboard, slots: [] } });
@@ -110,15 +123,18 @@ describe('PartnerDashboardPage access and data states', () => {
 
   it('retries a failed request from the error state', async () => {
     mockAuthState = { user: { role: 'ROLE_PARTNER' }, isLoading: false };
-    (api.get as jest.Mock)
-      .mockRejectedValueOnce(new Error('network error'))
-      .mockResolvedValueOnce({ data: dashboard });
+    let dashboardCalls = 0;
+    (api.get as jest.Mock).mockImplementation((url: string) => {
+      if (url.includes('booking-stats')) return Promise.resolve({ data: { total: 0, stay: 0, tour: 0, transport: 0, converted: 0 } });
+      dashboardCalls += 1;
+      return dashboardCalls === 1 ? Promise.reject(new Error('network error')) : Promise.resolve({ data: dashboard });
+    });
 
     render(<PartnerDashboardPage />);
     const retry = await screen.findByRole('button', { name: '다시 시도' });
     fireEvent.click(retry);
 
-    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((api.get as jest.Mock).mock.calls.filter(([url]) => url === '/api/partner/b2b/dashboard')).toHaveLength(2));
     expect(await screen.findByText('실제 파트너 슬롯')).toBeInTheDocument();
   });
 });

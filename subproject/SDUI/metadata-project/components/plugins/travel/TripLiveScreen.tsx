@@ -7,6 +7,7 @@ import { MotionButton } from '@/components/motion/KrideMotion';
 import KrideStatePanel from '@/components/fields/kride/atoms/KrideStatePanel';
 import { haversineKm } from '@/components/fields/kride/maps/routeSummary';
 import { fetchHolyPois, fetchRestaurants, fetchTourPois, type TourPoi } from '@/services/tourApi';
+import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
 import { getActiveTrip, nextStop, replaceStop, setActiveTrip, tripProgress, updateStop, type Trip, type TripStop } from '@/lib/travel/trips';
 import { kakaoDirectionsUrl, nearbySearchUrl } from '@/lib/travel/booking';
 import { trackEvent } from '@/lib/analytics/dataLayer';
@@ -51,7 +52,8 @@ export default function TripLiveScreen(_props: ScreenControllerProps) {
     const [weather, setWeather] = useState<Weather | null>(null);
     const [alts, setAlts] = useState<{ kind: 'rain' | 'waiting' | 'closed'; items: Alternative[]; state: 'loading' | 'ready' | 'error' } | null>(null);
 
-    useEffect(() => { queueMicrotask(() => setTrip(getActiveTrip() ?? null)); }, []);
+    const accountSync = useTravelAccountSync();
+    useEffect(() => { queueMicrotask(() => setTrip(getActiveTrip() ?? null)); }, [accountSync.version]);
     const next = useMemo(() => nextStop(trip ?? undefined), [trip]);
 
     useEffect(() => {
@@ -232,7 +234,7 @@ export default function TripLiveScreen(_props: ScreenControllerProps) {
                     </li>
                 ))}
             </ol>
-            <p className="trip-live__note">여행 기록은 지금 이 브라우저에만 저장돼요.</p>
+            <p className="trip-live__note">{accountSync.state === 'synced' ? '여행 기록은 내 계정에 저장돼요.' : '여행 기록은 이 브라우저에 보관돼요. 로그인하면 계정에 저장돼요.'}</p>
         </div>
     );
 }

@@ -133,6 +133,11 @@ public class SecurityConfig {
                         // ── [추가] 관광 POI (공개 조회) — Epic #74 Dev-2 ──
                         .requestMatchers(HttpMethod.GET, "/api/v1/tour/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tour/holy/submissions").authenticated()
+                        // ── [추가] 여행 운영·광고 (V131): 광고·혜택 목록·예약 이동 기록은 공개, 나머지는 로그인 ──
+                        .requestMatchers(HttpMethod.GET, "/api/v1/travel/ads", "/api/v1/travel/promotions").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/travel/booking-clicks").permitAll()
+                        .requestMatchers("/api/v1/travel/me/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/travel/promotions/*/claim").authenticated()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/kpop/artists", "/api/v1/kpop/artists/*",
                                 "/api/v1/kpop/event-feed", "/api/v1/kpop/events", "/api/v1/kpop/events/*",

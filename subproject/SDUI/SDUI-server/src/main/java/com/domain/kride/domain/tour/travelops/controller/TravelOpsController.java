@@ -1,0 +1,109 @@
+package com.domain.kride.domain.tour.travelops.controller;
+
+import com.domain.kride.domain.tour.travelops.dto.TravelOpsDtos.*;
+import com.domain.kride.domain.tour.travelops.service.TravelOpsService;
+import com.domain.kride.global.common.response.ApiResponse;
+import com.domain.kride.global.security.CustomUserDetails;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Map;
+
+/** 사용자 쪽 여행 운영 API. /api/v1/travel/me/** 는 로그인 필요, 광고·혜택 목록·예약 이동 기록은 공개. */
+@RestController
+@RequestMapping("/api/v1/travel")
+public class TravelOpsController {
+    private final TravelOpsService service;
+
+    public TravelOpsController(TravelOpsService service) { this.service = service; }
+
+    private static long owner(CustomUserDetails user) {
+        if (user == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required.");
+        return user.getUserSqno();
+    }
+
+    private static <T> ResponseEntity<ApiResponse<T>> privateBody(T body) {
+        return ResponseEntity.ok().header("Cache-Control", "private, no-store").body(ApiResponse.success(body));
+    }
+
+    // 저장 장소
+    @GetMapping("/me/saved-places")
+    public ResponseEntity<ApiResponse<List<SavedPlace>>> savedPlaces(@AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.savedPlaces(owner(user)));
+    }
+
+    @PutMapping("/me/saved-places")
+    public ResponseEntity<ApiResponse<List<SavedPlace>>> savePlace(@RequestBody SavedPlace place, @AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.savePlace(owner(user), place));
+    }
+
+    @PostMapping("/me/saved-places/import")
+    public ResponseEntity<ApiResponse<List<SavedPlace>>> importPlaces(@RequestBody SavedPlaceImport body, @AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.importPlaces(owner(user), body));
+    }
+
+    @DeleteMapping("/me/saved-places")
+    public ResponseEntity<ApiResponse<List<SavedPlace>>> removePlace(@RequestParam String placeKey, @AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.removePlace(owner(user), placeKey));
+    }
+
+    // 광고 (공개)
+    @GetMapping("/ads")
+    public ResponseEntity<ApiResponse<LiveAd>> liveAd(@RequestParam String placement) {
+        return ResponseEntity.ok().header("Cache-Control", "public, max-age=60").body(ApiResponse.success(service.liveAd(placement).orElse(null)));
+    }
+
+    // 예약 이동 기록 (공개, 로그인했으면 계정도 함께)
+    @PostMapping("/booking-clicks")
+    public ApiResponse<Void> bookingClick(@RequestBody BookingClickRequest body, @AuthenticationPrincipal CustomUserDetails user) {
+        service.recordBookingClick(body, user == null ? null : user.getUserSqno());
+        return ApiResponse.success(null);
+    }
+
+    // 쿠폰·샘플
+    @GetMapping("/promotions")
+    public ResponseEntity<ApiResponse<List<Promotion>>> promotions() {
+        return ResponseEntity.ok().header("Cache-Control", "no-store").body(ApiResponse.success(service.livePromotions()));
+    }
+
+    @PostMapping("/promotions/{id}/claim")
+    public ResponseEntity<ApiResponse<Claim>> claim(@PathVariable long id, @AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.claim(id, owner(user)));
+    }
+
+    @PostMapping("/me/promotion-claims/{promotionId}/use")
+    public ResponseEntity<ApiResponse<Claim>> markUsed(@PathVariable long promotionId, @AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.markUsed(promotionId, owner(user)));
+    }
+
+    @GetMapping("/me/promotion-claims")
+    public ResponseEntity<ApiResponse<List<Claim>>> myClaims(@AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.myClaims(owner(user)));
+    }
+
+    // 여행 기록
+    @GetMapping("/me/trips")
+    public ResponseEntity<ApiResponse<List<Trip>>> trips(@AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.trips(owner(user)));
+    }
+
+    @PostMapping("/me/trips")
+    public ResponseEntity<ApiResponse<Trip>> createTrip(@RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.createTrip(owner(user), trip));
+    }
+
+    @PutMapping("/me/trips/{tripId}")
+    public ResponseEntity<ApiResponse<Trip>> updateTrip(@PathVariable long tripId, @RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user) {
+        return privateBody(service.updateTrip(owner(user), tripId, trip));
+    }
+
+    @DeleteMapping("/me/trips/{tripId}")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> deleteTrip(@PathVariable long tripId, @AuthenticationPrincipal CustomUserDetails user) {
+        service.deleteTrip(owner(user), tripId);
+        return privateBody(Map.of("deleted", tripId));
+    }
+}

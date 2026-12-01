@@ -2,8 +2,8 @@ import type { SavedPlace } from './savedPlaces';
 
 /**
  * 여행 기록 (여행 운영 가이드 4·6단계).
- * 서버 표(trip, trip_stop)는 아직 없다. 그때까지 이 브라우저에 여행 한 번 = 기록 한 묶음으로 남긴다.
- * 표가 생기면 같은 모양(status PLANNED/VISITED/SKIPPED/REPLACED, replacedBy)을 그대로 올린다.
+ * 이 브라우저에 여행 한 번 = 기록 한 묶음으로 남기고, 로그인해 있으면 계정 표(trip, trip_stop, V131)에도 같은 모양으로 쓴다
+ * (lib/travel/accountSync.ts 가 setTripRemote 로 연결). 서버 쓰기가 실패해도 브라우저 기록은 남는다.
  */
 export const TRIPS_KEY = 'kride:trips.v1';
 export const ACTIVE_TRIP_KEY = 'kride:active-trip';
@@ -29,11 +29,44 @@ export interface TripStop {
 
 export interface Trip {
     id: string;
+    /** 계정에 올라간 기록이면 서버 번호. */
+    serverId?: number;
     title: string;
     travelDate: string;
     createdAt: number;
     source: 'saved' | 'route';
     stops: TripStop[];
+}
+
+export interface TripRemote {
+    /** 새 기록이면 서버 번호를 돌려준다. */
+    save: (trip: Trip) => Promise<number | undefined>;
+    remove: (trip: Trip) => void;
+}
+let remote: TripRemote | null = null;
+
+export function setTripRemote(next: TripRemote | null): void { remote = next; }
+
+/** 같은 기록의 쓰기는 차례로 보낸다. 첫 저장(POST)이 끝나기 전에 또 바꿔도 기록이 두 개 생기지 않게. */
+const inFlight = new Map<string, Promise<number | undefined>>();
+
+function sendToAccount(trip: Trip): void {
+    const target = remote;
+    if (!target) return;
+    const before = inFlight.get(trip.id) ?? Promise.resolve(trip.serverId);
+    const after = before
+        .then((knownId) => target.save(knownId ? { ...trip, serverId: knownId } : trip))
+        .then((serverId) => {
+            if (serverId && trip.serverId !== serverId) {
+                const trips = read();
+                const index = trips.findIndex((t) => t.id === trip.id);
+                if (index >= 0) { trips[index] = { ...trips[index], serverId }; write(trips); }
+            }
+            return serverId;
+        })
+        .catch(() => undefined);
+    inFlight.set(trip.id, after);
+    void after.finally(() => { if (inFlight.get(trip.id) === after) inFlight.delete(trip.id); });
 }
 
 function read(): Trip[] {
@@ -84,17 +117,28 @@ export function createTrip(input: { title: string; travelDate: string; source: T
     };
     write([trip, ...read()]);
     setActiveTrip(trip.id);
+    sendToAccount(trip);
     return trip;
 }
 
 export function saveTrip(trip: Trip): void {
     const trips = read();
     const index = trips.findIndex((t) => t.id === trip.id);
-    if (index >= 0) trips[index] = trip; else trips.unshift(trip);
+    // 서버 번호는 화면이 들고 있던 옛 복사본보다 저장된 값이 맞다.
+    const merged = index >= 0 && !trip.serverId && trips[index].serverId ? { ...trip, serverId: trips[index].serverId } : trip;
+    if (index >= 0) trips[index] = merged; else trips.unshift(merged);
+    write(trips);
+    sendToAccount(merged);
+}
+
+/** 계정과 맞춘 결과로 통째로 바꾼다(서버로 다시 보내지 않음). */
+export function replaceAllTrips(trips: Trip[]): void {
     write(trips);
 }
 
 export function deleteTrip(id: string): void {
+    const target = read().find((t) => t.id === id);
+    if (target) remote?.remove(target);
     write(read().filter((t) => t.id !== id));
     try { if (window.localStorage.getItem(ACTIVE_TRIP_KEY) === id) window.localStorage.removeItem(ACTIVE_TRIP_KEY); } catch { /* noop */ }
 }

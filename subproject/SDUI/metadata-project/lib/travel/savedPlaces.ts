@@ -3,7 +3,7 @@ import type { TourPoi } from '@/services/tourApi';
 /**
  * 탐색 화면 ♥ 저장 (여행 운영 가이드 1단계).
  * 하트 id 목록은 예전 키(kride:saved-pois)를 그대로 쓰고, 코스를 만들 때 필요한 이름·좌표는 따로 둔다.
- * 계정 저장(saved_item TOUR_POI)은 서버 표 변경(V131) 뒤에 붙인다. 그때까지는 이 브라우저에만 있다.
+ * 로그인하면 lib/travel/accountSync.ts 가 계정 표(user_saved_place, V131)와 맞춘다. 로그아웃 상태에서는 이 브라우저에만 있다.
  */
 export const SAVED_KEY = 'kride:saved-pois';
 export const SAVED_DETAIL_KEY = 'kride:saved-poi-details';
@@ -48,7 +48,7 @@ function readDetails(): Record<string, SavedPlace> {
     return details && typeof details === 'object' && !Array.isArray(details) ? details as Record<string, SavedPlace> : {};
 }
 
-function writeDetails(details: Record<string, SavedPlace>): void {
+export function writeSavedDetails(details: Record<string, SavedPlace>): void {
     try { local()?.setItem(SAVED_DETAIL_KEY, JSON.stringify(details)); } catch { /* noop */ }
 }
 
@@ -76,19 +76,20 @@ export function toSavedPlace(poi: TourPoi, savedAt = Date.now()): SavedPlace | n
 }
 
 /** 하트를 누른 장소의 이름·좌표를 남긴다. 좌표가 없는 장소는 코스에 넣을 수 없어 남기지 않는다. */
-export function rememberSavedPlace(poi: TourPoi): void {
+export function rememberSavedPlace(poi: TourPoi): SavedPlace | null {
     const place = toSavedPlace(poi);
-    if (!place) return;
+    if (!place) return null;
     const details = readDetails();
     details[place.id] = { ...place, savedAt: details[place.id]?.savedAt ?? place.savedAt };
-    writeDetails(details);
+    writeSavedDetails(details);
+    return details[place.id];
 }
 
 export function forgetSavedPlace(id: string): void {
     const details = readDetails();
     if (!(id in details)) return;
     delete details[id];
-    writeDetails(details);
+    writeSavedDetails(details);
 }
 
 /** 예전에 하트만 눌러 둔 장소는 목록에 다시 보일 때 이름·좌표를 채운다. */
@@ -102,7 +103,7 @@ export function backfillSavedPlaces(pois: TourPoi[], savedIds: Set<string>): voi
         details[place.id] = place;
         changed = true;
     }
-    if (changed) writeDetails(details);
+    if (changed) writeSavedDetails(details);
 }
 
 /** ♥ 목록 중 코스로 보낼 수 있는(이름·좌표가 있는) 장소. 저장한 순서대로. */

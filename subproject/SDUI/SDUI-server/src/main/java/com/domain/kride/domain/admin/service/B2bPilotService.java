@@ -23,9 +23,9 @@ public class B2bPilotService {
                   COUNT(*) FILTER (WHERE e.event_type='CLICK') clicks,
                   COUNT(*) FILTER (WHERE e.event_type='CONVERSION') conversions
                 FROM b2b_exposure_slot s
-                JOIN b2b_partner p ON p.partner_id=s.partner_id
+                LEFT JOIN b2b_partner p ON p.partner_id=s.partner_id
                 LEFT JOIN b2b_slot_event e ON e.slot_id=s.slot_id
-                WHERE 1=1
+                WHERE s.deleted_at IS NULL
                 """ + ownerFilter + " GROUP BY s.slot_id, s.title, s.status ORDER BY s.created_at DESC";
         List<B2bDashboardResponse.SlotPerformance> slots = (admin
                 ? jdbcTemplate.query(sql, (rs, n) -> mapSlot(rs.getLong("slot_id"), rs.getString("title"), rs.getString("status"), rs.getLong("impressions"), rs.getLong("clicks"), rs.getLong("conversions")))
@@ -44,7 +44,7 @@ public class B2bPilotService {
         int inserted = jdbcTemplate.update("""
                 INSERT INTO b2b_slot_event(slot_id,event_type,session_key)
                 SELECT slot_id, ?, ? FROM b2b_exposure_slot
-                WHERE slot_id=? AND status='ACTIVE' AND (starts_at IS NULL OR starts_at<=CURRENT_TIMESTAMP)
+                WHERE slot_id=? AND status='ACTIVE' AND deleted_at IS NULL AND (starts_at IS NULL OR starts_at<=CURRENT_TIMESTAMP)
                   AND (ends_at IS NULL OR ends_at>=CURRENT_TIMESTAMP)
                 """, normalized, sessionKey, slotId);
         if (inserted == 0) throw new IllegalArgumentException("Active slot not found");
@@ -69,7 +69,7 @@ public class B2bPilotService {
     public void reviewSlot(long slotId, String status, long reviewerSqno) {
         String normalized = status == null ? "" : status.toUpperCase();
         if (!List.of("ACTIVE", "PAUSED", "REJECTED").contains(normalized)) throw new IllegalArgumentException("Unsupported slot status");
-        int updated = jdbcTemplate.update("UPDATE b2b_exposure_slot SET status=?, approved_by=?, approved_at=CURRENT_TIMESTAMP WHERE slot_id=?", normalized, reviewerSqno, slotId);
+        int updated = jdbcTemplate.update("UPDATE b2b_exposure_slot SET status=?, approved_by=?, approved_at=CURRENT_TIMESTAMP WHERE slot_id=? AND deleted_at IS NULL", normalized, reviewerSqno, slotId);
         if (updated == 0) throw new IllegalArgumentException("Slot not found");
     }
 
