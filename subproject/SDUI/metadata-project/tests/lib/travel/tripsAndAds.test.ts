@@ -1,9 +1,15 @@
-import { createTrip, getActiveTrip, listTrips, nextStop, replaceStop, tripProgress, updateStop } from '@/lib/travel/trips';
-import { AD_CREATIVES, adLabel, isAdLive, pickAd, type AdCreative } from '@/lib/ads/placements';
-import { backfillSavedPlaces, readSavedPlaces, rememberSavedPlace, writeSavedIds, consumeCourseDraft, rememberCourseDraft } from '@/lib/travel/savedPlaces';
-import { claimPromotion, readClaims, markClaimUsed, type Promotion } from '@/lib/ads/promotions';
+import { createTrip, getActiveTrip, listTrips, nextStop, replaceStop, saveTrip, setTripRemote, tripProgress, updateStop } from '@/lib/travel/trips';
+import { AD_CREATIVES, adLabel, fromServerAd, isAdLive, pickAd, type AdCreative } from '@/lib/ads/placements';
+import { backfillSavedPlaces, readSavedIds, readSavedPlaces, rememberSavedPlace, writeSavedIds, consumeCourseDraft, rememberCourseDraft } from '@/lib/travel/savedPlaces';
+import { remainingLabel, type Promotion } from '@/lib/ads/promotions';
+import { ACCOUNT_KEY, isAccountSyncOn, pushSavedPlace, resetAccountSyncForTest, syncAccount } from '@/lib/travel/accountSync';
 
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+const mockedFetch = jest.fn();
+global.fetch = mockedFetch as unknown as typeof fetch;
+const ok = (data: unknown) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data }) });
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); mockedFetch.mockReset(); resetAccountSyncForTest(); });
 
 describe('저장 장소 (♥) 이름·좌표 보관', () => {
     it('좌표가 있는 하트만 코스로 보낼 수 있고, 예전 하트는 목록에 다시 보일 때 채운다', () => {
@@ -65,13 +71,78 @@ describe('광고 자리', () => {
     });
 });
 
-describe('혜택 받기', () => {
-    const coupon: Promotion = { id: 'c1', kind: 'COUPON', title: '쿠폰', partnerName: '가게', benefit: '10%', startsAt: '2026-12-01', endsAt: '2026-12-31', totalQty: 10, howToUse: '보여 주기' };
+describe('서버 광고·혜택 모양', () => {
+    it('광고주가 KRIDE 면 자체 안내, 아니면 광고 글자이고 노출 기록용 칸 번호를 가진다', () => {
+        const base = { slotId: 4, placement: 'MAIN_POPUP' as const, adType: null, title: 't', href: '/x', priority: 0 };
+        expect(adLabel(fromServerAd({ ...base, advertiser: 'kride' }))).toBe('KRIDE 추천');
+        const partnerAd = fromServerAd({ ...base, advertiser: '호텔' });
+        expect(partnerAd).toMatchObject({ kind: 'PARTNER', adType: 'POPUP', slotId: 4, cta: '자세히 보기' });
+    });
 
-    it('한 사람 한 프로모션 1번만 받고, 사용하면 사용 완료가 된다', () => {
-        claimPromotion(coupon);
-        claimPromotion(coupon);
-        expect(readClaims()).toHaveLength(1);
-        expect(markClaimUsed('c1')[0].status).toBe('USED');
+    it('남은 수량이 0이면 마감', () => {
+        const p = { remainingQty: 0 } as Promotion;
+        expect(remainingLabel(p)).toBe('마감');
+        expect(remainingLabel({ ...p, remainingQty: 1200 })).toBe('남은 1,200개');
+    });
+});
+
+describe('계정 저장 맞추기', () => {
+    const local = { id: 'a', title: 'A', lat: 37.5, lng: 127, savedAt: 0 };
+
+    it('처음 로그인하면 이 브라우저의 하트·여행을 계정으로 올리고 서버 목록으로 맞춘다', async () => {
+        writeSavedIds(['a']);
+        localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
+        createTrip({ title: '로컬 여행', travelDate: '2026-12-01', source: 'saved', places: [local] });
+        mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/saved-places/import')) {
+                expect(JSON.parse(String(init?.body)).places.map((p: { id: string }) => p.id)).toEqual(['a']);
+                return ok([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }, { id: 'b', title: '다른 기기', lat: 35.1, lng: 129 }]);
+            }
+            if (url === '/api/v1/travel/me/trips' && init?.method === 'POST') return ok({ id: 11, title: '로컬 여행', travelDate: '2026-12-01', source: 'saved', stops: [] });
+            if (url === '/api/v1/travel/me/trips') return ok([{ id: 7, title: '다른 기기 여행', travelDate: '2026-11-20', source: 'route', stops: [] }]);
+            return ok(null);
+        });
+        await syncAccount('42');
+        expect(readSavedPlaces().map((p) => p.id)).toEqual(['a', 'b']);
+        expect(listTrips().map((t) => [t.title, t.serverId])).toEqual([['로컬 여행', 11], ['다른 기기 여행', 7]]);
+        expect(localStorage.getItem(ACCOUNT_KEY)).toBe('42');
+        expect(isAccountSyncOn()).toBe(true);
+    });
+
+    it('다른 계정이 로그인하면 앞 사람 것은 올리지 않는다', async () => {
+        localStorage.setItem(ACCOUNT_KEY, '1');
+        writeSavedIds(['a']);
+        localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
+        mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/saved-places/import')) {
+                expect(JSON.parse(String(init?.body)).places).toEqual([]);
+                return ok([]);
+            }
+            return ok([]);
+        });
+        await syncAccount('2');
+        expect(readSavedIds()).toEqual([]);
+    });
+
+    it('맞춘 뒤 여행을 연달아 바꿔도 서버에는 기록이 하나만 생긴다', async () => {
+        mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/saved-places/import')) return ok([]);
+            if (url === '/api/v1/travel/me/trips' && init?.method === 'POST') return ok({ id: 21, title: 't', travelDate: '2026-12-01', source: 'saved', stops: [] });
+            if (url === '/api/v1/travel/me/trips/21') return ok({ id: 21, title: 't', travelDate: '2026-12-01', source: 'saved', stops: [] });
+            return ok([]);
+        });
+        await syncAccount('5');
+        mockedFetch.mockClear();
+        const trip = createTrip({ title: 't', travelDate: '2026-12-01', source: 'saved', places: [local] });
+        updateStop(trip, 'a', { status: 'VISITED' });
+        await flush(); await flush(); await flush();
+        const calls = mockedFetch.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${url}`);
+        expect(calls).toEqual(['POST /api/v1/travel/me/trips', 'PUT /api/v1/travel/me/trips/21']);
+        expect(listTrips()[0].serverId).toBe(21);
+        saveTrip({ ...listTrips()[0], title: 'x' });
+        pushSavedPlace(local);
+        await flush();
+        expect(mockedFetch).toHaveBeenCalledWith('/api/v1/travel/me/saved-places', expect.objectContaining({ method: 'PUT' }));
+        setTripRemote(null);
     });
 });

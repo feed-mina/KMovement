@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { type AdCreative, type AdPlacement, adLabel, pickAd } from '@/lib/ads/placements';
+import { type AdCreative, type AdPlacement, adLabel, fromServerAd, pickAd, type ServerAd } from '@/lib/ads/placements';
 import { seoulToday } from '@/lib/travel/savedCourse';
 import { trackEvent } from '@/lib/analytics/dataLayer';
 
@@ -35,11 +35,11 @@ function firstImpression(adId: string): boolean {
     }
 }
 
-/** 제휴 광고면 기존 제휴 노출 칸 기록 주소로 노출·클릭을 보낸다. 실패해도 화면은 그대로. */
+/** 서버 광고 칸(slotId)이면 제휴 노출 칸 기록 주소로 노출·클릭을 보낸다. 실패해도 화면은 그대로. */
 export function recordAdEvent(ad: AdCreative, eventType: 'IMPRESSION' | 'CLICK'): void {
     const params = { ad_id: ad.id, placement: ad.placement, ad_kind: ad.kind };
     trackEvent(eventType === 'IMPRESSION' ? 'ad_impression' : 'ad_click', params);
-    if (ad.kind !== 'PARTNER' || !ad.slotId) return;
+    if (!ad.slotId) return;
     void fetch(`/api/v1/b2b/slots/${ad.slotId}/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -48,10 +48,44 @@ export function recordAdEvent(ad: AdCreative, eventType: 'IMPRESSION' | 'CLICK')
     }).catch(() => undefined);
 }
 
+const SERVER_TTL_MS = 60_000;
+
+/** 서버 답이 광고 모양이 아니면(빈 자리·다른 응답) 자체 안내로 넘긴다. */
+function isServerAd(value: Partial<ServerAd> | null | undefined): value is ServerAd {
+    return Boolean(value && typeof value.slotId === 'number' && typeof value.title === 'string' && typeof value.href === 'string'
+        && typeof value.placement === 'string');
+}
+const serverAds = new Map<AdPlacement, { at: number; ad: Promise<AdCreative | null> }>();
+
+/** 자리에 관리자가 켠 서버 광고. 1분 동안은 같은 답을 다시 쓴다. 실패하면 null(자체 안내로). */
+export function fetchServerAd(placement: AdPlacement): Promise<AdCreative | null> {
+    const cached = serverAds.get(placement);
+    if (cached && Date.now() - cached.at < SERVER_TTL_MS) return cached.ad;
+    const ad = Promise.resolve()
+        .then(() => fetch(`/api/v1/travel/ads?placement=${placement}`, { cache: 'no-store' }))
+        .then((res) => (res?.ok ? res.json() : null))
+        .then((body: { data?: Partial<ServerAd> | null } | null) => (isServerAd(body?.data) ? fromServerAd(body.data) : null))
+        .catch(() => null);
+    serverAds.set(placement, { at: Date.now(), ad });
+    return ad;
+}
+
+export function clearServerAdCache(): void { serverAds.clear(); }
+
 export function useAd(placement: AdPlacement): AdCreative | undefined {
     const [today, setToday] = useState<string | null>(null);
+    const [server, setServer] = useState<{ placement: AdPlacement; ad: AdCreative | null } | null>(null);
     useEffect(() => { queueMicrotask(() => setToday(seoulToday())); }, []);
-    return useMemo(() => (today ? pickAd(placement, today) : undefined), [placement, today]);
+    useEffect(() => {
+        let alive = true;
+        void fetchServerAd(placement).then((ad) => { if (alive) setServer({ placement, ad }); });
+        return () => { alive = false; };
+    }, [placement]);
+    return useMemo(() => {
+        // 서버 답을 받기 전에는 아무것도 그리지 않는다(자체 안내가 잠깐 보였다 바뀌며 노출이 두 번 세지지 않게).
+        if (!today || server?.placement !== placement) return undefined;
+        return server.ad ?? pickAd(placement, today);
+    }, [placement, today, server]);
 }
 
 function isExternal(href: string): boolean {

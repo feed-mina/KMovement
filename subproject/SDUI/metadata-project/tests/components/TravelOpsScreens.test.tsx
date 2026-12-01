@@ -4,7 +4,7 @@ import SavedCourseView from '@/components/plugins/travel/SavedCourseView';
 import TripLiveScreen from '@/components/plugins/travel/TripLiveScreen';
 import TripLogScreen from '@/components/plugins/travel/TripLogScreen';
 import BenefitsScreen from '@/components/plugins/travel/BenefitsScreen';
-import AdSlot from '@/components/ads/AdSlot';
+import AdSlot, { clearServerAdCache } from '@/components/ads/AdSlot';
 import { createTrip } from '@/lib/travel/trips';
 import { rememberSavedPlace, writeSavedIds } from '@/lib/travel/savedPlaces';
 import { fetchRestaurants } from '@/services/tourApi';
@@ -30,7 +30,10 @@ beforeEach(() => {
     sessionStorage.clear();
     mockPush.mockClear();
     mockedFetch.mockReset();
+    clearServerAdCache();
 });
+
+const ok = (data: unknown) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data }) });
 
 const monday = (iv: number[][]) => Object.fromEntries(Array.from({ length: 7 }, (_, d) => [String(d), iv]));
 
@@ -101,11 +104,35 @@ describe('내 여행 기록 · 혜택함 · 광고 칸', () => {
     });
 
     it('혜택이 없으면 빈 상태를 보여 준다 (없는 혜택은 띄우지 않는다)', async () => {
+        mockedFetch.mockImplementation(() => ok([]));
         render(<BenefitsScreen screenId="BENEFITS" refId={null} />);
         expect(await screen.findByText('아직 진행 중인 혜택이 없어요')).toBeInTheDocument();
+        expect(mockedFetch).toHaveBeenCalledWith('/api/v1/travel/promotions', expect.objectContaining({ credentials: 'include' }));
+    });
+
+    it('서버 혜택은 남은 수량과 함께 보이고, 로그인 전에 받으면 로그인을 안내한다', async () => {
+        mockedFetch.mockImplementation(() => ok([{ id: 3, kind: 'COUPON', title: '성수 카페 음료', partnerName: '카페', benefit: '10%', howToUse: '계산 때 보여 주기',
+            startsAt: '2020-01-01', endsAt: '2099-12-31', totalQty: 50, remainingQty: 12, status: 'ACTIVE' }]));
+        render(<BenefitsScreen screenId="BENEFITS" refId={null} />);
+        expect(await screen.findByText('성수 카페 음료')).toBeInTheDocument();
+        expect(screen.getByText(/남은 12개/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: '쿠폰 받기' }));
+        expect(await screen.findByText('혜택을 받으려면 로그인해 주세요.')).toBeInTheDocument();
+        expect(mockedFetch).not.toHaveBeenCalledWith('/api/v1/travel/promotions/3/claim', expect.anything());
+    });
+
+    it('관리자가 켠 서버 광고가 있으면 자체 안내보다 먼저 "광고" 글자로 나온다', async () => {
+        mockedFetch.mockImplementation((url: string) => (url.startsWith('/api/v1/travel/ads')
+            ? ok({ slotId: 9, placement: 'EXPLORE_LIST', adType: 'BANNER', title: '제휴 숙소 특가', body: '본문', cta: '보기', href: 'https://partner.example.com', advertiser: '제휴 호텔', priority: 5 })
+            : ok(null)));
+        render(<AdSlot placement="EXPLORE_LIST" />);
+        expect(await screen.findByText('제휴 숙소 특가')).toBeInTheDocument();
+        expect(screen.getByText('광고')).toBeInTheDocument();
+        await waitFor(() => expect(mockedFetch).toHaveBeenCalledWith('/api/v1/b2b/slots/9/events', expect.objectContaining({ method: 'POST' })));
     });
 
     it('광고 칸에는 안내 글자가 붙는다', async () => {
+        mockedFetch.mockImplementation(() => ok(null));
         render(<AdSlot placement="EXPLORE_LIST" />);
         expect(await screen.findByText('KRIDE 추천')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /K-POP 성지 권역 코스/ })).toHaveAttribute('href', '/travel/kpop');

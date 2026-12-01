@@ -11,7 +11,8 @@ import {
     buildCourse, countConflicts, DEFAULT_START_MINUTES, formatClock, formatIntervals,
     seoulToday, STOP_STATUS_LABEL, type VisitHours,
 } from '@/lib/travel/savedCourse';
-import { BOOKING_LABEL, bookingLinks } from '@/lib/travel/booking';
+import { BOOKING_LABEL, bookingLinks, recordBookingClick } from '@/lib/travel/booking';
+import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
 import { createTrip } from '@/lib/travel/trips';
 import { trackEvent } from '@/lib/analytics/dataLayer';
 
@@ -26,6 +27,7 @@ export default function SavedCourseView() {
     const [start, setStart] = useState(DEFAULT_START_MINUTES);
     const [hours, setHours] = useState<Record<string, VisitHours>>({});
     const [hoursState, setHoursState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+    const accountSync = useTravelAccountSync();
 
     useEffect(() => {
         queueMicrotask(() => {
@@ -35,6 +37,13 @@ export default function SavedCourseView() {
             setDate(seoulToday());
         });
     }, []);
+
+    // 로그인해서 계정 저장 장소와 맞춘 뒤에는 그 목록으로 다시 그린다(다시 쓰는 코스는 그대로).
+    useEffect(() => {
+        if (accountSync.version === 0 || fromDraft) return;
+        queueMicrotask(() => setPlaces(readSavedPlaces()));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [accountSync.version]);
 
     const placeKey = places?.map((p) => p.id).join('|') ?? '';
     useEffect(() => {
@@ -70,7 +79,7 @@ export default function SavedCourseView() {
             <KrideStatePanel
                 kind="empty-first"
                 title="아직 코스로 보낼 저장 장소가 없어요"
-                description="탐색 화면에서 마음에 드는 곳의 ♥ 를 누르면 여기서 가까운 순서로 이어 드려요. 저장은 지금 이 브라우저에만 보관돼요."
+                description="탐색 화면에서 마음에 드는 곳의 ♥ 를 누르면 여기서 가까운 순서로 이어 드려요. 로그인하면 저장 장소가 계정에 남아요."
                 primaryAction={{ label: '탐색에서 장소 저장하기', onClick: () => router.push('/view/TOUR_EXPLORE?category=HOLY') }}
             />
         );
@@ -142,7 +151,7 @@ export default function SavedCourseView() {
                 <div className="saved-course__booking" aria-label="외부 예약 연결">
                     {bookingLinks(first).map((link) => (
                         <a key={link.category} href={link.url} target="_blank" rel="noopener noreferrer"
-                            onClick={() => trackEvent('booking_out', { category: link.category, item_id: first.id, source: 'saved_course' })}>
+                            onClick={() => recordBookingClick(link.category, first.id, 'saved_course')}>
                             <span className="saved-course__booking-tag">{BOOKING_LABEL[link.category]}</span>
                             <strong>{link.label}</strong>
                             <span>{link.note} · 외부 사이트로 이동</span>

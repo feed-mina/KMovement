@@ -34,10 +34,14 @@ function unwrap<T>(payload: Envelope<T> | T): T {
     : (payload as T);
 }
 
+type BookingStats = { total: number; stay: number; tour: number; transport: number; converted: number };
+
 export default function PartnerDashboardPage() {
   const { user, isLoading } = useAuth();
   const [data, setData] = useState<Dashboard | null>(null);
   const [loadState, setLoadState] = useState<LoadState>('idle');
+  const [booking, setBooking] = useState<BookingStats | null>(null);
+  const [bookingError, setBookingError] = useState(false);
   const role = user?.role;
   const allowed = role === 'ROLE_PARTNER' || role === 'ROLE_ADMIN';
 
@@ -64,6 +68,22 @@ export default function PartnerDashboardPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 예약 이동(booking_click, V131): 파트너는 자기 광고 칸에서 넘어간 것만, 관리자는 전체.
+  useEffect(() => {
+    if (role !== 'ROLE_PARTNER' && role !== 'ROLE_ADMIN') return;
+    let alive = true;
+    api.get<Envelope<BookingStats> | BookingStats>(role === 'ROLE_ADMIN' ? '/api/admin/travel/booking-stats' : '/api/partner/travel/booking-stats')
+      .then((response) => {
+        if (!alive) return;
+        const next = unwrap(response.data);
+        const valid = next && ['total', 'stay', 'tour', 'transport', 'converted'].every((k) => typeof (next as Record<string, unknown>)[k] === 'number');
+        setBooking(valid ? next : null);
+        setBookingError(!valid);
+      })
+      .catch(() => { if (alive) setBookingError(true); });
+    return () => { alive = false; };
+  }, [role]);
 
   const updated = useMemo(() => {
     if (!data) return null;
@@ -183,17 +203,20 @@ export default function PartnerDashboardPage() {
               <h2 id="booking-heading" className="text-lg font-bold">예약 연결</h2>
               <p className="mt-1 text-sm text-gray-500">코스·장소 상세의 예약 버튼으로 외부 예약 사이트에 넘어간 횟수예요. 숙박·관광상품·교통으로 나눠 보여 드려요.</p>
             </div>
-            <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">집계 준비 중</span>
+            {bookingError && <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">불러오지 못함</span>}
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <article className="rounded-2xl border border-dashed p-5">
+            <article className="rounded-2xl border p-5">
               <p className="text-sm text-gray-500">예약 이동</p>
-              <strong className="mt-2 block text-3xl text-gray-300">—</strong>
-              <p className="mt-2 text-xs text-gray-500">버튼은 화면에 열렸고, 이동 기록 표가 생기면 여기에 숫자가 나와요.</p>
+              <strong className="mt-2 block text-3xl">{booking ? booking.total.toLocaleString() : '—'}</strong>
+              <p className="mt-2 text-xs text-gray-500">
+                {booking ? `숙박 ${booking.stay.toLocaleString()} · 관광상품 ${booking.tour.toLocaleString()} · 교통 ${booking.transport.toLocaleString()}` : '불러오는 중…'}
+                {role === 'ROLE_PARTNER' ? ' · 내 광고 칸에서 넘어간 것만 세요.' : ''}
+              </p>
             </article>
             <article className="rounded-2xl border border-dashed p-5">
               <p className="text-sm text-gray-500">예약 완료</p>
-              <strong className="mt-2 block text-3xl text-gray-300">—</strong>
+              <strong className="mt-2 block text-3xl text-gray-300">{booking && booking.converted > 0 ? booking.converted.toLocaleString() : '—'}</strong>
               <p className="mt-2 text-xs text-gray-500">제휴사가 “예약됨” 알림(전환 추적)을 보내 줄 때만 셀 수 있어요.</p>
             </article>
           </div>

@@ -27,7 +27,9 @@ import { trackEvent } from '@/lib/analytics/dataLayer';
 import Link from 'next/link';
 import AdSlot from '@/components/ads/AdSlot';
 import { backfillSavedPlaces, forgetSavedPlace, readSavedPlaces, rememberSavedPlace, SAVED_KEY } from '@/lib/travel/savedPlaces';
-import { BOOKING_LABEL, bookingLinks } from '@/lib/travel/booking';
+import { pullSavedPlace, pushSavedPlace } from '@/lib/travel/accountSync';
+import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
+import { BOOKING_LABEL, bookingLinks, recordBookingClick } from '@/lib/travel/booking';
 
 // [탐색] 화면 컨트롤러 (여행 플러그인). TourAPI POI를 지역·카테고리·정렬로 탐색.
 // Epic #74 · #85 · 성지 #78.
@@ -266,6 +268,7 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
     const [saved, setSaved] = useState<Set<string>>(new Set());
     /** ♥ 중 이름·좌표가 있어 코스로 보낼 수 있는 장소 수. */
     const [courseReadyCount, setCourseReadyCount] = useState(0);
+    const accountSync = useTravelAccountSync();
     const dialogTitleId = useId();
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -295,7 +298,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
             setCourseReadyCount(readSavedPlaces().length);
         });
         return () => { alive = false; };
-    }, []);
+        // 계정과 맞춘 뒤(version 증가) 하트 목록을 다시 읽는다.
+    }, [accountSync.version]);
 
     useEffect(() => {
         let alive = true;
@@ -487,8 +491,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
         if (!id) return;
         const isAdding = !saved.has(id);
         const poi = pois.find((item) => item.contentId === id) ?? (selected?.contentId === id ? selected : undefined);
-        if (isAdding && poi) rememberSavedPlace(poi);
-        if (!isAdding) forgetSavedPlace(id);
+        if (isAdding && poi) pushSavedPlace(rememberSavedPlace(poi));
+        if (!isAdding) { forgetSavedPlace(id); pullSavedPlace(id); }
         setSaved((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id); else next.add(id);
@@ -754,7 +758,7 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                     <p className="tour-result-count" aria-live="polite">
                         <b>{selectedAreaName} {categoryLabel} {filteredPois.length}곳</b>
                         {placeQuery.trim() ? ` · 불러온 ${pois.length}곳 중` : ''}
-                        {saved.size > 0 && <span className="tour-saved-note"> · ♥ 저장 {saved.size}곳 (이 브라우저에만 보관 · 계정 저장은 준비 중)</span>}
+                        {saved.size > 0 && <span className="tour-saved-note"> · ♥ 저장 {saved.size}곳 ({accountSync.state === 'synced' ? '내 계정에 저장됨' : '이 브라우저에 보관 · 로그인하면 계정에 저장돼요'})</span>}
                     </p>
                     {!isHolyCategory(category) && (
                         <div className="tour-sort-group" role="group" aria-label="정렬">
@@ -905,7 +909,7 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                                 <div className="tour-detail-booking" aria-label="예약·교통 연결">
                                     {bookingLinks({ title: selected.title, lat: Number(selected.mapY), lng: Number(selected.mapX) }).map((link) => (
                                         <a key={link.category} href={link.url} target="_blank" rel="noopener noreferrer"
-                                            onClick={() => trackEvent('booking_out', { category: link.category, item_id: selected.contentId || 'unknown', source: 'poi_detail' })}>
+                                            onClick={() => recordBookingClick(link.category, selected.contentId || 'unknown', 'poi_detail')}>
                                             <span>{BOOKING_LABEL[link.category]}</span>{link.label}
                                         </a>
                                     ))}

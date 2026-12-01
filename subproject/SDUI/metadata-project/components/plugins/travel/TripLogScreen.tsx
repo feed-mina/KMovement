@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ScreenControllerProps } from '@/components/screens/types';
 import { MotionButton } from '@/components/motion/KrideMotion';
 import KrideStatePanel from '@/components/fields/kride/atoms/KrideStatePanel';
+import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
 import { deleteTrip, listTrips, saveTrip, setActiveTrip, tripProgress, type Trip } from '@/lib/travel/trips';
 import { rememberCourseDraft } from '@/lib/travel/savedPlaces';
 
@@ -16,14 +17,15 @@ export default function TripLogScreen(_props: ScreenControllerProps) {
     const router = useRouter();
     const [trips, setTrips] = useState<Trip[] | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
+    const accountSync = useTravelAccountSync();
 
     useEffect(() => {
         queueMicrotask(() => {
             const list = listTrips();
             setTrips(list);
-            setOpenId(list[0]?.id ?? null);
+            setOpenId((current) => (current && list.some((t) => t.id === current) ? current : list[0]?.id ?? null));
         });
-    }, []);
+    }, [accountSync.version]);
 
     if (trips === null) return <div className="page-wrap trip-log"><p role="status">여행 기록을 불러오는 중…</p></div>;
 
@@ -54,7 +56,7 @@ export default function TripLogScreen(_props: ScreenControllerProps) {
                 <div>
                     <span className="trip-live__eyebrow">마이 · 내 여행</span>
                     <h1>내 여행</h1>
-                    <p>{done}번 다녀옴 · 기록은 지금 이 브라우저에만 저장돼요</p>
+                    <p>{done}번 다녀옴 · {accountSync.state === 'synced' ? '내 계정에 저장돼요' : '로그인하면 계정에 저장돼요 (지금은 이 브라우저에 보관)'}</p>
                 </div>
             </header>
 

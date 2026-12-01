@@ -7,7 +7,8 @@
  *                   기존 제휴 노출 칸 기록 주소(POST /api/v1/b2b/slots/{slotId}/events)로 보낸다.
  *                   그 칸이 관리자 화면에서 '켜짐(ACTIVE)'이고 시작 시각이 지났을 때만 서버가 기록한다.
  *
- * 서버에 "이 자리에 지금 켜진 광고" 조회 주소가 생기면(V131 이후) 이 목록 대신 그 주소를 읽는다.
+ * 관리자가 /admin/ads 에서 켠 광고는 서버(GET /api/v1/travel/ads?placement=, V131)에서 받아 아래 안내보다 먼저 보여 준다.
+ * 서버 광고가 없거나 서버가 응답하지 않으면 아래 자체 안내(AD_CREATIVES)를 쓴다.
  */
 export const AD_PLACEMENTS = ['MAIN_TOP_BANNER', 'MAIN_POPUP', 'EXPLORE_LIST', 'POI_DETAIL_BOTTOM', 'COURSE_NEAR'] as const;
 export type AdPlacement = (typeof AD_PLACEMENTS)[number];
@@ -83,6 +84,29 @@ export function pickAd(placement: AdPlacement, today: string, creatives: AdCreat
     return creatives
         .filter((ad) => ad.placement === placement && isAdLive(ad, today))
         .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'PARTNER' ? -1 : 1) || b.priority - a.priority)[0];
+}
+
+/** 서버 광고 한 줄(TravelOpsDtos.LiveAd). */
+export interface ServerAd {
+    slotId: number; placement: AdPlacement; adType: AdType | null; title: string; body?: string | null; cta?: string | null;
+    href: string; imageUrl?: string | null; advertiser?: string | null; priority: number;
+}
+
+/** 광고주가 KRIDE 이면 자체 안내("KRIDE 추천"), 아니면 제휴 광고("광고")로 표시한다. */
+export function fromServerAd(ad: ServerAd): AdCreative {
+    return {
+        id: `slot-${ad.slotId}`,
+        kind: (ad.advertiser ?? '').trim().toUpperCase() === 'KRIDE' ? 'HOUSE' : 'PARTNER',
+        adType: ad.adType ?? (ad.placement === 'MAIN_POPUP' ? 'POPUP' : 'BANNER'),
+        placement: ad.placement,
+        title: ad.title,
+        body: ad.body ?? '',
+        href: ad.href,
+        cta: ad.cta ?? '자세히 보기',
+        enabled: true,
+        priority: ad.priority,
+        slotId: ad.slotId,
+    };
 }
 
 export function adLabel(ad: AdCreative): string {
