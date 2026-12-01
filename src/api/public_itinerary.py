@@ -161,12 +161,12 @@ def generate_public(req,identity):
     validate_preferences(req)
     validate_signing_configuration()  # Fail before provider work or budget reservation.
     catalog=public_catalog(include_unverified=req.acknowledgeUnverifiedConditions)
-    allowed, general, unverified = select_scope(req,catalog)
+    days=DAYS.get(req.duration,1)
+    allowed, general, unverified = select_scope(req,catalog,need=len(SLOTS)*days)
     if not allowed:
         return _empty_course(_missing_candidate_reason(req, catalog))
     # Filter the full current catalog BEFORE selecting the prompt candidates.
     themes=themes_of(req.purposes)
-    days=DAYS.get(req.duration,1)
     dates=[(date.fromisoformat(req.visitDate)+timedelta(days=d)).isoformat() for d in range(days)]
     def per_day(source_catalog, ids):
         # Day 1 uses the scope already chosen; later days recheck opening hours on their own date.
@@ -183,9 +183,12 @@ def generate_public(req,identity):
     limit=15 if days==1 else min(10*days,30)
     candidates=ranked[:limit]
     day_scope=[allowed] if days==1 else per_day(catalog,{p['id'] for p in ranked})
+    order={p['id']:i for i,p in enumerate(ranked)}
     def trip(cands):
+        # Theme-matching places first, so a region with only a few of them still uses every one.
         ids={c['id'] for c in cands}
-        return find_feasible_trip([[p for k,p in day.items() if k in ids] for day in day_scope], req.budget)
+        return find_feasible_trip([sorted((p for k,p in day.items() if k in ids),key=lambda p:order[p['id']])
+                                   for day in day_scope], req.budget)
     feasible = trip(candidates)
     if feasible is None:
         feasible = trip(ranked) if len(ranked) > len(candidates) else None
@@ -226,8 +229,9 @@ def generate_public(req,identity):
     reason = None
     generation_source = "ai"
     if not budget_ok or not complete:
-        fallback = (find_feasible_course(list(allowed.values()), req.budget) if days==1
-                    else find_feasible_trip([list(d.values()) for d in day_allowed], req.budget))
+        on_theme_first=lambda places:sorted(places,key=lambda p:not matches_theme(p,themes))
+        fallback = (find_feasible_course(on_theme_first(allowed.values()), req.budget) if days==1
+                    else find_feasible_trip([on_theme_first(d.values()) for d in day_allowed], req.budget))
         if fallback is not None:
             recovered = ground_plan(fallback, allowed, days, strict=True, day_catalogs=day_allowed)
             recovered_ok, recovered_total = check_budget(recovered, req.budget)
