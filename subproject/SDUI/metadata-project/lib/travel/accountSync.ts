@@ -77,7 +77,11 @@ async function syncTrips(account: string, signal: AbortSignal): Promise<void> {
     for (const trip of local) {
         if (!trip.serverId || trip.pendingSync) {
             if (trip.serverId && !byId.has(trip.serverId)) { result.push(trip); continue; }
-            try { const pushed = await pushTrip(trip, account, signal); result.push(pushed ?? trip); } catch { result.push(trip); }
+            try {
+                const pushed = await pushTrip(trip, account, signal);
+                if (pushed?.serverId) byId.delete(pushed.serverId);
+                result.push(pushed ?? trip);
+            } catch { result.push(trip); }
             if (trip.serverId) byId.delete(trip.serverId);
         } else if (byId.has(trip.serverId)) {
             result.push(fromServerTrip(byId.get(trip.serverId)!, trip.id));

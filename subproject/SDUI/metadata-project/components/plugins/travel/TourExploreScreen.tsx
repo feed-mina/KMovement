@@ -207,6 +207,7 @@ function HorizontalFilterRail({
 
 export default function TourExploreScreen(_props: ScreenControllerProps) {
     const identity = useTravelIdentity();
+    if (identity === 'loading') return <p role="status">로그인 상태를 확인하는 중…</p>;
     return <TourExploreScreenContent key={identity} {..._props} />;
 }
 function TourExploreScreenContent(_props: ScreenControllerProps) {

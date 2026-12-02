@@ -19,6 +19,7 @@ const TABS: { id: Tab; label: string }[] = [
 /** 혜택함 (프로토타입 05, /view/BENEFITS). 혜택 목록·남은 수량·받은 내역은 서버(V131)에서 읽는다. */
 export default function BenefitsScreen(_props: ScreenControllerProps) {
     const identity = useTravelIdentity();
+    if (identity === 'loading') return <p role="status">로그인 상태를 확인하는 중…</p>;
     return <BenefitsScreenContent key={identity} {..._props} />;
 }
 function BenefitsScreenContent(_props: ScreenControllerProps) {

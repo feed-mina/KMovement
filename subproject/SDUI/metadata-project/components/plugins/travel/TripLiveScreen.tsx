@@ -48,6 +48,7 @@ function nearest(pois: TourPoi[], from: { lat: number; lng: number }, exclude: S
 /** 여행 중 모드 (프로토타입 03, 새 화면 /view/TRIP_LIVE). */
 export default function TripLiveScreen(_props: ScreenControllerProps) {
     const identity = useTravelIdentity();
+    if (identity === 'loading') return <p role="status">로그인 상태를 확인하는 중…</p>;
     return <TripLiveScreenContent key={identity} {..._props} />;
 }
 function TripLiveScreenContent(_props: ScreenControllerProps) {

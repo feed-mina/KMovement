@@ -21,6 +21,7 @@ const START_OPTIONS = [9, 10, 11, 13, 15].map((h) => h * 60);
 /** 저장한 장소로 하루 코스 (프로토타입 02). 동선 화면의 "저장한 장소" 방식. */
 export default function SavedCourseView() {
     const identity = useTravelIdentity();
+    if (identity === 'loading') return <p role="status">로그인 상태를 확인하는 중…</p>;
     return <SavedCourseContent key={identity} />;
 }
 function SavedCourseContent() {

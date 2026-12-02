@@ -167,6 +167,23 @@ describe('계정 저장 맞추기', () => {
         expect(mockedFetch).toHaveBeenCalledWith('/api/v1/travel/me/saved-places', expect.objectContaining({ method: 'PUT' }));
         setTripRemote(null);
     });
+    it('lost trip response recovers the same server record without a duplicate local row', async () => {
+        const t = createTrip({ title: '여행', travelDate: '2026-12-01', source: 'saved', places: [local] });
+        const serverTrip = { id: 88, title: t.title, travelDate: t.travelDate, source: t.source, stops: t.stops };
+        mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
+            if (url.endsWith('/me/trips') && init?.method === 'POST') {
+                expect(init.headers).toMatchObject({ 'X-Kride-Travel-Trip-Key': t.id });
+                return ok(serverTrip);
+            }
+            if (url.endsWith('/me/trips')) return ok([serverTrip]);
+            return ok([]);
+        });
+        await syncAccount('3');
+        expect(listTrips()).toHaveLength(1);
+        expect(listTrips()[0].serverId).toBe(88);
+    });
+
     it('old server without protocol 2 never receives private writes', async () => {
         mockedFetch.mockImplementation(() => ok(null));
         await expect(syncAccount('9')).rejects.toThrow('Travel server upgrade required');

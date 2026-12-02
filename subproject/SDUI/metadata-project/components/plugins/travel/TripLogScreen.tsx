@@ -15,6 +15,7 @@ const REASON_LABEL: Record<string, string> = { rain: '비', waiting: '웨이팅'
 /** 내 여행 기록 (프로토타입 04, 새 화면 /view/TRIP_LOG). */
 export default function TripLogScreen(_props: ScreenControllerProps) {
     const identity = useTravelIdentity();
+    if (identity === 'loading') return <p role="status">로그인 상태를 확인하는 중…</p>;
     return <TripLogScreenContent key={identity} {..._props} />;
 }
 function TripLogScreenContent(_props: ScreenControllerProps) {
