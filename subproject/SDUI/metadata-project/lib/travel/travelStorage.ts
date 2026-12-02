@@ -29,7 +29,7 @@ export function selectTravelOwner(next: string | null): void {
             }
         }
         if (next && !old) local.setItem(scoped('kride:travel-import-pending', next), '1');
-        if (account !== next) window.sessionStorage.removeItem('kride:saved-course-draft');
+        if (account !== next && (old !== null || account !== null)) window.sessionStorage.removeItem('kride:saved-course-draft');
         if (next) local.setItem(ACCOUNT_KEY, next);
     } catch { /* blocked storage: never select a different owner's key */ }
     account = next;

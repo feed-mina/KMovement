@@ -486,7 +486,7 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
         backfillSavedPlaces(pois, new Set(readSavedIds()));
         for (const place of readSavedPlaces()) if (!existing.has(place.id)) pushSavedPlace(place);
         queueMicrotask(() => setCourseReadyCount(readSavedPlaces().length));
-    }, [pois, saved]);
+    }, [pois, saved, accountSync.state]);
 
     const toggleSave = (id?: string) => {
         if (!id || accountSync.state === 'syncing') return;
@@ -494,8 +494,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
         const poi = pois.find((item) => item.contentId === id) ?? (selected?.contentId === id ? selected : undefined);
         if (isAdding && poi) pushSavedPlace(rememberSavedPlace(poi));
         if (!isAdding) { forgetSavedPlace(id); pullSavedPlace(id); }
-        setSaved((prev) => {
-            const next = new Set(prev);
+        setSaved(() => {
+            const next = new Set(readSavedIds());
             if (next.has(id)) next.delete(id); else next.add(id);
             writeSavedIds(next);
             return next;
@@ -551,6 +551,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
             syncedUrl.current = next;
         }
     }, [areaCode, category, sigungu, arrange, placeQuery]);
+
+    if (accountSync.state === 'syncing') return <p role="status">계정의 저장 장소를 확인하는 중…</p>;
 
     return (
         <div className="page-wrap TOUR_EXPLORE tour-explore">

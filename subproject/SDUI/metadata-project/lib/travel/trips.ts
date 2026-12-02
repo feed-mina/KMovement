@@ -80,7 +80,7 @@ function sendToAccount(trip: Trip): void {
 function read(): Trip[] {
     if (typeof window === 'undefined') return [];
     try {
-        const raw = window.localStorage.getItem(travelStorageKey(TRIPS_KEY)));
+        const raw = window.localStorage.getItem(travelStorageKey(TRIPS_KEY));
         const trips = raw ? JSON.parse(raw) : [];
         return Array.isArray(trips) ? trips.filter((t) => t && typeof t.id === 'string' && Array.isArray(t.stops)) : [];
     } catch {
@@ -89,7 +89,7 @@ function read(): Trip[] {
 }
 
 function write(trips: Trip[]): void {
-    try { window.localStorage.setItem(travelStorageKey(TRIPS_KEY)), JSON.stringify(trips.slice(0, MAX_TRIPS))); } catch { /* noop */ }
+    try { window.localStorage.setItem(travelStorageKey(TRIPS_KEY), JSON.stringify(trips.slice(0, MAX_TRIPS))); } catch { /* noop */ }
 }
 
 export function listTrips(): Trip[] {
@@ -101,13 +101,13 @@ export function getTrip(id: string | null | undefined): Trip | undefined {
 }
 
 export function getActiveTrip(): Trip | undefined {
-    try { return getTrip(window.localStorage.getItem(travelStorageKey(ACTIVE_TRIP_KEY)))); } catch { return undefined; }
+    try { return getTrip(window.localStorage.getItem(travelStorageKey(ACTIVE_TRIP_KEY))); } catch { return undefined; }
 }
 
 export function setActiveTrip(id: string | null): void {
     try {
-        if (id) window.localStorage.setItem(travelStorageKey(ACTIVE_TRIP_KEY)), id);
-        else window.localStorage.removeItem(travelStorageKey(ACTIVE_TRIP_KEY)));
+        if (id) window.localStorage.setItem(travelStorageKey(ACTIVE_TRIP_KEY), id);
+        else window.localStorage.removeItem(travelStorageKey(ACTIVE_TRIP_KEY));
     } catch { /* noop */ }
 }
 
@@ -149,7 +149,7 @@ export function deleteTrip(id: string): void {
     const target = read().find((t) => t.id === id);
     if (target) remote?.remove(target);
     write(read().filter((t) => t.id !== id));
-    try { if (window.localStorage.getItem(travelStorageKey(ACTIVE_TRIP_KEY))) === id) window.localStorage.removeItem(travelStorageKey(ACTIVE_TRIP_KEY))); } catch { /* noop */ }
+    try { if (window.localStorage.getItem(travelStorageKey(ACTIVE_TRIP_KEY)) === id) window.localStorage.removeItem(travelStorageKey(ACTIVE_TRIP_KEY)); } catch { /* noop */ }
 }
 
 export function updateStop(trip: Trip, stopId: string, patch: Partial<TripStop>): Trip {

@@ -112,7 +112,7 @@ describe('계정 저장 맞추기', () => {
 
     it('다른 계정이 로그인하면 앞 사람 것은 올리지 않는다', async () => {
         localStorage.setItem(ACCOUNT_KEY, '1');
-        writeSavedIds(['a', 'old-id-only']);
+        localStorage.setItem('kride:saved-pois', JSON.stringify(['a', 'old-id-only']));
         localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
             if (url.endsWith('/saved-places/import')) {
@@ -130,7 +130,6 @@ describe('계정 저장 맞추기', () => {
     it('재로그인 시 서버에서 삭제된 장소를 다시 import하지 않는다', async () => {
         writeSavedIds(['a']);
         localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
-        mockedFetch.mockImplementation(() => ok([local]));
         mockedFetch.mockImplementation((url: string) => url.includes('/trips') ? ok([]) : ok([local]));
         await syncAccount('1');
         stopAccountSync();
