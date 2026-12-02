@@ -7,7 +7,7 @@ import { MotionButton } from '@/components/motion/KrideMotion';
 import KrideStatePanel from '@/components/fields/kride/atoms/KrideStatePanel';
 import { haversineKm } from '@/components/fields/kride/maps/routeSummary';
 import { fetchHolyPois, fetchRestaurants, fetchTourPois, type TourPoi } from '@/services/tourApi';
-import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
+import { useTravelAccountSync, useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
 import { getActiveTrip, nextStop, replaceStop, setActiveTrip, tripProgress, updateStop, type Trip, type TripStop } from '@/lib/travel/trips';
 import { kakaoDirectionsUrl, nearbySearchUrl } from '@/lib/travel/booking';
 import { trackEvent } from '@/lib/analytics/dataLayer';
@@ -47,6 +47,11 @@ function nearest(pois: TourPoi[], from: { lat: number; lng: number }, exclude: S
 
 /** 여행 중 모드 (프로토타입 03, 새 화면 /view/TRIP_LIVE). */
 export default function TripLiveScreen(_props: ScreenControllerProps) {
+    const identity = useTravelIdentity();
+    if (identity === 'loading') return <p role="status">로그인 상태를 확인하는 중…</p>;
+    return <TripLiveScreenContent key={identity} {..._props} />;
+}
+function TripLiveScreenContent(_props: ScreenControllerProps) {
     const [trip, setTrip] = useState<Trip | null | undefined>(undefined);
     const [filter, setFilter] = useState<Filter>('all');
     const [weather, setWeather] = useState<Weather | null>(null);
@@ -100,7 +105,7 @@ export default function TripLiveScreen(_props: ScreenControllerProps) {
         setAlts(null);
     };
 
-    if (trip === undefined) return <div className="page-wrap trip-live"><p role="status">여행 정보를 불러오는 중…</p></div>;
+    if (accountSync.state === 'syncing' || trip === undefined) return <div className="page-wrap trip-live"><p role="status">여행 정보를 불러오는 중…</p></div>;
     if (!trip) {
         return (
             <div className="page-wrap trip-live">
@@ -234,7 +239,8 @@ export default function TripLiveScreen(_props: ScreenControllerProps) {
                     </li>
                 ))}
             </ol>
-            <p className="trip-live__note">{accountSync.state === 'synced' ? '여행 기록은 내 계정에 저장돼요.' : '여행 기록은 이 브라우저에 보관돼요. 로그인하면 계정에 저장돼요.'}</p>
+            <p className="trip-live__note">{accountSync.state === 'synced' ? '여행 기록은 내 계정에 저장돼요.' : accountSync.state === 'pending' || accountSync.state === 'error' ? '동기화되지 않은 변경을 이 계정의 브라우저에 보관 중이에요.' : '여행 기록은 이 브라우저에 보관돼요. 로그인하면 계정에 저장돼요.'}</p>
+            {(accountSync.state === 'pending' || accountSync.state === 'error') && <button type="button" onClick={accountSync.retry}>계정 저장 다시 시도</button>}
         </div>
     );
 }

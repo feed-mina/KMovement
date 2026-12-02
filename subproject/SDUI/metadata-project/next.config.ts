@@ -9,6 +9,9 @@ const withPWA = require('next-pwa')({
             // Personal responses must never fall back to another session's offline cache.
             urlPattern: ({ url }: { url: URL }) =>
                 url.pathname.startsWith('/api/admin/tour/holy/') ||
+                url.pathname.startsWith('/api/v1/travel/me/') ||
+                url.pathname.startsWith('/api/admin/travel/') ||
+                url.pathname.startsWith('/api/partner/travel/') ||
                 url.pathname.startsWith('/api/v1/kpop/analysis-') ||
                 url.pathname === '/api/kpop/product-images' ||
                 url.pathname.startsWith('/api/travel-video/') || url.pathname === '/travel/video' ||

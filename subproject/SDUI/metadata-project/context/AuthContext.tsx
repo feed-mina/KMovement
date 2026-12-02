@@ -8,6 +8,7 @@ import { requestForToken, onMessageListener } from '@/lib/firebase';
 import { trackEvent } from '@/lib/analytics/dataLayer';
 import { clearLoginReturn, consumeLoginReturn, rememberLoginReturn } from '@/lib/kride/loginReturn';
 import { clearPhotoVideoContext, safeVideoReturn } from '@/lib/kride/personalLibrary';
+import { prepareTravelAccount } from '@/lib/travel/accountSync';
 
 interface User {
     userId?: string;
@@ -43,10 +44,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         previousIdentity.current = identity;
     }, [identity, isLoading]);
     const markSessionExpired = useCallback(() => {
-        clearPhotoVideoContext(); setUser(null); setIsLoggedIn(false);
+        clearPhotoVideoContext(); prepareTravelAccount(null); setUser(null); setIsLoggedIn(false);
     }, []);
     // 로그인 성공 시 호출할 함수
     const login = useCallback((userData: any) => {
+        prepareTravelAccount(String(userData?.userSqno ?? userData?.userId ?? '') || null);
         setUser(userData);
         setIsLoggedIn(true);
         const socialType = String(userData?.socialType || '').toLowerCase();
@@ -66,6 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } finally {
             clearLoginReturn();
             clearPhotoVideoContext();
+            prepareTravelAccount(null);
             //  클라이언트 상태 초기화
             setUser(null);
             setIsLoggedIn(false);
@@ -105,9 +108,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
             }
 
+            prepareTravelAccount(res.data.isLoggedIn ? String(res.data.userSqno ?? res.data.userId ?? '') || null : null);
             setUser(res.data);
             setIsLoggedIn(res.data.isLoggedIn);
         } catch (err) {
+            prepareTravelAccount(null);
             setUser(null);
             setIsLoggedIn(false);
 

@@ -1,3 +1,4 @@
+import { travelStorageKey } from './travelStorage';
 import type { TourPoi } from '@/services/tourApi';
 
 /**
@@ -35,21 +36,21 @@ function local(): Storage | undefined {
 }
 
 export function readSavedIds(): string[] {
-    const ids = readJson<unknown>(local(), SAVED_KEY, []);
+    const ids = readJson<unknown>(local(), travelStorageKey(SAVED_KEY), []);
     return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
 }
 
 export function writeSavedIds(ids: Iterable<string>): void {
-    try { local()?.setItem(SAVED_KEY, JSON.stringify([...ids])); } catch { /* 저장 공간이 막힌 브라우저 */ }
+    try { local()?.setItem(travelStorageKey(SAVED_KEY), JSON.stringify([...ids])); } catch { /* 저장 공간이 막힌 브라우저 */ }
 }
 
 function readDetails(): Record<string, SavedPlace> {
-    const details = readJson<unknown>(local(), SAVED_DETAIL_KEY, {});
+    const details = readJson<unknown>(local(), travelStorageKey(SAVED_DETAIL_KEY), {});
     return details && typeof details === 'object' && !Array.isArray(details) ? details as Record<string, SavedPlace> : {};
 }
 
 export function writeSavedDetails(details: Record<string, SavedPlace>): void {
-    try { local()?.setItem(SAVED_DETAIL_KEY, JSON.stringify(details)); } catch { /* noop */ }
+    try { local()?.setItem(travelStorageKey(SAVED_DETAIL_KEY), JSON.stringify(details)); } catch { /* noop */ }
 }
 
 export function isValidPlace(place: unknown): place is SavedPlace {

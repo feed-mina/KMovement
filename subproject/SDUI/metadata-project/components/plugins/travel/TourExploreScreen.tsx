@@ -26,9 +26,9 @@ import KrideStatePanel from '@/components/fields/kride/atoms/KrideStatePanel';
 import { trackEvent } from '@/lib/analytics/dataLayer';
 import Link from 'next/link';
 import AdSlot from '@/components/ads/AdSlot';
-import { backfillSavedPlaces, forgetSavedPlace, readSavedPlaces, rememberSavedPlace, SAVED_KEY } from '@/lib/travel/savedPlaces';
+import { backfillSavedPlaces, forgetSavedPlace, readSavedPlaces, rememberSavedPlace, readSavedIds, writeSavedIds } from '@/lib/travel/savedPlaces';
 import { pullSavedPlace, pushSavedPlace } from '@/lib/travel/accountSync';
-import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
+import { useTravelAccountSync, useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
 import { BOOKING_LABEL, bookingLinks, recordBookingClick } from '@/lib/travel/booking';
 
 // [탐색] 화면 컨트롤러 (여행 플러그인). TourAPI POI를 지역·카테고리·정렬로 탐색.
@@ -206,6 +206,11 @@ function HorizontalFilterRail({
 }
 
 export default function TourExploreScreen(_props: ScreenControllerProps) {
+    const identity = useTravelIdentity();
+    if (identity === 'loading') return <p role="status">로그인 상태를 확인하는 중…</p>;
+    return <TourExploreScreenContent key={identity} {..._props} />;
+}
+function TourExploreScreenContent(_props: ScreenControllerProps) {
     const reducedMotion = useKrideReducedMotion();
     const categoryIndicatorId = useId();
     const searchParams = useSearchParams();
@@ -292,8 +297,7 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
         queueMicrotask(() => {
             if (!alive) return;
             try {
-                const raw = localStorage.getItem(SAVED_KEY);
-                if (raw) setSaved(new Set<string>(JSON.parse(raw)));
+                setSaved(new Set<string>(readSavedIds()));
             } catch { /* noop */ }
             setCourseReadyCount(readSavedPlaces().length);
         });
@@ -482,23 +486,23 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
 
     // 예전에 하트만 눌러 둔 장소는 목록에 다시 보일 때 이름·좌표를 채워 코스로 보낼 수 있게 한다.
     useEffect(() => {
-        if (saved.size === 0 || pois.length === 0) return;
-        backfillSavedPlaces(pois, saved);
+        if (accountSync.state === 'syncing' || saved.size === 0 || pois.length === 0) return;
+        const existing = new Set(readSavedPlaces().map(p => p.id));
+        backfillSavedPlaces(pois, new Set(readSavedIds()));
+        for (const place of readSavedPlaces()) if (!existing.has(place.id)) pushSavedPlace(place);
         queueMicrotask(() => setCourseReadyCount(readSavedPlaces().length));
-    }, [pois, saved]);
+    }, [pois, saved, accountSync.state]);
 
     const toggleSave = (id?: string) => {
-        if (!id) return;
-        const isAdding = !saved.has(id);
+        if (!id || accountSync.state === 'syncing') return;
+        const isAdding = !readSavedIds().includes(id);
         const poi = pois.find((item) => item.contentId === id) ?? (selected?.contentId === id ? selected : undefined);
         if (isAdding && poi) pushSavedPlace(rememberSavedPlace(poi));
         if (!isAdding) { forgetSavedPlace(id); pullSavedPlace(id); }
-        setSaved((prev) => {
-            const next = new Set(prev);
-            if (next.has(id)) next.delete(id); else next.add(id);
-            try { localStorage.setItem(SAVED_KEY, JSON.stringify([...next])); } catch { /* noop */ }
-            return next;
-        });
+        const next = new Set(readSavedIds());
+        if (next.has(id)) next.delete(id); else next.add(id);
+        writeSavedIds(next);
+        setSaved(next);
         queueMicrotask(() => setCourseReadyCount(readSavedPlaces().length));
         if (isAdding) trackEvent('save_place', { item_id: id, item_category: category });
     };
@@ -550,6 +554,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
             syncedUrl.current = next;
         }
     }, [areaCode, category, sigungu, arrange, placeQuery]);
+
+    if (accountSync.state === 'syncing') return <p role="status">계정의 저장 장소를 확인하는 중…</p>;
 
     return (
         <div className="page-wrap TOUR_EXPLORE tour-explore">
@@ -758,7 +764,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                     <p className="tour-result-count" aria-live="polite">
                         <b>{selectedAreaName} {categoryLabel} {filteredPois.length}곳</b>
                         {placeQuery.trim() ? ` · 불러온 ${pois.length}곳 중` : ''}
-                        {saved.size > 0 && <span className="tour-saved-note"> · ♥ 저장 {saved.size}곳 ({accountSync.state === 'synced' ? '내 계정에 저장됨' : '이 브라우저에 보관 · 로그인하면 계정에 저장돼요'})</span>}
+                        {(accountSync.state === 'pending' || accountSync.state === 'error') && <button type="button" onClick={accountSync.retry}>계정 저장 다시 시도</button>}
+                        {saved.size > 0 && <span className="tour-saved-note"> · ♥ 저장 {saved.size}곳 ({accountSync.state === 'synced' ? '내 계정에 저장됨' : accountSync.state === 'pending' || accountSync.state === 'error' ? '동기화 대기 · 이 계정의 브라우저에 보관' : '이 브라우저에 보관 · 로그인하면 계정에 저장돼요'})</span>}
                     </p>
                     {!isHolyCategory(category) && (
                         <div className="tour-sort-group" role="group" aria-label="정렬">

@@ -2,11 +2,12 @@ import { createTrip, getActiveTrip, listTrips, nextStop, replaceStop, saveTrip, 
 import { AD_CREATIVES, adLabel, fromServerAd, isAdLive, pickAd, type AdCreative } from '@/lib/ads/placements';
 import { backfillSavedPlaces, readSavedIds, readSavedPlaces, rememberSavedPlace, writeSavedIds, consumeCourseDraft, rememberCourseDraft } from '@/lib/travel/savedPlaces';
 import { remainingLabel, type Promotion } from '@/lib/ads/promotions';
-import { ACCOUNT_KEY, isAccountSyncOn, pushSavedPlace, resetAccountSyncForTest, syncAccount } from '@/lib/travel/accountSync';
+import { ACCOUNT_KEY, isAccountSyncOn, pushSavedPlace, resetAccountSyncForTest, syncAccount, stopAccountSync } from '@/lib/travel/accountSync';
 
 const mockedFetch = jest.fn();
 global.fetch = mockedFetch as unknown as typeof fetch;
 const ok = (data: unknown) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data }) });
+const syncStatus = () => ok({ protocol: 2 });
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); mockedFetch.mockReset(); resetAccountSyncForTest(); });
@@ -94,10 +95,12 @@ describe('계정 저장 맞추기', () => {
         localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
         createTrip({ title: '로컬 여행', travelDate: '2026-12-01', source: 'saved', places: [local] });
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
             if (url.endsWith('/saved-places/import')) {
                 expect(JSON.parse(String(init?.body)).places.map((p: { id: string }) => p.id)).toEqual(['a']);
                 return ok([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }, { id: 'b', title: '다른 기기', lat: 35.1, lng: 129 }]);
             }
+            if (url.endsWith('/saved-places')) return ok([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }, { id: 'b', title: '다른 기기', lat: 35.1, lng: 129 }]);
             if (url === '/api/v1/travel/me/trips' && init?.method === 'POST') return ok({ id: 11, title: '로컬 여행', travelDate: '2026-12-01', source: 'saved', stops: [] });
             if (url === '/api/v1/travel/me/trips') return ok([{ id: 7, title: '다른 기기 여행', travelDate: '2026-11-20', source: 'route', stops: [] }]);
             return ok(null);
@@ -111,9 +114,10 @@ describe('계정 저장 맞추기', () => {
 
     it('다른 계정이 로그인하면 앞 사람 것은 올리지 않는다', async () => {
         localStorage.setItem(ACCOUNT_KEY, '1');
-        writeSavedIds(['a']);
+        localStorage.setItem('kride:saved-pois', JSON.stringify(['a', 'old-id-only']));
         localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
             if (url.endsWith('/saved-places/import')) {
                 expect(JSON.parse(String(init?.body)).places).toEqual([]);
                 return ok([]);
@@ -122,10 +126,28 @@ describe('계정 저장 맞추기', () => {
         });
         await syncAccount('2');
         expect(readSavedIds()).toEqual([]);
+        stopAccountSync();
+        expect(readSavedIds()).toEqual([]);
+    });
+
+    it('재로그인 시 서버에서 삭제된 장소를 다시 import하지 않는다', async () => {
+        writeSavedIds(['a']);
+        localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
+        mockedFetch.mockImplementation((url: string) => url.endsWith('/sync-status') ? syncStatus() : url.includes('/trips') ? ok([]) : ok([local]));
+        await syncAccount('1');
+        stopAccountSync();
+        mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
+            if (url.endsWith('/import')) expect(JSON.parse(String(init?.body)).places).toEqual([]);
+            return ok([]);
+        });
+        await syncAccount('1');
+        expect(readSavedIds()).toEqual([]);
     });
 
     it('맞춘 뒤 여행을 연달아 바꿔도 서버에는 기록이 하나만 생긴다', async () => {
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
             if (url.endsWith('/saved-places/import')) return ok([]);
             if (url === '/api/v1/travel/me/trips' && init?.method === 'POST') return ok({ id: 21, title: 't', travelDate: '2026-12-01', source: 'saved', stops: [] });
             if (url === '/api/v1/travel/me/trips/21') return ok({ id: 21, title: 't', travelDate: '2026-12-01', source: 'saved', stops: [] });
@@ -145,4 +167,27 @@ describe('계정 저장 맞추기', () => {
         expect(mockedFetch).toHaveBeenCalledWith('/api/v1/travel/me/saved-places', expect.objectContaining({ method: 'PUT' }));
         setTripRemote(null);
     });
+    it('lost trip response recovers the same server record without a duplicate local row', async () => {
+        const t = createTrip({ title: '여행', travelDate: '2026-12-01', source: 'saved', places: [local] });
+        const serverTrip = { id: 88, title: t.title, travelDate: t.travelDate, source: t.source, stops: t.stops };
+        mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
+            if (url.endsWith('/me/trips') && init?.method === 'POST') {
+                expect(init.headers).toMatchObject({ 'X-Kride-Travel-Trip-Key': t.id });
+                return ok(serverTrip);
+            }
+            if (url.endsWith('/me/trips')) return ok([serverTrip]);
+            return ok([]);
+        });
+        await syncAccount('3');
+        expect(listTrips()).toHaveLength(1);
+        expect(listTrips()[0].serverId).toBe(88);
+    });
+
+    it('old server without protocol 2 never receives private writes', async () => {
+        mockedFetch.mockImplementation(() => ok(null));
+        await expect(syncAccount('9')).rejects.toThrow('Travel server upgrade required');
+        expect(mockedFetch.mock.calls.map(([url]) => url)).toEqual(['/api/v1/travel/me/sync-status']);
+    });
+
 });

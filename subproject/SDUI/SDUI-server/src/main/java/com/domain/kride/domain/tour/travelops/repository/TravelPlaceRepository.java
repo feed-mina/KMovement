@@ -20,6 +20,11 @@ public class TravelPlaceRepository {
 
     public TravelPlaceRepository(NamedParameterJdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    /** Serialize concurrent saved-place mutations for one user inside the service transaction. */
+    public void lockSavedPlaces(long user) {
+        jdbc.queryForObject("SELECT user_sqno FROM users WHERE user_sqno=:user FOR UPDATE", Map.of("user", user), Long.class);
+    }
+
     public List<SavedPlace> savedPlaces(long user) {
         return jdbc.query("""
                 SELECT place_key, title, addr, lat, lng, area_code, content_type_id, created_at
@@ -69,24 +74,69 @@ public class TravelPlaceRepository {
         return heads;
     }
 
+    public java.util.Optional<Trip> tripById(long user, long id) {
+        var head = jdbc.query("""
+                SELECT trip_id, title, travel_date, source, created_at FROM trip
+                WHERE user_sqno=:user AND trip_id=:id
+                """, Map.of("user", user, "id", id), (rs, n) -> new Trip(rs.getLong("trip_id"), rs.getString("title"),
+                rs.getDate("travel_date").toLocalDate(), rs.getString("source"), toLocal(rs.getTimestamp("created_at")), new ArrayList<>()));
+        if (head.isEmpty()) return java.util.Optional.empty();
+        Trip trip = head.get(0);
+        trip.stops().addAll(jdbc.query("""
+                SELECT place_key, title, addr, lat, lng, area_code, status, memo, replaced_by, reason, planned_time
+                FROM trip_stop WHERE trip_id=:id ORDER BY order_no
+                """, Map.of("id", id), (rs, n) -> stop(rs)));
+        return java.util.Optional.of(trip);
+    }
+
+    public java.util.Optional<Long> tripIdByClientKey(long user, String key) {
+        return jdbc.query("SELECT trip_id FROM trip WHERE user_sqno=:user AND client_key=:key",
+                Map.of("user", user, "key", key), (rs, n) -> rs.getLong(1)).stream().findFirst();
+    }
+
+    public boolean tripKeyDeleted(long user, String key) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM travel_trip_tombstone WHERE user_sqno=:user AND client_key=:key)
+                """, Map.of("user", user, "key", key), Boolean.class));
+    }
+
+    public void cancelTripKey(long user, String key) {
+        jdbc.update("""
+                INSERT INTO travel_trip_tombstone(user_sqno, client_key) VALUES (:user, :key)
+                ON CONFLICT (user_sqno, client_key) DO NOTHING
+                """, Map.of("user", user, "key", key));
+        jdbc.update("DELETE FROM trip WHERE user_sqno=:user AND client_key=:key", Map.of("user", user, "key", key));
+    }
+
+    public void cancelTripId(long user, long id) {
+        jdbc.update("""
+                INSERT INTO travel_trip_tombstone(user_sqno, client_key)
+                SELECT user_sqno, client_key FROM trip WHERE user_sqno=:user AND trip_id=:id AND client_key IS NOT NULL
+                ON CONFLICT (user_sqno, client_key) DO NOTHING
+                """, Map.of("user", user, "id", id));
+        deleteTrip(user, id);
+    }
+
     public boolean ownsTrip(long user, long tripId) {
         Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM trip WHERE trip_id=:id AND user_sqno=:user",
                 Map.of("id", tripId, "user", user), Integer.class);
         return n != null && n > 0;
     }
 
-    public long insertTrip(long user, Trip trip) {
+    public long insertTrip(long user, Trip trip) { return insertTrip(user, trip, null); }
+
+    public long insertTrip(long user, Trip trip, String clientKey) {
         Long id = jdbc.queryForObject("""
-                INSERT INTO trip(user_sqno, title, travel_date, source) VALUES (:user, :title, :date, :source) RETURNING trip_id
+                INSERT INTO trip(user_sqno, title, travel_date, source, client_key) VALUES (:user, :title, :date, :source, :clientKey) RETURNING trip_id
                 """, new MapSqlParameterSource().addValue("user", user).addValue("title", trip.title())
-                .addValue("date", trip.travelDate()).addValue("source", trip.source()), Long.class);
+                .addValue("date", trip.travelDate()).addValue("source", trip.source()).addValue("clientKey", clientKey), Long.class);
         replaceStops(id, trip.stops());
         return id;
     }
 
     public void updateTrip(long tripId, Trip trip) {
-        jdbc.update("UPDATE trip SET title=:title, travel_date=:date, updated_at=CURRENT_TIMESTAMP WHERE trip_id=:id",
-                new MapSqlParameterSource().addValue("id", tripId).addValue("title", trip.title()).addValue("date", trip.travelDate()));
+        jdbc.update("UPDATE trip SET title=:title, travel_date=:date, source=:source, updated_at=CURRENT_TIMESTAMP WHERE trip_id=:id",
+                new MapSqlParameterSource().addValue("id", tripId).addValue("title", trip.title()).addValue("date", trip.travelDate()).addValue("source", trip.source()));
         replaceStops(tripId, trip.stops());
     }
 
