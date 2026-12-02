@@ -12,7 +12,7 @@ import {
     seoulToday, STOP_STATUS_LABEL, type VisitHours,
 } from '@/lib/travel/savedCourse';
 import { BOOKING_LABEL, bookingLinks, recordBookingClick } from '@/lib/travel/booking';
-import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
+import { useTravelAccountSync, useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
 import { createTrip } from '@/lib/travel/trips';
 import { trackEvent } from '@/lib/analytics/dataLayer';
 
@@ -20,6 +20,10 @@ const START_OPTIONS = [9, 10, 11, 13, 15].map((h) => h * 60);
 
 /** 저장한 장소로 하루 코스 (프로토타입 02). 동선 화면의 "저장한 장소" 방식. */
 export default function SavedCourseView() {
+    const identity = useTravelIdentity();
+    return <SavedCourseContent key={identity} />;
+}
+function SavedCourseContent() {
     const router = useRouter();
     const [places, setPlaces] = useState<SavedPlace[] | null>(null);
     const [fromDraft, setFromDraft] = useState(false);
@@ -41,7 +45,7 @@ export default function SavedCourseView() {
     // 로그인해서 계정 저장 장소와 맞춘 뒤에는 그 목록으로 다시 그린다(다시 쓰는 코스는 그대로).
     useEffect(() => {
         if (accountSync.version === 0) return;
-        if (fromDraft && accountSync.state === 'guest') return;
+        if (fromDraft) return;
         queueMicrotask(() => { setFromDraft(false); setPlaces(readSavedPlaces()); });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [accountSync.version]);

@@ -23,7 +23,7 @@ public class TravelOpsController {
 
     private static long owner(CustomUserDetails user, String expectedAccount) {
         if (user == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required.");
-        if (expectedAccount != null && !expectedAccount.equals(String.valueOf(user.getUserSqno())) && !expectedAccount.equals(user.getUserId())) {
+        if (expectedAccount != null && !expectedAccount.equals(String.valueOf(user.getUserSqno()))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Travel account changed.");
         }
         return user.getUserSqno();

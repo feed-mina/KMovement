@@ -28,7 +28,7 @@ import Link from 'next/link';
 import AdSlot from '@/components/ads/AdSlot';
 import { backfillSavedPlaces, forgetSavedPlace, readSavedPlaces, rememberSavedPlace, readSavedIds, writeSavedIds } from '@/lib/travel/savedPlaces';
 import { pullSavedPlace, pushSavedPlace } from '@/lib/travel/accountSync';
-import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
+import { useTravelAccountSync, useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
 import { BOOKING_LABEL, bookingLinks, recordBookingClick } from '@/lib/travel/booking';
 
 // [탐색] 화면 컨트롤러 (여행 플러그인). TourAPI POI를 지역·카테고리·정렬로 탐색.
@@ -206,6 +206,10 @@ function HorizontalFilterRail({
 }
 
 export default function TourExploreScreen(_props: ScreenControllerProps) {
+    const identity = useTravelIdentity();
+    return <TourExploreScreenContent key={identity} {..._props} />;
+}
+function TourExploreScreenContent(_props: ScreenControllerProps) {
     const reducedMotion = useKrideReducedMotion();
     const categoryIndicatorId = useId();
     const searchParams = useSearchParams();
@@ -494,12 +498,10 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
         const poi = pois.find((item) => item.contentId === id) ?? (selected?.contentId === id ? selected : undefined);
         if (isAdding && poi) pushSavedPlace(rememberSavedPlace(poi));
         if (!isAdding) { forgetSavedPlace(id); pullSavedPlace(id); }
-        setSaved(() => {
-            const next = new Set(readSavedIds());
-            if (next.has(id)) next.delete(id); else next.add(id);
-            writeSavedIds(next);
-            return next;
-        });
+        const next = new Set(readSavedIds());
+        if (next.has(id)) next.delete(id); else next.add(id);
+        writeSavedIds(next);
+        setSaved(next);
         queueMicrotask(() => setCourseReadyCount(readSavedPlaces().length));
         if (isAdding) trackEvent('save_place', { item_id: id, item_category: category });
     };
@@ -761,7 +763,8 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
                     <p className="tour-result-count" aria-live="polite">
                         <b>{selectedAreaName} {categoryLabel} {filteredPois.length}곳</b>
                         {placeQuery.trim() ? ` · 불러온 ${pois.length}곳 중` : ''}
-                        {saved.size > 0 && <span className="tour-saved-note"> · ♥ 저장 {saved.size}곳 ({accountSync.state === 'synced' ? '내 계정에 저장됨' : '이 브라우저에 보관 · 로그인하면 계정에 저장돼요'})</span>}
+                        {(accountSync.state === 'pending' || accountSync.state === 'error') && <button type="button" onClick={accountSync.retry}>계정 저장 다시 시도</button>}
+                        {saved.size > 0 && <span className="tour-saved-note"> · ♥ 저장 {saved.size}곳 ({accountSync.state === 'synced' ? '내 계정에 저장됨' : accountSync.state === 'pending' || accountSync.state === 'error' ? '동기화 대기 · 이 계정의 브라우저에 보관' : '이 브라우저에 보관 · 로그인하면 계정에 저장돼요'})</span>}
                     </p>
                     {!isHolyCategory(category) && (
                         <div className="tour-sort-group" role="group" aria-label="정렬">

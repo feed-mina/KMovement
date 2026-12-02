@@ -23,8 +23,8 @@ export function selectTravelOwner(next: string | null): void {
                 const raw = local.getItem(key);
                 if (raw === null) continue;
                 const target = scoped(key, legacyOwner);
+                if (local.getItem(target + ':legacy-backup') === null) local.setItem(target + ':legacy-backup', raw);
                 if (local.getItem(target) === null) local.setItem(target, raw);
-                else if (local.getItem(target) !== raw) local.setItem(target + ':legacy-backup', raw);
                 local.removeItem(key);
             }
         }
@@ -33,6 +33,8 @@ export function selectTravelOwner(next: string | null): void {
         if (next) local.setItem(ACCOUNT_KEY, next);
     } catch { /* blocked storage: never select a different owner's key */ }
     account = next;
+    notifyTravelState();
+    void clearPrivateTravelCache();
 }
 export function needsLegacyImport(): boolean {
     try { return window.localStorage.getItem(travelStorageKey('kride:travel-import-pending')) === '1'; } catch { return false; }
@@ -44,4 +46,18 @@ export function resetTravelOwnerForTest(): void { account = null; }
 
 export function notifyTravelState(): void {
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('kride:travel-sync-state'));
+}
+
+/** Remove only earlier cached private travel responses; never clear other app data. */
+async function clearPrivateTravelCache(): Promise<void> {
+    if (typeof caches === 'undefined') return;
+    try {
+        for (const name of await caches.keys()) {
+            const cache = await caches.open(name);
+            for (const req of await cache.keys()) {
+                const path = new URL(req.url).pathname;
+                if (path.startsWith('/api/v1/travel/me/') || path.startsWith('/api/admin/travel/') || path.startsWith('/api/partner/travel/')) await cache.delete(req);
+            }
+        }
+    } catch { /* no cache access */ }
 }

@@ -137,10 +137,13 @@ async function flushTripDeletes(account: string, signal: AbortSignal): Promise<v
 export function hasPendingTravelWrites(): boolean {
     return Boolean(travelOwner() && (pendingPlaces().length || pendingTripDeletes().length || listTrips().some(t => !t.serverId || t.pendingSync)));
 }
-export function syncAccount(account: string): Promise<void> {
+export function syncAccount(account: string, retry = false): Promise<void> {
     prepareTravelAccount(account);
-    if (syncedFor === account) return Promise.resolve();
     if (running) return running;
+    if (syncedFor === account && !retry) return Promise.resolve();
+    if (retry) {
+        generation++; controller?.abort(); syncedFor = null; setTripRemote(null);
+    }
     const token = generation;
     const signal = (controller = new AbortController()).signal;
     running = (async () => {

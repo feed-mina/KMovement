@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ScreenControllerProps } from '@/components/screens/types';
 import { MotionButton } from '@/components/motion/KrideMotion';
 import KrideStatePanel from '@/components/fields/kride/atoms/KrideStatePanel';
-import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
+import { useTravelAccountSync, useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
 import { deleteTrip, listTrips, saveTrip, setActiveTrip, tripProgress, type Trip } from '@/lib/travel/trips';
 import { rememberCourseDraft } from '@/lib/travel/savedPlaces';
 
@@ -14,6 +14,10 @@ const REASON_LABEL: Record<string, string> = { rain: '비', waiting: '웨이팅'
 
 /** 내 여행 기록 (프로토타입 04, 새 화면 /view/TRIP_LOG). */
 export default function TripLogScreen(_props: ScreenControllerProps) {
+    const identity = useTravelIdentity();
+    return <TripLogScreenContent key={identity} {..._props} />;
+}
+function TripLogScreenContent(_props: ScreenControllerProps) {
     const router = useRouter();
     const [trips, setTrips] = useState<Trip[] | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
@@ -56,10 +60,11 @@ export default function TripLogScreen(_props: ScreenControllerProps) {
                 <div>
                     <span className="trip-live__eyebrow">마이 · 내 여행</span>
                     <h1>내 여행</h1>
-                    <p>{done}번 다녀옴 · {accountSync.state === 'synced' ? '내 계정에 저장돼요' : '로그인하면 계정에 저장돼요 (지금은 이 브라우저에 보관)'}</p>
+                    <p>{done}번 다녀옴 · {accountSync.state === 'synced' ? '내 계정에 저장돼요' : accountSync.state === 'pending' || accountSync.state === 'error' ? '동기화 대기 · 이 계정의 브라우저에 보관' : '로그인하면 계정에 저장돼요 (지금은 이 브라우저에 보관)'}</p>
                 </div>
             </header>
 
+            {(accountSync.state === 'pending' || accountSync.state === 'error') && <button type="button" onClick={accountSync.retry}>계정 저장 다시 시도</button>}
             {trips.length === 0 ? (
                 <KrideStatePanel
                     kind="empty-first"

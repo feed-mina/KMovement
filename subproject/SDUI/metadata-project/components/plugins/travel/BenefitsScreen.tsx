@@ -5,6 +5,7 @@ import { useCallback, useContext, useEffect, useState } from 'react';
 import type { ScreenControllerProps } from '@/components/screens/types';
 import { MotionButton } from '@/components/motion/KrideMotion';
 import { AuthContext } from '@/context/AuthContext';
+import { useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
 import { CLAIM_STATUS_LABEL, isPromotionLive, remainingLabel, type Promotion, type PromotionClaim } from '@/lib/ads/promotions';
 import { seoulToday } from '@/lib/travel/savedCourse';
 import { TravelApiError, travelRequest } from '@/lib/travel/travelApi';
@@ -17,8 +18,14 @@ const TABS: { id: Tab; label: string }[] = [
 
 /** 혜택함 (프로토타입 05, /view/BENEFITS). 혜택 목록·남은 수량·받은 내역은 서버(V131)에서 읽는다. */
 export default function BenefitsScreen(_props: ScreenControllerProps) {
+    const identity = useTravelIdentity();
+    return <BenefitsScreenContent key={identity} {..._props} />;
+}
+function BenefitsScreenContent(_props: ScreenControllerProps) {
     const auth = useContext(AuthContext);
     const signedIn = Boolean(auth?.isLoggedIn && !auth.isLoading);
+    const account = signedIn ? String(auth?.user?.userSqno ?? '') : '';
+    const [privateReady, setPrivateReady] = useState(false);
     const [tab, setTab] = useState<Tab>('available');
     const [promotions, setPromotions] = useState<Promotion[] | null>(null);
     const [claims, setClaims] = useState<PromotionClaim[]>([]);
@@ -29,18 +36,24 @@ export default function BenefitsScreen(_props: ScreenControllerProps) {
 
     const load = useCallback(async () => {
         try {
-            const [list, mine] = await Promise.all([
-                travelRequest<Promotion[]>('/api/v1/travel/promotions'),
-                signedIn ? travelRequest<PromotionClaim[]>('/api/v1/travel/me/promotion-claims') : Promise.resolve([] as PromotionClaim[]),
-            ]);
+            const list = await travelRequest<Promotion[]>('/api/v1/travel/promotions');
             setPromotions(list ?? []);
-            setClaims(mine ?? []);
+            if (signedIn) {
+                const headers = { 'X-Kride-Travel-Account': account };
+                if (!account) throw new Error('Account identity unavailable');
+                const status = await travelRequest<{ protocol: number }>('/api/v1/travel/me/sync-status', { headers });
+                if (status?.protocol !== 2) throw new Error('Travel server upgrade required');
+                const mine = await travelRequest<PromotionClaim[]>('/api/v1/travel/me/promotion-claims', { headers });
+                setClaims(mine ?? []);
+                setPrivateReady(true);
+            } else { setClaims([]); setPrivateReady(false); }
             setLoadError(false);
         } catch {
+            setPrivateReady(false); setClaims([]);
             setPromotions((current) => current ?? []);
             setLoadError(true);
         }
-    }, [signedIn]);
+    }, [signedIn, account]);
 
     useEffect(() => {
         queueMicrotask(() => setToday(seoulToday()));
@@ -63,10 +76,11 @@ export default function BenefitsScreen(_props: ScreenControllerProps) {
 
     const claim = async (p: Promotion) => {
         if (!signedIn) { setNotice('혜택을 받으려면 로그인해 주세요.'); return; }
+        if (!privateReady) { setNotice('계정 혜택 연결을 확인할 수 없어요. 다시 접속해 주세요.'); return; }
         setBusy(p.id);
         setNotice(null);
         try {
-            await travelRequest<PromotionClaim>(`/api/v1/travel/promotions/${p.id}/claim`, { method: 'POST' });
+            await travelRequest<PromotionClaim>(`/api/v1/travel/promotions/${p.id}/claim`, { method: 'POST', headers: { 'X-Kride-Travel-Account': account } });
             trackEvent('promotion_claim', { promotion_id: String(p.id), kind: p.kind });
             setNotice(p.kind === 'COUPON' ? '쿠폰을 받았어요. 매장에서 이 화면을 보여 주세요.' : '샘플을 신청했어요. 확인되면 상태가 바뀌어요.');
         } catch (error) {
@@ -80,9 +94,10 @@ export default function BenefitsScreen(_props: ScreenControllerProps) {
     };
 
     const markUsed = async (p: Promotion) => {
+        if (!privateReady) return;
         setBusy(p.id);
         try {
-            await travelRequest<PromotionClaim>(`/api/v1/travel/me/promotion-claims/${p.id}/use`, { method: 'POST' });
+            await travelRequest<PromotionClaim>(`/api/v1/travel/me/promotion-claims/${p.id}/use`, { method: 'POST', headers: { 'X-Kride-Travel-Account': account } });
         } catch {
             setNotice('사용 표시를 못 했어요. 잠시 뒤 다시 시도해 주세요.');
         } finally {
