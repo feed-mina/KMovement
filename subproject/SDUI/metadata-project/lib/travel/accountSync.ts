@@ -1,5 +1,5 @@
 import { readSavedPlaces, readSavedIds, writeSavedIds, writeSavedDetails, isValidPlace, type SavedPlace } from './savedPlaces';
-import { listTrips, replaceAllTrips, setTripRemote, type Trip } from './trips';
+import { listTrips, replaceAllTrips, setTripRemote, pendingTripDeletes, acknowledgeTripDeletion, type Trip } from './trips';
 import { json, travelRequest } from './travelApi';
 
 /**
@@ -8,7 +8,7 @@ import { json, travelRequest } from './travelApi';
  * - 다른 계정이 로그인하면 앞 사람 것은 올리지 않고, 그 계정의 서버 목록으로 바꿔 보여 준다.
  * - 맞춘 뒤에는 하트·여행 상태를 바꿀 때마다 서버에도 바로 쓴다(실패해도 화면은 브라우저 값으로 계속).
  */
-import { ACCOUNT_KEY, selectTravelOwner, travelOwner, travelStorageKey, needsLegacyImport, finishLegacyImport, resetTravelOwnerForTest } from './travelStorage';
+import { ACCOUNT_KEY, selectTravelOwner, travelOwner, travelStorageKey, needsLegacyImport, finishLegacyImport, resetTravelOwnerForTest, notifyTravelState } from './travelStorage';
 export { ACCOUNT_KEY };
 
 interface ServerPlace { id: string; title: string; addr?: string | null; lat: number; lng: number; areaCode?: string | null; contentTypeId?: string | null; savedAt?: string | null }
@@ -21,7 +21,7 @@ let generation = 0;
 
 function requestFor<T>(account: string, signal: AbortSignal, path: string, init: RequestInit = {}): Promise<T> {
     if (signal.aborted || travelOwner() !== account) return Promise.reject(new Error('Account changed'));
-    return travelRequest<T>(path, { ...init, signal, headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), 'X-Kride-Travel-Account': account } });
+    return travelRequest<T>(path, { ...init, signal, headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers, 'X-Kride-Travel-Account': account } });
 }
 
 
@@ -64,7 +64,7 @@ function applyPlaces(server: ServerPlace[]): void {
 async function pushTrip(trip: Trip, account: string, signal: AbortSignal): Promise<Trip | null> {
     const saved = trip.serverId
         ? await requestFor<ServerTrip>(account, signal, `/api/v1/travel/me/trips/${trip.serverId}`, { method: 'PUT', body: json(toServerTrip(trip)) })
-        : await requestFor<ServerTrip>(account, signal, '/api/v1/travel/me/trips', { method: 'POST', body: json(toServerTrip(trip)) });
+        : await requestFor<ServerTrip>(account, signal, '/api/v1/travel/me/trips', { method: 'POST', body: json(toServerTrip(trip)), headers: { 'X-Kride-Travel-Trip-Key': trip.id } });
     return saved ? fromServerTrip(saved, trip.id) : null;
 }
 
@@ -83,7 +83,7 @@ async function syncTrips(account: string, signal: AbortSignal): Promise<void> {
             result.push(fromServerTrip(byId.get(trip.serverId)!, trip.id));
             byId.delete(trip.serverId);
         }
-        // serverId 가 있는데 서버에 없으면 다른 기기에서 지운 기록이다 → 여기서도 뺀다.
+        else if (server.length >= 50) result.push(trip); // truncated list cannot prove deletion
     }
     for (const t of byId.values()) result.push(fromServerTrip(t));
     if (signal.aborted || travelOwner() !== account) throw new Error('Account changed');
@@ -110,6 +110,7 @@ function pendingPlaces(): PlaceChange[] {
 }
 function storePending(changes: PlaceChange[]): void {
     window.localStorage.setItem(travelStorageKey('kride:travel-pending-places'), JSON.stringify(changes));
+    notifyTravelState();
 }
 let placeWrites: Promise<void> = Promise.resolve();
 function queuePlace(id: string, place: SavedPlace | null): void {
@@ -124,6 +125,18 @@ async function flushPlaces(account: string, signal: AbortSignal): Promise<void> 
         storePending(pendingPlaces().filter(c => c.id !== change.id || JSON.stringify(c) !== JSON.stringify(change)));
     }
 }
+async function flushTripDeletes(account: string, signal: AbortSignal): Promise<void> {
+    for (const item of pendingTripDeletes()) {
+        if (signal.aborted || travelOwner() !== account) throw new Error('Account changed');
+        const query = item.serverId ? 'tripId=' + item.serverId : 'clientKey=' + encodeURIComponent(item.id);
+        await requestFor(account, signal, '/api/v1/travel/me/trips?' + query, { method: 'DELETE' });
+        if (signal.aborted || travelOwner() !== account) throw new Error('Account changed');
+        acknowledgeTripDeletion(item.id);
+    }
+}
+export function hasPendingTravelWrites(): boolean {
+    return Boolean(travelOwner() && (pendingPlaces().length || pendingTripDeletes().length || listTrips().some(t => !t.serverId || t.pendingSync)));
+}
 export function syncAccount(account: string): Promise<void> {
     prepareTravelAccount(account);
     if (syncedFor === account) return Promise.resolve();
@@ -131,6 +144,8 @@ export function syncAccount(account: string): Promise<void> {
     const token = generation;
     const signal = (controller = new AbortController()).signal;
     running = (async () => {
+        const status = await requestFor<{ protocol: number }>(account, signal, '/api/v1/travel/me/sync-status');
+        if (status?.protocol !== 2) throw new Error('Travel server upgrade required');
         const imported = needsLegacyImport();
         const places = await requestFor<ServerPlace[]>(account, signal, '/api/v1/travel/me/saved-places/import', {
             method: 'POST', body: json({ places: imported ? readSavedPlaces() : [] }),
@@ -142,12 +157,14 @@ export function syncAccount(account: string): Promise<void> {
         const latest = await requestFor<ServerPlace[]>(account, signal, '/api/v1/travel/me/saved-places');
         if (signal.aborted || travelOwner() !== account || !Array.isArray(latest)) throw new Error('Travel sync interrupted');
         applyPlaces(latest);
+        await flushTripDeletes(account, signal);
         await syncTrips(account, signal);
         if (signal.aborted || travelOwner() !== account) throw new Error('Account changed');
         syncedFor = account;
+        notifyTravelState();
         setTripRemote({
             save: (trip) => pushTrip(trip, account, signal).then((pushed) => pushed?.serverId).catch(() => undefined),
-            remove: (trip) => { if (trip.serverId) void requestFor(account, signal, '/api/v1/travel/me/trips/' + trip.serverId, { method: 'DELETE' }).catch(() => undefined); },
+            remove: () => { void flushTripDeletes(account, signal).catch(() => notifyTravelState()); },
         });
     })().finally(() => { if (generation === token) running = null; });
     return running;

@@ -41,3 +41,7 @@ export function finishLegacyImport(): void {
     try { window.localStorage.removeItem(travelStorageKey('kride:travel-import-pending')); } catch { /* noop */ }
 }
 export function resetTravelOwnerForTest(): void { account = null; }
+
+export function notifyTravelState(): void {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('kride:travel-sync-state'));
+}

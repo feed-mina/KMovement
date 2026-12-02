@@ -7,6 +7,7 @@ import { ACCOUNT_KEY, isAccountSyncOn, pushSavedPlace, resetAccountSyncForTest, 
 const mockedFetch = jest.fn();
 global.fetch = mockedFetch as unknown as typeof fetch;
 const ok = (data: unknown) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data }) });
+const syncStatus = () => ok({ protocol: 2 });
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); mockedFetch.mockReset(); resetAccountSyncForTest(); });
@@ -94,6 +95,7 @@ describe('계정 저장 맞추기', () => {
         localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
         createTrip({ title: '로컬 여행', travelDate: '2026-12-01', source: 'saved', places: [local] });
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
             if (url.endsWith('/saved-places/import')) {
                 expect(JSON.parse(String(init?.body)).places.map((p: { id: string }) => p.id)).toEqual(['a']);
                 return ok([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }, { id: 'b', title: '다른 기기', lat: 35.1, lng: 129 }]);
@@ -115,6 +117,7 @@ describe('계정 저장 맞추기', () => {
         localStorage.setItem('kride:saved-pois', JSON.stringify(['a', 'old-id-only']));
         localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
             if (url.endsWith('/saved-places/import')) {
                 expect(JSON.parse(String(init?.body)).places).toEqual([]);
                 return ok([]);
@@ -130,10 +133,11 @@ describe('계정 저장 맞추기', () => {
     it('재로그인 시 서버에서 삭제된 장소를 다시 import하지 않는다', async () => {
         writeSavedIds(['a']);
         localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
-        mockedFetch.mockImplementation((url: string) => url.includes('/trips') ? ok([]) : ok([local]));
+        mockedFetch.mockImplementation((url: string) => url.endsWith('/sync-status') ? syncStatus() : url.includes('/trips') ? ok([]) : ok([local]));
         await syncAccount('1');
         stopAccountSync();
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
             if (url.endsWith('/import')) expect(JSON.parse(String(init?.body)).places).toEqual([]);
             return ok([]);
         });
@@ -143,6 +147,7 @@ describe('계정 저장 맞추기', () => {
 
     it('맞춘 뒤 여행을 연달아 바꿔도 서버에는 기록이 하나만 생긴다', async () => {
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/sync-status')) return syncStatus();
             if (url.endsWith('/saved-places/import')) return ok([]);
             if (url === '/api/v1/travel/me/trips' && init?.method === 'POST') return ok({ id: 21, title: 't', travelDate: '2026-12-01', source: 'saved', stops: [] });
             if (url === '/api/v1/travel/me/trips/21') return ok({ id: 21, title: 't', travelDate: '2026-12-01', source: 'saved', stops: [] });
@@ -162,4 +167,10 @@ describe('계정 저장 맞추기', () => {
         expect(mockedFetch).toHaveBeenCalledWith('/api/v1/travel/me/saved-places', expect.objectContaining({ method: 'PUT' }));
         setTripRemote(null);
     });
+    it('old server without protocol 2 never receives private writes', async () => {
+        mockedFetch.mockImplementation(() => ok(null));
+        await expect(syncAccount('9')).rejects.toThrow('Travel server upgrade required');
+        expect(mockedFetch.mock.calls.map(([url]) => url)).toEqual(['/api/v1/travel/me/sync-status']);
+    });
+
 });

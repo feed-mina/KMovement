@@ -1,4 +1,4 @@
-import { travelOwner, travelStorageKey } from './travelStorage';
+import { travelOwner, travelStorageKey, notifyTravelState } from './travelStorage';
 import type { SavedPlace } from './savedPlaces';
 
 /**
@@ -8,7 +8,7 @@ import type { SavedPlace } from './savedPlaces';
  */
 export const TRIPS_KEY = 'kride:trips.v1';
 export const ACTIVE_TRIP_KEY = 'kride:active-trip';
-const MAX_TRIPS = 30;
+const DELETED_TRIPS_KEY = 'kride:travel-trip-deletes';
 
 export type TripStopStatus = 'PLANNED' | 'VISITED' | 'SKIPPED' | 'REPLACED';
 
@@ -59,7 +59,7 @@ function sendToAccount(trip: Trip): void {
     const owner = travelOwner();
     const before = inFlight.get(trip.id) ?? Promise.resolve(trip.serverId);
     const after = before
-        .then((knownId) => remote === target && owner === travelOwner() ? target.save(knownId ? { ...trip, serverId: knownId } : trip) : undefined)
+        .then((knownId) => remote === target && owner === travelOwner() && read().some(t => t.id === trip.id) ? target.save(knownId ? { ...trip, serverId: knownId } : trip) : undefined)
         .then((serverId) => {
             if (remote === target && owner === travelOwner() && serverId) {
                 const trips = read();
@@ -89,7 +89,8 @@ function read(): Trip[] {
 }
 
 function write(trips: Trip[]): void {
-    try { window.localStorage.setItem(travelStorageKey(TRIPS_KEY), JSON.stringify(trips.slice(0, MAX_TRIPS))); } catch { /* noop */ }
+    try { window.localStorage.setItem(travelStorageKey(TRIPS_KEY), JSON.stringify(trips)); } catch { /* noop */ }
+    notifyTravelState();
 }
 
 export function listTrips(): Trip[] {
@@ -145,10 +146,25 @@ export function replaceAllTrips(trips: Trip[]): void {
     write(trips);
 }
 
+export interface TripDeletion { id: string; serverId?: number }
+export function pendingTripDeletes(): TripDeletion[] {
+    try {
+        const value = JSON.parse(window.localStorage.getItem(travelStorageKey(DELETED_TRIPS_KEY)) ?? '[]');
+        return Array.isArray(value) ? value : [];
+    } catch { return []; }
+}
+function writeTripDeletes(items: TripDeletion[]): void {
+    try { window.localStorage.setItem(travelStorageKey(DELETED_TRIPS_KEY), JSON.stringify(items)); } catch { /* noop */ }
+    notifyTravelState();
+}
+export function acknowledgeTripDeletion(id: string): void {
+    writeTripDeletes(pendingTripDeletes().filter(t => t.id !== id));
+}
 export function deleteTrip(id: string): void {
     const target = read().find((t) => t.id === id);
-    if (target) remote?.remove(target);
+    if (target && travelOwner()) writeTripDeletes([...pendingTripDeletes().filter(t => t.id !== id), { id, serverId: target.serverId }]);
     write(read().filter((t) => t.id !== id));
+    if (target) remote?.remove(target);
     try { if (window.localStorage.getItem(travelStorageKey(ACTIVE_TRIP_KEY)) === id) window.localStorage.removeItem(travelStorageKey(ACTIVE_TRIP_KEY)); } catch { /* noop */ }
 }
 
