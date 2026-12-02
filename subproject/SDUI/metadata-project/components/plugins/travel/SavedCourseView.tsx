@@ -40,8 +40,9 @@ export default function SavedCourseView() {
 
     // 로그인해서 계정 저장 장소와 맞춘 뒤에는 그 목록으로 다시 그린다(다시 쓰는 코스는 그대로).
     useEffect(() => {
-        if (accountSync.version === 0 || fromDraft) return;
-        queueMicrotask(() => setPlaces(readSavedPlaces()));
+        if (accountSync.version === 0) return;
+        if (fromDraft && accountSync.state === 'guest') return;
+        queueMicrotask(() => { setFromDraft(false); setPlaces(readSavedPlaces()); });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [accountSync.version]);
 
@@ -73,7 +74,7 @@ export default function SavedCourseView() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hoursState]);
 
-    if (places === null) return <p role="status" className="saved-course__loading">저장한 장소를 불러오는 중…</p>;
+    if (accountSync.state === 'syncing' || places === null) return <p role="status" className="saved-course__loading">저장한 장소를 불러오는 중…</p>;
     if (places.length === 0) {
         return (
             <KrideStatePanel

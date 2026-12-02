@@ -20,14 +20,19 @@ export function useTravelAccountSync(): { state: AccountSyncState; version: numb
 
     useEffect(() => {
         if (auth?.isLoading) return;
-        if (!account) { stopAccountSync(); return; }
+        if (!account) {
+            stopAccountSync();
+            queueMicrotask(() => setResult((r) => ({ account: '', state: 'guest', version: r.version + 1 })));
+            return;
+        }
         let alive = true;
         syncAccount(account)
             .then(() => { if (alive) setResult((r) => ({ account, state: 'synced', version: r.version + 1 })); })
-            .catch(() => { if (alive) setResult((r) => ({ account, state: 'error', version: r.version })); });
+            .catch(() => { if (alive) setResult((r) => ({ account, state: 'error', version: r.version + 1 })); });
         return () => { alive = false; };
     }, [account, auth?.isLoading]);
 
+    if (auth?.isLoading || result.account !== account) return { state: 'syncing', version: result.version };
     if (!account) return { state: 'guest', version: result.version };
     return { state: result.account === account ? result.state : 'syncing', version: result.version };
 }

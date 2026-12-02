@@ -53,6 +53,7 @@ public class TravelOpsService {
     @Transactional
     public List<SavedPlace> savePlace(long user, SavedPlace place) {
         SavedPlace clean = cleanPlace(place);
+        places.lockSavedPlaces(user);
         if (places.countSavedPlaces(user) >= MAX_SAVED_PLACES && places.savedPlaces(user).stream().noneMatch(p -> p.id().equals(clean.id()))) {
             throw new IllegalArgumentException("저장 장소는 " + MAX_SAVED_PLACES + "곳까지 저장할 수 있어요.");
         }
@@ -64,6 +65,7 @@ public class TravelOpsService {
     @Transactional
     public List<SavedPlace> importPlaces(long user, SavedPlaceImport body) {
         List<SavedPlace> incoming = body == null || body.places() == null ? List.of() : body.places();
+        places.lockSavedPlaces(user);
         int room = MAX_SAVED_PLACES - places.countSavedPlaces(user);
         for (SavedPlace p : incoming.stream().limit(MAX_SAVED_PLACES).toList()) {
             SavedPlace clean;
@@ -78,6 +80,7 @@ public class TravelOpsService {
 
     @Transactional
     public List<SavedPlace> removePlace(long user, String key) {
+        places.lockSavedPlaces(user);
         places.deleteSavedPlace(user, text(key, "placeKey", 120));
         return places.savedPlaces(user);
     }

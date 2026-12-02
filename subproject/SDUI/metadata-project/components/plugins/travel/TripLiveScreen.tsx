@@ -100,7 +100,7 @@ export default function TripLiveScreen(_props: ScreenControllerProps) {
         setAlts(null);
     };
 
-    if (trip === undefined) return <div className="page-wrap trip-live"><p role="status">여행 정보를 불러오는 중…</p></div>;
+    if (accountSync.state === 'syncing' || trip === undefined) return <div className="page-wrap trip-live"><p role="status">여행 정보를 불러오는 중…</p></div>;
     if (!trip) {
         return (
             <div className="page-wrap trip-live">

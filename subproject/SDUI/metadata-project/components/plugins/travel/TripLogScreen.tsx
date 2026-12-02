@@ -27,7 +27,7 @@ export default function TripLogScreen(_props: ScreenControllerProps) {
         });
     }, [accountSync.version]);
 
-    if (trips === null) return <div className="page-wrap trip-log"><p role="status">여행 기록을 불러오는 중…</p></div>;
+    if (accountSync.state === 'syncing' || trips === null) return <div className="page-wrap trip-log"><p role="status">여행 기록을 불러오는 중…</p></div>;
 
     const done = trips.filter((t) => tripProgress(t).state === '완료').length;
     const open = trips.find((t) => t.id === openId);

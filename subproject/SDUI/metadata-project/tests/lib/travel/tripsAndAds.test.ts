@@ -2,7 +2,7 @@ import { createTrip, getActiveTrip, listTrips, nextStop, replaceStop, saveTrip, 
 import { AD_CREATIVES, adLabel, fromServerAd, isAdLive, pickAd, type AdCreative } from '@/lib/ads/placements';
 import { backfillSavedPlaces, readSavedIds, readSavedPlaces, rememberSavedPlace, writeSavedIds, consumeCourseDraft, rememberCourseDraft } from '@/lib/travel/savedPlaces';
 import { remainingLabel, type Promotion } from '@/lib/ads/promotions';
-import { ACCOUNT_KEY, isAccountSyncOn, pushSavedPlace, resetAccountSyncForTest, syncAccount } from '@/lib/travel/accountSync';
+import { ACCOUNT_KEY, isAccountSyncOn, pushSavedPlace, resetAccountSyncForTest, syncAccount, stopAccountSync } from '@/lib/travel/accountSync';
 
 const mockedFetch = jest.fn();
 global.fetch = mockedFetch as unknown as typeof fetch;
@@ -98,6 +98,7 @@ describe('계정 저장 맞추기', () => {
                 expect(JSON.parse(String(init?.body)).places.map((p: { id: string }) => p.id)).toEqual(['a']);
                 return ok([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }, { id: 'b', title: '다른 기기', lat: 35.1, lng: 129 }]);
             }
+            if (url.endsWith('/saved-places')) return ok([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }, { id: 'b', title: '다른 기기', lat: 35.1, lng: 129 }]);
             if (url === '/api/v1/travel/me/trips' && init?.method === 'POST') return ok({ id: 11, title: '로컬 여행', travelDate: '2026-12-01', source: 'saved', stops: [] });
             if (url === '/api/v1/travel/me/trips') return ok([{ id: 7, title: '다른 기기 여행', travelDate: '2026-11-20', source: 'route', stops: [] }]);
             return ok(null);
@@ -111,7 +112,7 @@ describe('계정 저장 맞추기', () => {
 
     it('다른 계정이 로그인하면 앞 사람 것은 올리지 않는다', async () => {
         localStorage.setItem(ACCOUNT_KEY, '1');
-        writeSavedIds(['a']);
+        writeSavedIds(['a', 'old-id-only']);
         localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
             if (url.endsWith('/saved-places/import')) {
@@ -121,6 +122,23 @@ describe('계정 저장 맞추기', () => {
             return ok([]);
         });
         await syncAccount('2');
+        expect(readSavedIds()).toEqual([]);
+        stopAccountSync();
+        expect(readSavedIds()).toEqual([]);
+    });
+
+    it('재로그인 시 서버에서 삭제된 장소를 다시 import하지 않는다', async () => {
+        writeSavedIds(['a']);
+        localStorage.setItem('kride:saved-poi-details', JSON.stringify({ a: local }));
+        mockedFetch.mockImplementation(() => ok([local]));
+        mockedFetch.mockImplementation((url: string) => url.includes('/trips') ? ok([]) : ok([local]));
+        await syncAccount('1');
+        stopAccountSync();
+        mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith('/import')) expect(JSON.parse(String(init?.body)).places).toEqual([]);
+            return ok([]);
+        });
+        await syncAccount('1');
         expect(readSavedIds()).toEqual([]);
     });
 

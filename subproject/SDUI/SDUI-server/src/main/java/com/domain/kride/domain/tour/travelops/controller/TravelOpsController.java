@@ -21,8 +21,11 @@ public class TravelOpsController {
 
     public TravelOpsController(TravelOpsService service) { this.service = service; }
 
-    private static long owner(CustomUserDetails user) {
+    private static long owner(CustomUserDetails user, String expectedAccount) {
         if (user == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required.");
+        if (expectedAccount != null && !expectedAccount.equals(String.valueOf(user.getUserSqno())) && !expectedAccount.equals(user.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Travel account changed.");
+        }
         return user.getUserSqno();
     }
 
@@ -32,23 +35,23 @@ public class TravelOpsController {
 
     // 저장 장소
     @GetMapping("/me/saved-places")
-    public ResponseEntity<ApiResponse<List<SavedPlace>>> savedPlaces(@AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.savedPlaces(owner(user)));
+    public ResponseEntity<ApiResponse<List<SavedPlace>>> savedPlaces(@AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.savedPlaces(owner(user, expectedAccount)));
     }
 
     @PutMapping("/me/saved-places")
-    public ResponseEntity<ApiResponse<List<SavedPlace>>> savePlace(@RequestBody SavedPlace place, @AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.savePlace(owner(user), place));
+    public ResponseEntity<ApiResponse<List<SavedPlace>>> savePlace(@RequestBody SavedPlace place, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.savePlace(owner(user, expectedAccount), place));
     }
 
     @PostMapping("/me/saved-places/import")
-    public ResponseEntity<ApiResponse<List<SavedPlace>>> importPlaces(@RequestBody SavedPlaceImport body, @AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.importPlaces(owner(user), body));
+    public ResponseEntity<ApiResponse<List<SavedPlace>>> importPlaces(@RequestBody SavedPlaceImport body, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.importPlaces(owner(user, expectedAccount), body));
     }
 
     @DeleteMapping("/me/saved-places")
-    public ResponseEntity<ApiResponse<List<SavedPlace>>> removePlace(@RequestParam String placeKey, @AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.removePlace(owner(user), placeKey));
+    public ResponseEntity<ApiResponse<List<SavedPlace>>> removePlace(@RequestParam String placeKey, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.removePlace(owner(user, expectedAccount), placeKey));
     }
 
     // 광고 (공개)
@@ -71,39 +74,39 @@ public class TravelOpsController {
     }
 
     @PostMapping("/promotions/{id}/claim")
-    public ResponseEntity<ApiResponse<Claim>> claim(@PathVariable long id, @AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.claim(id, owner(user)));
+    public ResponseEntity<ApiResponse<Claim>> claim(@PathVariable long id, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.claim(id, owner(user, expectedAccount)));
     }
 
     @PostMapping("/me/promotion-claims/{promotionId}/use")
-    public ResponseEntity<ApiResponse<Claim>> markUsed(@PathVariable long promotionId, @AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.markUsed(promotionId, owner(user)));
+    public ResponseEntity<ApiResponse<Claim>> markUsed(@PathVariable long promotionId, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.markUsed(promotionId, owner(user, expectedAccount)));
     }
 
     @GetMapping("/me/promotion-claims")
-    public ResponseEntity<ApiResponse<List<Claim>>> myClaims(@AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.myClaims(owner(user)));
+    public ResponseEntity<ApiResponse<List<Claim>>> myClaims(@AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.myClaims(owner(user, expectedAccount)));
     }
 
     // 여행 기록
     @GetMapping("/me/trips")
-    public ResponseEntity<ApiResponse<List<Trip>>> trips(@AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.trips(owner(user)));
+    public ResponseEntity<ApiResponse<List<Trip>>> trips(@AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.trips(owner(user, expectedAccount)));
     }
 
     @PostMapping("/me/trips")
-    public ResponseEntity<ApiResponse<Trip>> createTrip(@RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.createTrip(owner(user), trip));
+    public ResponseEntity<ApiResponse<Trip>> createTrip(@RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.createTrip(owner(user, expectedAccount), trip));
     }
 
     @PutMapping("/me/trips/{tripId}")
-    public ResponseEntity<ApiResponse<Trip>> updateTrip(@PathVariable long tripId, @RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user) {
-        return privateBody(service.updateTrip(owner(user), tripId, trip));
+    public ResponseEntity<ApiResponse<Trip>> updateTrip(@PathVariable long tripId, @RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(service.updateTrip(owner(user, expectedAccount), tripId, trip));
     }
 
     @DeleteMapping("/me/trips/{tripId}")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> deleteTrip(@PathVariable long tripId, @AuthenticationPrincipal CustomUserDetails user) {
-        service.deleteTrip(owner(user), tripId);
+    public ResponseEntity<ApiResponse<Map<String, Object>>> deleteTrip(@PathVariable long tripId, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        service.deleteTrip(owner(user, expectedAccount), tripId);
         return privateBody(Map.of("deleted", tripId));
     }
 }

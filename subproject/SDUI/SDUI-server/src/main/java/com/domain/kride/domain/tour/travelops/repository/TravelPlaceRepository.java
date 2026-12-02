@@ -20,6 +20,11 @@ public class TravelPlaceRepository {
 
     public TravelPlaceRepository(NamedParameterJdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    /** Serialize concurrent saved-place mutations for one user inside the service transaction. */
+    public void lockSavedPlaces(long user) {
+        jdbc.queryForObject("SELECT user_sqno FROM users WHERE user_sqno=:user FOR UPDATE", Map.of("user", user), Long.class);
+    }
+
     public List<SavedPlace> savedPlaces(long user) {
         return jdbc.query("""
                 SELECT place_key, title, addr, lat, lng, area_code, content_type_id, created_at

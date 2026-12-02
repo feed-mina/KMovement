@@ -26,7 +26,7 @@ import KrideStatePanel from '@/components/fields/kride/atoms/KrideStatePanel';
 import { trackEvent } from '@/lib/analytics/dataLayer';
 import Link from 'next/link';
 import AdSlot from '@/components/ads/AdSlot';
-import { backfillSavedPlaces, forgetSavedPlace, readSavedPlaces, rememberSavedPlace, SAVED_KEY } from '@/lib/travel/savedPlaces';
+import { backfillSavedPlaces, forgetSavedPlace, readSavedPlaces, rememberSavedPlace, readSavedIds, writeSavedIds } from '@/lib/travel/savedPlaces';
 import { pullSavedPlace, pushSavedPlace } from '@/lib/travel/accountSync';
 import { useTravelAccountSync } from '@/lib/travel/useTravelAccountSync';
 import { BOOKING_LABEL, bookingLinks, recordBookingClick } from '@/lib/travel/booking';
@@ -292,8 +292,7 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
         queueMicrotask(() => {
             if (!alive) return;
             try {
-                const raw = localStorage.getItem(SAVED_KEY);
-                if (raw) setSaved(new Set<string>(JSON.parse(raw)));
+                setSaved(new Set<string>(readSavedIds()));
             } catch { /* noop */ }
             setCourseReadyCount(readSavedPlaces().length);
         });
@@ -482,21 +481,23 @@ export default function TourExploreScreen(_props: ScreenControllerProps) {
 
     // 예전에 하트만 눌러 둔 장소는 목록에 다시 보일 때 이름·좌표를 채워 코스로 보낼 수 있게 한다.
     useEffect(() => {
-        if (saved.size === 0 || pois.length === 0) return;
-        backfillSavedPlaces(pois, saved);
+        if (accountSync.state === 'syncing' || saved.size === 0 || pois.length === 0) return;
+        const existing = new Set(readSavedPlaces().map(p => p.id));
+        backfillSavedPlaces(pois, new Set(readSavedIds()));
+        for (const place of readSavedPlaces()) if (!existing.has(place.id)) pushSavedPlace(place);
         queueMicrotask(() => setCourseReadyCount(readSavedPlaces().length));
     }, [pois, saved]);
 
     const toggleSave = (id?: string) => {
-        if (!id) return;
-        const isAdding = !saved.has(id);
+        if (!id || accountSync.state === 'syncing') return;
+        const isAdding = !readSavedIds().includes(id);
         const poi = pois.find((item) => item.contentId === id) ?? (selected?.contentId === id ? selected : undefined);
         if (isAdding && poi) pushSavedPlace(rememberSavedPlace(poi));
         if (!isAdding) { forgetSavedPlace(id); pullSavedPlace(id); }
         setSaved((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id); else next.add(id);
-            try { localStorage.setItem(SAVED_KEY, JSON.stringify([...next])); } catch { /* noop */ }
+            writeSavedIds(next);
             return next;
         });
         queueMicrotask(() => setCourseReadyCount(readSavedPlaces().length));

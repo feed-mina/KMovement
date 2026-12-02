@@ -1,3 +1,4 @@
+import { travelOwner, travelStorageKey } from './travelStorage';
 import type { SavedPlace } from './savedPlaces';
 
 /**
@@ -31,6 +32,8 @@ export interface Trip {
     id: string;
     /** 계정에 올라간 기록이면 서버 번호. */
     serverId?: number;
+    /** Local changes not yet acknowledged by the account server. */
+    pendingSync?: boolean;
     title: string;
     travelDate: string;
     createdAt: number;
@@ -45,7 +48,7 @@ export interface TripRemote {
 }
 let remote: TripRemote | null = null;
 
-export function setTripRemote(next: TripRemote | null): void { remote = next; }
+export function setTripRemote(next: TripRemote | null): void { if (remote !== next) inFlight.clear(); remote = next; }
 
 /** 같은 기록의 쓰기는 차례로 보낸다. 첫 저장(POST)이 끝나기 전에 또 바꿔도 기록이 두 개 생기지 않게. */
 const inFlight = new Map<string, Promise<number | undefined>>();
@@ -53,14 +56,19 @@ const inFlight = new Map<string, Promise<number | undefined>>();
 function sendToAccount(trip: Trip): void {
     const target = remote;
     if (!target) return;
+    const owner = travelOwner();
     const before = inFlight.get(trip.id) ?? Promise.resolve(trip.serverId);
     const after = before
-        .then((knownId) => target.save(knownId ? { ...trip, serverId: knownId } : trip))
+        .then((knownId) => remote === target && owner === travelOwner() ? target.save(knownId ? { ...trip, serverId: knownId } : trip) : undefined)
         .then((serverId) => {
-            if (serverId && trip.serverId !== serverId) {
+            if (remote === target && owner === travelOwner() && serverId) {
                 const trips = read();
                 const index = trips.findIndex((t) => t.id === trip.id);
-                if (index >= 0) { trips[index] = { ...trips[index], serverId }; write(trips); }
+                if (index >= 0) {
+                    const current = trips[index];
+                    const unchanged = JSON.stringify(current.stops) === JSON.stringify(trip.stops) && current.title === trip.title && current.travelDate === trip.travelDate && current.source === trip.source;
+                    trips[index] = { ...current, serverId, pendingSync: unchanged ? false : current.pendingSync }; write(trips);
+                }
             }
             return serverId;
         })
@@ -72,7 +80,7 @@ function sendToAccount(trip: Trip): void {
 function read(): Trip[] {
     if (typeof window === 'undefined') return [];
     try {
-        const raw = window.localStorage.getItem(TRIPS_KEY);
+        const raw = window.localStorage.getItem(travelStorageKey(TRIPS_KEY)));
         const trips = raw ? JSON.parse(raw) : [];
         return Array.isArray(trips) ? trips.filter((t) => t && typeof t.id === 'string' && Array.isArray(t.stops)) : [];
     } catch {
@@ -81,7 +89,7 @@ function read(): Trip[] {
 }
 
 function write(trips: Trip[]): void {
-    try { window.localStorage.setItem(TRIPS_KEY, JSON.stringify(trips.slice(0, MAX_TRIPS))); } catch { /* noop */ }
+    try { window.localStorage.setItem(travelStorageKey(TRIPS_KEY)), JSON.stringify(trips.slice(0, MAX_TRIPS))); } catch { /* noop */ }
 }
 
 export function listTrips(): Trip[] {
@@ -93,13 +101,13 @@ export function getTrip(id: string | null | undefined): Trip | undefined {
 }
 
 export function getActiveTrip(): Trip | undefined {
-    try { return getTrip(window.localStorage.getItem(ACTIVE_TRIP_KEY)); } catch { return undefined; }
+    try { return getTrip(window.localStorage.getItem(travelStorageKey(ACTIVE_TRIP_KEY)))); } catch { return undefined; }
 }
 
 export function setActiveTrip(id: string | null): void {
     try {
-        if (id) window.localStorage.setItem(ACTIVE_TRIP_KEY, id);
-        else window.localStorage.removeItem(ACTIVE_TRIP_KEY);
+        if (id) window.localStorage.setItem(travelStorageKey(ACTIVE_TRIP_KEY)), id);
+        else window.localStorage.removeItem(travelStorageKey(ACTIVE_TRIP_KEY)));
     } catch { /* noop */ }
 }
 
@@ -110,6 +118,7 @@ export function createTrip(input: { title: string; travelDate: string; source: T
         travelDate: input.travelDate,
         createdAt: Date.now(),
         source: input.source,
+        pendingSync: Boolean(travelOwner()),
         stops: input.places.map((p) => ({
             id: p.id, title: p.title, addr: p.addr, lat: p.lat, lng: p.lng, areaCode: p.areaCode,
             status: 'PLANNED' as const, plannedTime: p.plannedTime,
@@ -125,7 +134,7 @@ export function saveTrip(trip: Trip): void {
     const trips = read();
     const index = trips.findIndex((t) => t.id === trip.id);
     // 서버 번호는 화면이 들고 있던 옛 복사본보다 저장된 값이 맞다.
-    const merged = index >= 0 && !trip.serverId && trips[index].serverId ? { ...trip, serverId: trips[index].serverId } : trip;
+    const merged = { ...trip, serverId: trip.serverId ?? trips[index]?.serverId, pendingSync: Boolean(travelOwner()) };
     if (index >= 0) trips[index] = merged; else trips.unshift(merged);
     write(trips);
     sendToAccount(merged);
@@ -140,7 +149,7 @@ export function deleteTrip(id: string): void {
     const target = read().find((t) => t.id === id);
     if (target) remote?.remove(target);
     write(read().filter((t) => t.id !== id));
-    try { if (window.localStorage.getItem(ACTIVE_TRIP_KEY) === id) window.localStorage.removeItem(ACTIVE_TRIP_KEY); } catch { /* noop */ }
+    try { if (window.localStorage.getItem(travelStorageKey(ACTIVE_TRIP_KEY))) === id) window.localStorage.removeItem(travelStorageKey(ACTIVE_TRIP_KEY))); } catch { /* noop */ }
 }
 
 export function updateStop(trip: Trip, stopId: string, patch: Partial<TripStop>): Trip {
