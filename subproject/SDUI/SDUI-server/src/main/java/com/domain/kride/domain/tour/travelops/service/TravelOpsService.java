@@ -227,20 +227,58 @@ public class TravelOpsService {
 
     @Transactional
     public Trip createTrip(long user, Trip trip) {
-        long id = places.insertTrip(user, cleanTrip(trip, true));
-        return places.trips(user).stream().filter(t -> t.id() == id).findFirst().orElseThrow();
+        return createTrip(user, trip, null);
+    }
+
+    @Transactional
+    public Trip createTrip(long user, Trip trip, String clientKey) {
+        Trip clean = cleanTrip(trip, true);
+        String key = clientKey == null ? null : validClientKey(clientKey);
+        places.lockSavedPlaces(user);
+        if (key != null && places.tripKeyDeleted(user, key)) throw conflict("이미 삭제한 여행이에요.");
+        Optional<Long> existing = key == null ? Optional.empty() : places.tripIdByClientKey(user, key);
+        long id;
+        if (existing.isPresent()) {
+            id = existing.get();
+            // A retry may carry a newer local edit. Keep the stable server ID.
+            places.updateTrip(id, clean);
+        } else {
+            id = places.insertTrip(user, clean, key);
+        }
+        return places.tripById(user, id).orElseThrow();
     }
 
     @Transactional
     public Trip updateTrip(long user, long tripId, Trip trip) {
+        places.lockSavedPlaces(user);
         if (!places.ownsTrip(user, tripId)) throw new IllegalArgumentException("Trip not found");
         places.updateTrip(tripId, cleanTrip(trip, false));
-        return places.trips(user).stream().filter(t -> t.id() == tripId).findFirst().orElseThrow();
+        return places.tripById(user, tripId).orElseThrow();
     }
 
     @Transactional
     public void deleteTrip(long user, long tripId) {
-        if (places.deleteTrip(user, tripId) == 0) throw new IllegalArgumentException("Trip not found");
+        places.lockSavedPlaces(user);
+        if (!places.ownsTrip(user, tripId)) throw new IllegalArgumentException("Trip not found");
+        places.cancelTripId(user, tripId);
+    }
+
+    /** Retryable DELETE: no information about another account's trip is returned. */
+    @Transactional
+    public void cancelTrip(long user, Long tripId, String clientKey) {
+        if ((tripId == null) == (clientKey == null)) throw new IllegalArgumentException("Exactly one tripId or clientKey is required");
+        places.lockSavedPlaces(user);
+        if (tripId != null) {
+            if (tripId <= 0) throw new IllegalArgumentException("Invalid tripId");
+            places.cancelTripId(user, tripId);
+        } else {
+            places.cancelTripKey(user, validClientKey(clientKey));
+        }
+    }
+
+    private static String validClientKey(String key) {
+        if (key == null || key.length() > 120 || !key.matches("trip-[a-z0-9]+-[a-z0-9]+")) throw new IllegalArgumentException("Invalid client trip key");
+        return key;
     }
 
     private Trip cleanTrip(Trip t, boolean create) {

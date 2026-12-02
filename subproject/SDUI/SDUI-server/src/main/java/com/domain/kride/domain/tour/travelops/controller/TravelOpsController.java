@@ -33,6 +33,13 @@ public class TravelOpsController {
         return ResponseEntity.ok().header("Cache-Control", "private, no-store").body(ApiResponse.success(body));
     }
 
+    // Compatibility handshake: old servers must not receive private queued writes.
+    @GetMapping("/me/sync-status")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> syncStatus(@AuthenticationPrincipal CustomUserDetails user,
+            @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        return privateBody(Map.of("account", String.valueOf(owner(user, expectedAccount)), "protocol", 2));
+    }
+
     // 저장 장소
     @GetMapping("/me/saved-places")
     public ResponseEntity<ApiResponse<List<SavedPlace>>> savedPlaces(@AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
@@ -95,13 +102,22 @@ public class TravelOpsController {
     }
 
     @PostMapping("/me/trips")
-    public ResponseEntity<ApiResponse<Trip>> createTrip(@RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
-        return privateBody(service.createTrip(owner(user, expectedAccount), trip));
+    public ResponseEntity<ApiResponse<Trip>> createTrip(@RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount,
+            @RequestHeader(value = "X-Kride-Travel-Trip-Key", required = false) String clientKey) {
+        return privateBody(service.createTrip(owner(user, expectedAccount), trip, clientKey));
     }
 
     @PutMapping("/me/trips/{tripId}")
     public ResponseEntity<ApiResponse<Trip>> updateTrip(@PathVariable long tripId, @RequestBody Trip trip, @AuthenticationPrincipal CustomUserDetails user, @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
         return privateBody(service.updateTrip(owner(user, expectedAccount), tripId, trip));
+    }
+
+    @DeleteMapping("/me/trips")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> cancelTrip(@RequestParam(required = false) Long tripId,
+            @RequestParam(required = false) String clientKey, @AuthenticationPrincipal CustomUserDetails user,
+            @RequestHeader(value = "X-Kride-Travel-Account", required = false) String expectedAccount) {
+        service.cancelTrip(owner(user, expectedAccount), tripId, clientKey);
+        return privateBody(Map.of("deleted", true));
     }
 
     @DeleteMapping("/me/trips/{tripId}")

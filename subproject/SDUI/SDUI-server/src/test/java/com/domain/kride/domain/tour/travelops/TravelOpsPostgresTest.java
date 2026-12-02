@@ -95,6 +95,8 @@ class TravelOpsPostgresTest {
         sql("INSERT INTO b2b_exposure_slot(partner_id, slot_key, title, destination_url, status) VALUES (1, 'EXPLORE', '옛 신청', 'https://example.com', 'PENDING')");
         sql(migration("V131__travel_ops_ads.sql"));
         sql(migration("V131__travel_ops_ads.sql")); // 두 번 돌려도 깨지지 않아야 한다(IF NOT EXISTS·DROP CONSTRAINT IF EXISTS).
+        sql(migration("V132__travel_trip_idempotency.sql"));
+        sql(migration("V132__travel_trip_idempotency.sql"));
         var ds = new SingleConnectionDataSource(connection, true);
         service = serviceOn(ds);
         b2b = new B2bPilotService(new JdbcTemplate(ds));
@@ -131,6 +133,9 @@ class TravelOpsPostgresTest {
                 new SavedPlace("", "번호 없음", null, 37.5, 127.0, null, null, null))));
         assertThat(imported).extracting(SavedPlace::id).containsExactly("126508", "holy-9");
         user(2);
+        mvc.perform(get("/api/v1/travel/me/sync-status").header("X-Kride-Travel-Account", "1")).andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/travel/me/sync-status").header("X-Kride-Travel-Account", "2"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.protocol").value(2));
         mvc.perform(get("/api/v1/travel/me/saved-places")).andExpect(jsonPath("$.data").isEmpty());
         mvc.perform(delete("/api/v1/travel/me/saved-places").param("placeKey", "126508")).andExpect(status().isOk());
         assertThat(service.savedPlaces(1)).hasSize(2);
@@ -280,4 +285,51 @@ class TravelOpsPostgresTest {
         assertThat(new JdbcTemplate(new SingleConnectionDataSource(connection, true))
                 .queryForObject("SELECT COUNT(*) FROM trip_stop", Integer.class)).isZero();
     }
+    @Test
+    void concurrentSavedPlacesNeverExceed200() throws Exception {
+        sql("INSERT INTO user_saved_place(user_sqno, place_key, title, lat, lng) SELECT 1, 'seed-' || n, 'seed', 37.5, 127 FROM generate_series(1,199) n");
+        var start = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Boolean>> futures = new ArrayList<>();
+            for (String key : List.of("one", "two")) {
+                Connection c = open();
+                extra.add(c);
+                var ds = new SingleConnectionDataSource(c, true);
+                var other = serviceOn(ds);
+                var otherTx = new TransactionTemplate(new DataSourceTransactionManager(ds));
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    try {
+                        otherTx.executeWithoutResult(st -> other.savePlace(1, new SavedPlace(key, key, null, 37.5, 127, null, null, null)));
+                        return true;
+                    } catch (IllegalArgumentException ex) { return false; }
+                }));
+            }
+            start.countDown();
+            assertThat(List.of(futures.get(0).get(20, TimeUnit.SECONDS), futures.get(1).get(20, TimeUnit.SECONDS))).containsExactlyInAnyOrder(true, false);
+            assertThat(service.savedPlaces(1)).hasSize(200);
+        } finally { pool.shutdownNow(); }
+    }
+
+    @Test
+    void lostTripCreateResponseIsRetryableAndDeletionWins() {
+        Trip t = new Trip(null, "test", LocalDate.now(), "saved", null, List.of(
+                new TripStop("a", "카페", null, 37.5, 127, null, "PLANNED", null, null, null, null)));
+        String key = "trip-abc-123";
+        Trip first = tx.execute(st -> service.createTrip(1, t, key));
+        Trip retry = tx.execute(st -> service.createTrip(1, t, key));
+        assertThat(retry.id()).isEqualTo(first.id());
+        assertThat(service.trips(1)).hasSize(1);
+        Trip other = tx.execute(st -> service.createTrip(2, t, key));
+        assertThat(other.id()).isNotEqualTo(first.id());
+        tx.executeWithoutResult(st -> service.cancelTrip(1, null, key));
+        tx.executeWithoutResult(st -> service.cancelTrip(1, null, key));
+        assertThat(service.trips(1)).isEmpty();
+        assertThat(service.trips(2)).hasSize(1);
+        assertThatThrownBy(() -> tx.execute(st -> service.createTrip(1, t, key))).isInstanceOf(ResponseStatusException.class);
+        tx.executeWithoutResult(st -> service.cancelTrip(1, null, "trip-later-1"));
+        assertThatThrownBy(() -> tx.execute(st -> service.createTrip(1, t, "trip-later-1"))).isInstanceOf(ResponseStatusException.class);
+    }
+
 }
