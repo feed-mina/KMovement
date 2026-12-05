@@ -127,6 +127,10 @@ kride:
     url: ${SUPABASE_URL:}
     key: ${SUPABASE_KEY:}
     bucket: kride-community
+  # 마인크래프트 연결(V136). 열쇠를 넣지 않으면 연결 기능 전체가 닫혀 있다. 주소는 웹 화면에 안내로 보여 준다.
+  minecraft:
+    server-token: ${KRIDE_MINECRAFT_SERVER_TOKEN:}
+    server-address: ${KRIDE_MINECRAFT_SERVER_ADDRESS:}
   fastapi:
     url: ${KRIDE_FASTAPI_URL:http://localhost:8000}
     chatbot-url: ${KRIDE_CHATBOT_URL:http://localhost:8001}

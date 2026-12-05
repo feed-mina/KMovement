@@ -104,6 +104,23 @@
 - 손님 상태에서 만든 블록은 그 기기에만 남는다(받은 블록과 같은 규칙).
 - 서버는 블록이 실제로 AI가 만든 것인지 확인하지 않는다. 로그인한 사람이 직접 요청을 만들면 한도 안의 아무 모양이나 넣을 수 있다. M2에서 남에게 보이는 범위를 정할 때 함께 다룬다.
 
+### M2에서 만든 것 (연결 코드와 게임용 창구)
+
+- DB 표 `user_minecraft_link` (V136): 계정당 한 줄. 연결 코드(`link_code`, `code_expires_at`)와 이어진 게임 계정(`player_uuid`, `player_name`, `linked_at`).
+- 웹에서 쓰는 주소(로그인 필요): `GET /api/v1/travel/me/minecraft-link` 상태, `POST .../code` 코드 받기, `DELETE` 연결 끊기.
+- 게임 서버만 쓰는 주소(열쇠 `X-Kride-Game-Token`): `POST /api/v1/game/minecraft/link` {code, playerUuid, playerName}, `GET /api/v1/game/minecraft/players/{uuid}/blocks` → 받은 블록(번호)과 사진 블록(모양).
+- 공개 자료: `GET /api/kride/minecraft/catalog` (Next) — 도감 블록의 모양과 마인크래프트 블록 이름(`materials`), 색 대응표(`palette`). 색 대응은 `lib/blocks/minecraftPalette.ts`.
+- 화면: 도감(`/view/BLOCK_BOOK`) 아래 "마인크래프트 연결" 칸 (`MinecraftLinkPanel`).
+
+### M2의 규칙
+
+- 서버 설정 `KRIDE_MINECRAFT_SERVER_TOKEN` 을 넣기 전에는 기능 전체가 닫혀 있고 화면에 연결 칸이 보이지 않는다. `KRIDE_MINECRAFT_SERVER_ADDRESS` 는 화면 안내에 보여 줄 게임 서버 주소다.
+- 연결 코드는 헷갈리는 글자를 뺀 8글자, 10분, 한 번만 쓴다. 새로 받으면 앞의 코드는 못 쓴다.
+- 한 KRIDE 계정에 게임 계정 하나, 한 게임 계정에 KRIDE 계정 하나. 게임 계정이 다른 KRIDE 계정의 코드를 넣으면 앞의 연결이 풀린다.
+- 게임 서버에는 KRIDE 계정 번호 · 이름을 주지 않는다. 게임 계정 번호로 블록 목록만 준다.
+- 색 대응표는 콘크리트 16색 + 테라코타 16색이고 색 값은 눈대중이다. M3에서 게임 화면을 보며 다듬는다. 게임에 밝은 원색 블록이 적어 순수한 빨강 같은 색은 다른 색(주황)으로 바뀔 수 있다.
+- 게임 안 명령은 `/kride <코드>` 로 안내한다(M3 플러그인이 이 이름으로 만든다).
+
 ## 블록 모양을 한 가지로 정한 이유
 
 `{ size, palette, voxels: [x, y, z, 색 번호] }` 한 가지로 받는다. 사람이 만든 블록과 나중에 AI가 답한 블록을 같은 검사(`parseBlockModel`)로 통과시키기 위해서다. 한 변 최대 32칸, 최대 8,000칸.

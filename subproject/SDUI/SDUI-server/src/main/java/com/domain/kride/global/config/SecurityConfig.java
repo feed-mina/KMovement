@@ -137,6 +137,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/travel/ads", "/api/v1/travel/promotions").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/travel/booking-clicks").permitAll()
                         .requestMatchers("/api/v1/travel/me/**").authenticated()
+                        // 마인크래프트 게임 서버 전용: 로그인 대신 컨트롤러가 X-Kride-Game-Token 열쇠를 확인한다 (MinecraftLinkController)
+                        .requestMatchers("/api/v1/game/minecraft/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/travel/promotions/*/claim").authenticated()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/kpop/artists", "/api/v1/kpop/artists/*",
