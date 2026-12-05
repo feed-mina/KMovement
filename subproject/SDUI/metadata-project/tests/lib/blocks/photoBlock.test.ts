@@ -1,10 +1,10 @@
 import { SAMPLE_GATE } from '@/lib/blocks/sampleBlocks';
 import {
-    MAX_KEPT, MAX_PHOTO_FILE_BYTES, PhotoBlockError, checkPhotoFile, fetchPhotoQuota, keepPhotoBlock, listPhotoBlocks,
-    photoBlockHttpError, removePhotoBlock, requestPhotoBlock,
+    MAX_KEPT, MAX_PHOTO_FILE_BYTES, PhotoBlockError, applyServerPhotoBlocks, checkPhotoFile, fetchPhotoQuota, keepPhotoBlock, listPhotoBlocks,
+    pendingPhotoRemovals, photoBlockHttpError, removePhotoBlock, requestPhotoBlock, setPhotoRemote, type PhotoBlock,
 } from '@/lib/blocks/photoBlock';
 import { selectTravelOwner } from '@/lib/travel/travelStorage';
-import { resetAccountSyncForTest } from '@/lib/travel/accountSync';
+import { resetAccountSyncForTest, syncAccount } from '@/lib/travel/accountSync';
 
 const mockedFetch = jest.fn();
 global.fetch = mockedFetch as unknown as typeof fetch;
@@ -96,7 +96,7 @@ describe('만든 블록 보관', () => {
         expect(listPhotoBlocks().map((x) => x.id)).toEqual([a.id]);
     });
 
-    it('12개를 넘으면 가장 오래된 것부터 밀려난다', () => {
+    it('보관 한도를 넘으면 가장 오래된 것부터 밀려난다', () => {
         for (let i = 0; i < MAX_KEPT + 3; i++) keepPhotoBlock(SAMPLE_GATE, 1000 + i);
         const kept = listPhotoBlocks();
         expect(kept).toHaveLength(MAX_KEPT);
@@ -117,5 +117,149 @@ describe('만든 블록 보관', () => {
         expect(listPhotoBlocks()).toHaveLength(1);
         selectTravelOwner('2');
         expect(listPhotoBlocks()).toEqual([]);
+    });
+});
+
+describe('서버 목록 반영', () => {
+    const server = (id: string, madeAt: number): PhotoBlock => ({ id, model: { ...SAMPLE_GATE, id: 'photo' }, madeAt, synced: true });
+
+    it('서버 목록과 올리는 사이에 새로 만든 블록만 남는다', () => {
+        const sent = keepPhotoBlock(SAMPLE_GATE, 100);
+        const during = keepPhotoBlock(SAMPLE_GATE, 300);
+
+        applyServerPhotoBlocks([server(sent.id, 100), server('photo-other', 200)], [sent.id]);
+
+        expect(listPhotoBlocks().map((b) => [b.id, b.synced === true])).toEqual([[during.id, false], ['photo-other', true], [sent.id, true]]);
+    });
+
+    it('계정에 있던 블록이 서버에서 없어졌으면 이 기기에서도 사라진다', () => {
+        applyServerPhotoBlocks([server('photo-a', 100), server('photo-b', 200)], []);
+        applyServerPhotoBlocks([server('photo-b', 200)], []);
+        expect(listPhotoBlocks().map((b) => b.id)).toEqual(['photo-b']);
+    });
+
+    it('올렸는데 서버 목록에 없는 블록(한도로 밀려남)은 남기지 않는다', () => {
+        const sent = keepPhotoBlock(SAMPLE_GATE, 100);
+        applyServerPhotoBlocks([], [sent.id]);
+        expect(listPhotoBlocks()).toEqual([]);
+    });
+
+    it('로그인한 채 지운 번호는 적어 두고, 서버 목록에 아직 있어도 다시 보이지 않는다', () => {
+        selectTravelOwner('42');
+        applyServerPhotoBlocks([server('photo-a', 100)], []);
+        removePhotoBlock('photo-a');
+        expect(pendingPhotoRemovals()).toEqual(['photo-a']);
+
+        applyServerPhotoBlocks([server('photo-a', 100)], []);
+        expect(listPhotoBlocks()).toEqual([]);
+    });
+
+    it('손님은 지운 번호를 적어 두지 않는다', () => {
+        const block = keepPhotoBlock(SAMPLE_GATE, 100);
+        removePhotoBlock(block.id);
+        expect(pendingPhotoRemovals()).toEqual([]);
+    });
+});
+
+describe('계정과 맞추기', () => {
+    const ok = (data: unknown) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data }) });
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const SHAPE = { name: SAMPLE_GATE.name, size: SAMPLE_GATE.size, palette: SAMPLE_GATE.palette, voxels: SAMPLE_GATE.voxels };
+    const route = (photo: (init?: RequestInit) => Promise<unknown>) => (url: string, init?: RequestInit) => {
+        if (url.endsWith('/sync-status')) return ok({ protocol: 2 });
+        if (url.includes('/photo-blocks')) return photo(init);
+        return ok([]);
+    };
+
+    it('이 기기에서 만든 블록을 올리고, 다른 기기에서 만든 블록과 함께 보여 준다', async () => {
+        selectTravelOwner('42');
+        const mine = keepPhotoBlock(SAMPLE_GATE, 1_800_000_000_000);
+        const uploads: Array<{ blocks: Array<{ clientId: string }>; removedIds: string[] }> = [];
+        mockedFetch.mockImplementation(route((init) => {
+            uploads.push(JSON.parse(String(init?.body)));
+            return ok([{ clientId: mine.id, ...SHAPE, madeAtMs: 1_800_000_000_000 }, { clientId: 'photo-other', ...SHAPE, madeAtMs: 1_700_000_000_000 }]);
+        }));
+
+        await syncAccount('42');
+        await flush();
+
+        expect(uploads).toEqual([{ blocks: [{ clientId: mine.id, ...SHAPE, madeAtMs: 1_800_000_000_000 }], removedIds: [] }]);
+        expect(listPhotoBlocks().map((b) => [b.id, b.synced])).toEqual([[mine.id, true], ['photo-other', true]]);
+    });
+
+    it('한 번에 5개씩 나눠 올린다', async () => {
+        selectTravelOwner('42');
+        for (let i = 0; i < 7; i++) keepPhotoBlock(SAMPLE_GATE, 1_800_000_000_000 + i);
+        const sizes: number[] = [];
+        const stored: unknown[] = [];
+        mockedFetch.mockImplementation(route((init) => {
+            const body = JSON.parse(String(init?.body)) as { blocks: unknown[] };
+            sizes.push(body.blocks.length); stored.push(...body.blocks);
+            return ok(stored);
+        }));
+
+        await syncAccount('42');
+        await flush();
+
+        expect(sizes).toEqual([5, 2]);
+        expect(listPhotoBlocks()).toHaveLength(7);
+        expect(listPhotoBlocks().every((b) => b.synced)).toBe(true);
+    });
+
+    it('맞춘 뒤에 만들거나 지우면 바로 서버에도 알린다', async () => {
+        const uploads: Array<{ blocks: Array<{ clientId: string }>; removedIds: string[] }> = [];
+        let stored: Array<{ clientId: string; madeAtMs: number }> = [];
+        mockedFetch.mockImplementation(route((init) => {
+            const body = JSON.parse(String(init?.body)) as { blocks: Array<{ clientId: string; madeAtMs: number }>; removedIds: string[] };
+            uploads.push(body);
+            stored = [...stored.filter((b) => !body.removedIds.includes(b.clientId)), ...body.blocks];
+            return ok(stored);
+        }));
+        await syncAccount('42');
+        await flush();
+        uploads.length = 0;
+
+        const made = keepPhotoBlock(SAMPLE_GATE, 1_800_000_000_000);
+        await flush();
+        expect(uploads.map((u) => [u.blocks.map((b) => b.clientId), u.removedIds])).toEqual([[[made.id], []]]);
+        expect(listPhotoBlocks()[0].synced).toBe(true);
+
+        removePhotoBlock(made.id);
+        await flush();
+        expect(uploads[1]).toEqual({ blocks: [], removedIds: [made.id] });
+        expect(pendingPhotoRemovals()).toEqual([]);
+        expect(listPhotoBlocks()).toEqual([]);
+    });
+
+    it('서버가 사진 블록 주소를 아직 모르거나 실패해도 이 기기의 블록과 지운 번호는 남는다', async () => {
+        selectTravelOwner('42');
+        const mine = keepPhotoBlock(SAMPLE_GATE, 1_800_000_000_000);
+        const gone = keepPhotoBlock(SAMPLE_GATE, 1_800_000_000_001);
+        removePhotoBlock(gone.id);
+        mockedFetch.mockImplementation(route(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({ message: 'Not Found' }) })));
+
+        await expect(syncAccount('42')).resolves.toBeUndefined();
+        await flush();
+
+        expect(listPhotoBlocks().map((b) => [b.id, b.synced])).toEqual([[mine.id, undefined]]);
+        expect(pendingPhotoRemovals()).toEqual([gone.id]);
+    });
+
+    it('서버가 준 모양이 규칙에 어긋나면 그 블록은 받지 않는다', async () => {
+        mockedFetch.mockImplementation(route(() => ok([
+            { clientId: 'photo-bad', ...SHAPE, voxels: [[99, 0, 0, 0]], madeAtMs: 1 },
+            { clientId: 'photo-good', ...SHAPE, madeAtMs: 2 },
+        ])));
+
+        await syncAccount('42');
+        await flush();
+
+        expect(listPhotoBlocks().map((b) => b.id)).toEqual(['photo-good']);
+    });
+
+    it('맞추기 전(손님)에는 서버에 올리지 않는다', () => {
+        setPhotoRemote(null);
+        keepPhotoBlock(SAMPLE_GATE, 5);
+        expect(mockedFetch).not.toHaveBeenCalled();
     });
 });
