@@ -1,7 +1,8 @@
 import { BLOCK_SETS, blockShape, findBlockPlace } from '@/lib/blocks/blockCatalog';
 import { PLACE_BLOCKS } from '@/lib/blocks/placeBlocks';
 import { parseBlockModel } from '@/lib/blocks/blockModel';
-import { collectBlock, listCollected, mergeCollected, replaceCollected, setBlockRemote, setProgress, slotState, visitedPlaceKeys, type CollectedBlock } from '@/lib/blocks/blockBook';
+import { collectBlock, listCollected, mergeCollected, replaceCollected, setBlockRemote, setProgress, slotInfo, visitedPlaceKeys, type CollectedBlock } from '@/lib/blocks/blockBook';
+import { COLLECT_RADIUS_M, LOCATION_FRESH_MS, distanceMeters, formatDistance, readBlockLocation, type BlockLocation } from '@/lib/blocks/blockLocation';
 import { createTrip, updateStop } from '@/lib/travel/trips';
 import { resetAccountSyncForTest, syncAccount } from '@/lib/travel/accountSync';
 import { selectTravelOwner } from '@/lib/travel/travelStorage';
@@ -13,6 +14,12 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const SET = BLOCK_SETS[0];
 const [FIRST, SECOND] = SET.places;
+const NOW = 1_800_000_000_000;
+/** 위치를 못 쓰는 기기: 방문 체크로 대신 받는다. */
+const NO_GPS: BlockLocation = { status: 'denied' };
+/** 장소에서 북쪽으로 meters 만큼 떨어진 곳에 서 있다. */
+const standing = (place: { lat: number; lng: number }, meters: number, at = NOW): BlockLocation =>
+    ({ status: 'ok', lat: place.lat + meters / 111_195, lng: place.lng, accuracy: 10, at });
 
 function visit(...places: Array<{ placeKey: string; title: string; lat: number; lng: number }>) {
     const trip = createTrip({ title: '서울', travelDate: '2026-12-05', source: 'saved', places: places.map((p) => ({ id: p.placeKey, title: p.title, lat: p.lat, lng: p.lng, savedAt: 0 })) });
@@ -46,39 +53,116 @@ describe('도감 자료', () => {
     });
 });
 
-describe('블록 받기', () => {
-    it('방문 표시가 없으면 받을 수 없다', () => {
-        expect(slotState(FIRST, listCollected(), visitedPlaceKeys())).toBe('locked');
-        expect(collectBlock(FIRST.placeKey)).toBeNull();
+describe('위치로 받기 (3단계)', () => {
+    it('반경은 150m다', () => { expect(COLLECT_RADIUS_M).toBe(150); });
+
+    it('거리를 미터로 재고 읽기 좋게 적는다', () => {
+        expect(distanceMeters(FIRST, FIRST)).toBe(0);
+        expect(Math.round(distanceMeters(FIRST, { lat: FIRST.lat + 100 / 111_195, lng: FIRST.lng }))).toBe(100);
+        expect(formatDistance(4)).toBe('약 10m');
+        expect(formatDistance(148)).toBe('약 150m');
+        expect(formatDistance(3240)).toBe('약 3.2km');
+        expect(formatDistance(24_600)).toBe('약 25km');
+    });
+
+    it('성지 150m 안이면 방문 체크가 없어도 받을 수 있고 위치 확인으로 남는다', () => {
+        const here = standing(FIRST, 140);
+        expect(slotInfo(FIRST, [], new Set(), here, NOW)).toEqual({ state: 'available', proof: 'location' });
+        expect(collectBlock(FIRST.placeKey, here, NOW)).toEqual({ placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAt: NOW, proof: 'location' });
+        expect(slotInfo(FIRST, listCollected(), new Set(), here, NOW)).toEqual({ state: 'collected' });
+        expect(setProgress(SET, listCollected())).toEqual({ got: 1, total: 9, percent: 11 });
+    });
+
+    it('150m 밖이면 방문 체크가 있어도 잠기고 거리를 알려 준다', () => {
+        visit(FIRST);
+        const away = standing(FIRST, 160);
+        const slot = slotInfo(FIRST, [], visitedPlaceKeys(), away, NOW);
+        expect(slot.state).toBe('locked');
+        expect(Math.round((slot as { distanceM: number }).distanceM)).toBe(160);
+        expect(collectBlock(FIRST.placeKey, away, NOW)).toBeNull();
         expect(listCollected()).toEqual([]);
     });
 
-    it('도감에 없는 장소는 방문했어도 받을 수 없다', () => {
-        visit({ placeKey: 'kride-media-1', title: '다른 곳', lat: 37.5, lng: 127 });
-        expect(collectBlock('kride-media-1')).toBeNull();
+    it('위치를 아직 확인하지 않았으면 방문 체크가 있어도 잠긴다', () => {
+        visit(FIRST);
+        expect(slotInfo(FIRST, [], visitedPlaceKeys(), { status: 'idle' }, NOW)).toEqual({ state: 'locked' });
+        expect(slotInfo(FIRST, [], visitedPlaceKeys(), { status: 'asking' }, NOW)).toEqual({ state: 'locked' });
+        expect(collectBlock(FIRST.placeKey, { status: 'idle' }, NOW)).toBeNull();
     });
 
-    it('방문 표시한 성지의 블록을 받으면 도감에 남는다', () => {
-        visit(FIRST);
-        expect(slotState(FIRST, listCollected(), visitedPlaceKeys())).toBe('available');
-        const got = collectBlock(FIRST.placeKey, 1_800_000_000_000);
-        expect(got).toEqual({ placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAt: 1_800_000_000_000 });
-        expect(slotState(FIRST, listCollected(), visitedPlaceKeys())).toBe('collected');
-        expect(setProgress(SET, listCollected())).toEqual({ got: 1, total: 9, percent: 11 });
+    it('확인한 지 5분이 넘은 위치로는 받을 수 없다', () => {
+        const old = standing(FIRST, 0, NOW - LOCATION_FRESH_MS - 1);
+        expect(slotInfo(FIRST, [], new Set(), old, NOW)).toEqual({ state: 'locked' });
+        expect(collectBlock(FIRST.placeKey, old, NOW)).toBeNull();
+        expect(collectBlock(FIRST.placeKey, standing(FIRST, 0, NOW - LOCATION_FRESH_MS), NOW)?.proof).toBe('location');
+    });
+
+    it.each<BlockLocation>([{ status: 'denied' }, { status: 'unavailable' }, { status: 'imprecise', accuracy: 900 }])(
+        '위치를 못 쓰면(%o) 방문 체크로 대신 받고 위치 확인 안 됨으로 남는다', (location) => {
+            expect(slotInfo(FIRST, [], visitedPlaceKeys(), location, NOW)).toEqual({ state: 'locked' });
+            expect(collectBlock(FIRST.placeKey, location, NOW)).toBeNull();
+            visit(FIRST);
+            expect(slotInfo(FIRST, [], visitedPlaceKeys(), location, NOW)).toEqual({ state: 'available', proof: 'visit' });
+            expect(collectBlock(FIRST.placeKey, location, NOW)?.proof).toBe('visit');
+        });
+});
+
+describe('기기에 위치 묻기', () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
+    const install = (getCurrentPosition: unknown) => Object.defineProperty(navigator, 'geolocation', { configurable: true, value: getCurrentPosition ? { getCurrentPosition } : undefined });
+    afterEach(() => { if (original) Object.defineProperty(navigator, 'geolocation', original); else delete (navigator as unknown as Record<string, unknown>).geolocation; });
+
+    it('정확한 위치는 그대로 돌려준다', async () => {
+        install((done: (p: unknown) => void) => done({ coords: { latitude: 37.5, longitude: 127, accuracy: 12.4 } }));
+        expect(await readBlockLocation(() => NOW)).toEqual({ status: 'ok', lat: 37.5, lng: 127, accuracy: 12, at: NOW });
+    });
+
+    it('오차가 150m보다 크면 믿지 않는다', async () => {
+        install((done: (p: unknown) => void) => done({ coords: { latitude: 37.5, longitude: 127, accuracy: 2400 } }));
+        expect(await readBlockLocation()).toEqual({ status: 'imprecise', accuracy: 2400 });
+    });
+
+    it('거절 · 실패 · 위치 기능이 없는 기기를 구분한다', async () => {
+        install((_: unknown, fail: (e: unknown) => void) => fail({ code: 1 }));
+        expect(await readBlockLocation()).toEqual({ status: 'denied' });
+        install((_: unknown, fail: (e: unknown) => void) => fail({ code: 3 }));
+        expect(await readBlockLocation()).toEqual({ status: 'unavailable' });
+        install(null);
+        expect(await readBlockLocation()).toEqual({ status: 'unavailable' });
+    });
+});
+
+describe('블록 받기', () => {
+    it('도감에 없는 장소는 그곳에 있어도 받을 수 없다', () => {
+        visit({ placeKey: 'kride-media-1', title: '다른 곳', lat: 37.5, lng: 127 });
+        expect(collectBlock('kride-media-1', NO_GPS)).toBeNull();
+        expect(collectBlock('kride-media-1', standing({ lat: 37.5, lng: 127 }, 0), NOW)).toBeNull();
     });
 
     it('두 번 받아도 처음 받은 기록이 그대로다', () => {
         visit(FIRST);
-        collectBlock(FIRST.placeKey, 1_800_000_000_000);
-        expect(collectBlock(FIRST.placeKey, 1_900_000_000_000)?.collectedAt).toBe(1_800_000_000_000);
+        collectBlock(FIRST.placeKey, NO_GPS, 1_800_000_000_000);
+        expect(collectBlock(FIRST.placeKey, NO_GPS, 1_900_000_000_000)?.collectedAt).toBe(1_800_000_000_000);
         expect(listCollected()).toHaveLength(1);
     });
 
     it('합칠 때 같은 장소는 먼저 받은 것을 남기고 받은 순서로 늘어놓는다', () => {
-        const a: CollectedBlock = { placeKey: 'p1', blockId: 'gate', title: '가', collectedAt: 200 };
-        const b: CollectedBlock = { placeKey: 'p1', blockId: 'gate', title: '가', collectedAt: 100 };
-        const c: CollectedBlock = { placeKey: 'p0', blockId: 'tree', title: '나', collectedAt: 150 };
+        const a: CollectedBlock = { placeKey: 'p1', blockId: 'gate', title: '가', collectedAt: 200, proof: 'visit' };
+        const b: CollectedBlock = { placeKey: 'p1', blockId: 'gate', title: '가', collectedAt: 100, proof: 'visit' };
+        const c: CollectedBlock = { placeKey: 'p0', blockId: 'tree', title: '나', collectedAt: 150, proof: 'location' };
         expect(mergeCollected([a], [b, c])).toEqual([b, c]);
+    });
+
+    it('합칠 때 한쪽이라도 위치로 확인했으면 그 표시가 남는다', () => {
+        const mine: CollectedBlock = { placeKey: 'p1', blockId: 'gate', title: '가', collectedAt: 100, proof: 'location' };
+        const fromOldServer: CollectedBlock = { placeKey: 'p1', blockId: 'gate', title: '가', collectedAt: 100, proof: 'visit' };
+        expect(mergeCollected([fromOldServer], [mine])).toEqual([mine]);
+        expect(mergeCollected([mine], [fromOldServer])).toEqual([mine]);
+    });
+
+    it('3단계 전에 받아 확인 표시가 없는 블록은 방문 체크로 본다', () => {
+        localStorage.setItem('kride:block-book.v1', JSON.stringify([{ placeKey: 'p2', blockId: 'gate', title: '가', collectedAt: 5 }]));
+        expect(listCollected()).toEqual([{ placeKey: 'p2', blockId: 'gate', title: '가', collectedAt: 5, proof: 'visit' }]);
     });
 
     it('망가진 저장 값은 건너뛴다', () => {
@@ -90,7 +174,7 @@ describe('블록 받기', () => {
 
     it('받은 블록은 계정마다 따로 보관한다', () => {
         selectTravelOwner('1');
-        replaceCollected([{ placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAt: 10 }]);
+        replaceCollected([{ placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAt: 10, proof: 'location' }]);
         expect(listCollected()).toHaveLength(1);
         selectTravelOwner('2');
         expect(listCollected()).toEqual([]);
@@ -106,28 +190,38 @@ describe('계정과 맞추기', () => {
 
     it('이 기기에서 받은 블록을 올리고, 서버에 있던 블록과 합쳐 보여 준다', async () => {
         selectTravelOwner('42');
-        visit(FIRST);
-        collectBlock(FIRST.placeKey, 1_800_000_000_000);
+        collectBlock(FIRST.placeKey, standing(FIRST, 20), NOW);
         const uploads: unknown[] = [];
         mockedFetch.mockImplementation(answer((init) => {
             uploads.push(JSON.parse(String(init?.body)));
             return ok([
-                { placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAtMs: 1_800_000_000_000 },
-                { placeKey: SECOND.placeKey, blockId: 'gate', title: '조계사', collectedAtMs: 1_700_000_000_000 },
+                { placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAtMs: 1_800_000_000_000, verifiedBy: 'LOCATION' },
+                { placeKey: SECOND.placeKey, blockId: 'gate', title: '조계사', collectedAtMs: 1_700_000_000_000, verifiedBy: 'VISIT_CHECK' },
             ]);
         }));
 
         await syncAccount('42');
         await flush();
 
-        expect(uploads).toEqual([{ souvenirs: [{ placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAtMs: 1_800_000_000_000 }] }]);
-        expect(listCollected().map((b) => b.placeKey)).toEqual([SECOND.placeKey, FIRST.placeKey]);
+        expect(uploads).toEqual([{ souvenirs: [{ placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAtMs: 1_800_000_000_000, verifiedBy: 'LOCATION' }] }]);
+        expect(listCollected().map((b) => [b.placeKey, b.proof])).toEqual([[SECOND.placeKey, 'visit'], [FIRST.placeKey, 'location']]);
+    });
+
+    it('확인 표시를 모르는 옛 서버와 맞춰도 위치 확인 표시가 지워지지 않는다', async () => {
+        selectTravelOwner('42');
+        collectBlock(FIRST.placeKey, standing(FIRST, 20), NOW);
+        mockedFetch.mockImplementation(answer(() => ok([{ placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAtMs: NOW }])));
+
+        await syncAccount('42');
+        await flush();
+
+        expect(listCollected()).toEqual([{ placeKey: FIRST.placeKey, blockId: 'pavilion', title: '북악팔각정', collectedAt: NOW, proof: 'location' }]);
     });
 
     it('서버가 블록 주소를 아직 모르거나 실패해도 여행 맞추기는 끝나고 이 기기의 블록은 남는다', async () => {
         selectTravelOwner('42');
         visit(FIRST);
-        collectBlock(FIRST.placeKey, 1_800_000_000_000);
+        collectBlock(FIRST.placeKey, NO_GPS, 1_800_000_000_000);
         mockedFetch.mockImplementation(answer(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({ message: 'Not Found' }) })));
 
         await expect(syncAccount('42')).resolves.toBeUndefined();
@@ -144,16 +238,16 @@ describe('계정과 맞추기', () => {
         uploads.length = 0;
 
         visit(SECOND);
-        collectBlock(SECOND.placeKey, 1_800_000_000_000);
+        collectBlock(SECOND.placeKey, NO_GPS, 1_800_000_000_000);
         await flush();
 
-        expect(uploads).toEqual([{ souvenirs: [{ placeKey: SECOND.placeKey, blockId: 'gate', title: '조계사', collectedAtMs: 1_800_000_000_000 }] }]);
+        expect(uploads).toEqual([{ souvenirs: [{ placeKey: SECOND.placeKey, blockId: 'gate', title: '조계사', collectedAtMs: 1_800_000_000_000, verifiedBy: 'VISIT_CHECK' }] }]);
     });
 
     it('맞추기 전(손님)에는 서버에 올리지 않는다', () => {
         setBlockRemote(null);
         visit(FIRST);
-        collectBlock(FIRST.placeKey);
+        collectBlock(FIRST.placeKey, NO_GPS);
         expect(mockedFetch).not.toHaveBeenCalled();
     });
 });

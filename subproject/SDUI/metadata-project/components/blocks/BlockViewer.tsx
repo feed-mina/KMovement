@@ -10,7 +10,13 @@ interface Props {
     model: BlockModel;
     /** 처음에 천천히 돌릴지. '움직임 줄이기'를 켠 기기에서는 돌리지 않는다. */
     autoRotate?: boolean;
+    /** 받는 순간 연출: 칸이 아래층부터 위에서 내려와 쌓인다. '움직임 줄이기'를 켠 기기에서는 바로 완성된 모습을 보여 준다. */
+    assemble?: boolean;
 }
+
+/** 쌓이는 연출 전체 길이와 칸 하나가 내려앉는 시간(밀리초). */
+const ASSEMBLE_MS = 1500;
+const PIECE_MS = 450;
 
 const HINT: Record<Phase, string> = {
     loading: '블록을 불러오는 중…',
@@ -32,7 +38,7 @@ function canUseWebGL(): boolean {
  * 3D 그리기 도구는 이 조각이 실제로 뜰 때만 내려받는다(다른 화면의 무게를 늘리지 않는다).
  * 3D를 못 쓰는 기기에서는 앞모습 그림으로 대신한다.
  */
-export default function BlockViewer({ model, autoRotate = true }: Props) {
+export default function BlockViewer({ model, autoRotate = true, assemble = false }: Props) {
     const stageRef = useRef<HTMLDivElement>(null);
     const rotateRef = useRef<(delta: number) => void>(() => {});
     const [phase, setPhase] = useState<Phase>('loading');
@@ -103,6 +109,24 @@ export default function BlockViewer({ model, autoRotate = true }: Props) {
                 controls.update();
                 rotateRef.current = (delta) => { stopSpin(); mesh.rotation.y += delta; };
 
+                // 받는 순간 연출. 낮은 칸부터 차례로, 위에서 떨어져 제자리에 앉는다.
+                let assembleFrom = assemble && !calm ? performance.now() : 0;
+                const drop = model.size[1] * 0.8 + 3;
+                const stepAssemble = () => {
+                    const elapsed = performance.now() - assembleFrom;
+                    const done = elapsed >= ASSEMBLE_MS;
+                    for (let i = 0; i < instances.count; i++) {
+                        const x = instances.positions[i * 3], y = instances.positions[i * 3 + 1], z = instances.positions[i * 3 + 2];
+                        const delay = (y / model.size[1]) * (ASSEMBLE_MS - PIECE_MS);
+                        const t = done ? 1 : Math.min(1, (elapsed - delay) / PIECE_MS);
+                        if (t <= 0) matrix.makeScale(0, 0, 0);
+                        else matrix.makeTranslation(x, y + (1 - t) ** 3 * drop, z);
+                        mesh.setMatrixAt(i, matrix);
+                    }
+                    mesh.instanceMatrix.needsUpdate = true;
+                    if (done) assembleFrom = 0;
+                };
+
                 const resize = () => {
                     const width = stage.clientWidth;
                     const height = stage.clientHeight;
@@ -121,6 +145,7 @@ export default function BlockViewer({ model, autoRotate = true }: Props) {
                 const tick = () => {
                     frame = 0;
                     if (disposed || !onScreen || document.hidden) return;
+                    if (assembleFrom) stepAssemble();
                     controls.update();
                     renderer.render(scene, camera);
                     frame = requestAnimationFrame(tick);
@@ -160,7 +185,7 @@ export default function BlockViewer({ model, autoRotate = true }: Props) {
             disposed = true;
             cleanup();
         };
-    }, [model, autoRotate]);
+    }, [model, autoRotate, assemble]);
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -179,7 +204,7 @@ export default function BlockViewer({ model, autoRotate = true }: Props) {
                 onKeyDown={onKeyDown}
             >
                 {phase !== 'ready' && (
-                    <div className="block-viewer__fallback">
+                    <div className={`block-viewer__fallback${assemble ? ' block-viewer__fallback--assemble' : ''}`}>
                         <BlockFlatPreview model={model} decorative />
                     </div>
                 )}

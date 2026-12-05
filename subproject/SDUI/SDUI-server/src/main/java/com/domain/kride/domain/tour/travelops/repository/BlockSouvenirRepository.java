@@ -23,10 +23,10 @@ public class BlockSouvenirRepository {
 
     public List<BlockSouvenir> list(long user) {
         return jdbc.query("""
-                SELECT place_key, block_id, title, collected_at
+                SELECT place_key, block_id, title, collected_at, verified_by
                 FROM user_block_souvenir WHERE user_sqno=:user ORDER BY collected_at, souvenir_id
                 """, Map.of("user", user), (rs, n) -> new BlockSouvenir(rs.getString("place_key"), rs.getString("block_id"),
-                rs.getString("title"), rs.getTimestamp("collected_at").getTime()));
+                rs.getString("title"), rs.getTimestamp("collected_at").getTime(), rs.getString("verified_by")));
     }
 
     public int count(long user) {
@@ -37,11 +37,11 @@ public class BlockSouvenirRepository {
     /** 같은 장소의 블록을 이미 받았으면 아무것도 바꾸지 않는다(처음 받은 기록이 남는다). 새로 넣은 줄 수를 돌려준다. */
     public int insertIfAbsent(long user, BlockSouvenir s) {
         return jdbc.update("""
-                INSERT INTO user_block_souvenir(user_sqno, place_key, block_id, title, collected_at)
-                VALUES (:user, :key, :block, :title, :at)
+                INSERT INTO user_block_souvenir(user_sqno, place_key, block_id, title, collected_at, verified_by)
+                VALUES (:user, :key, :block, :title, :at, :verified)
                 ON CONFLICT (user_sqno, place_key) DO NOTHING
                 """, new MapSqlParameterSource().addValue("user", user).addValue("key", s.placeKey())
                 .addValue("block", s.blockId()).addValue("title", s.title())
-                .addValue("at", new Timestamp(s.collectedAtMs())));
+                .addValue("at", new Timestamp(s.collectedAtMs())).addValue("verified", s.verifiedBy()));
     }
 }

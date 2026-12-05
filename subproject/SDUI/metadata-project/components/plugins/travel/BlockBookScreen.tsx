@@ -1,17 +1,41 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScreenControllerProps } from '@/components/screens/types';
 import BlockViewer from '@/components/blocks/BlockViewer';
 import BlockFlatPreview from '@/components/blocks/BlockFlatPreview';
 import { BLOCK_SETS, blockShape, findBlockPlace, type BlockPlace } from '@/lib/blocks/blockCatalog';
-import { collectBlock, listCollected, setProgress, slotState, visitedPlaceKeys, type CollectedBlock } from '@/lib/blocks/blockBook';
+import { collectBlock, listCollected, setProgress, slotInfo, visitedPlaceKeys, type CollectedBlock } from '@/lib/blocks/blockBook';
+import { COLLECT_RADIUS_M, distanceMeters, formatDistance, readBlockLocation, type BlockLocation } from '@/lib/blocks/blockLocation';
 import { useTravelAccountSync, useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
 
 const DAY = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
-/** 내 성지 도감 (새 화면 /view/BLOCK_BOOK). 방문 표시한 성지의 블록 기념품을 받고 모아 본다. */
+const FALLBACK_NOTE = `방문 체크한 성지의 블록은 받을 수 있지만 '위치 확인 안 됨'으로 남아요.`;
+
+/** 위치 안내 한 줄. 가까운 성지는 아직 못 받은 곳 가운데서 고른다. */
+function locationNote(location: BlockLocation, collected: CollectedBlock[]): string {
+    switch (location.status) {
+        case 'idle': return `성지 ${COLLECT_RADIUS_M}m 안에 있으면 블록을 받을 수 있어요. 위치는 이 기기에서 거리 계산에만 써요.`;
+        case 'asking': return '위치를 확인하는 중…';
+        case 'denied': return `위치를 쓸 수 없어요(허락되지 않음). ${FALLBACK_NOTE}`;
+        case 'unavailable': return `위치를 알아내지 못했어요. ${FALLBACK_NOTE}`;
+        case 'imprecise': return `위치가 정확하지 않아요(오차 약 ${location.accuracy}m). ${FALLBACK_NOTE}`;
+        case 'ok': {
+            const left = BLOCK_SETS.flatMap((set) => set.places)
+                .filter((place) => !collected.some((block) => block.placeKey === place.placeKey))
+                .map((place) => ({ place, meters: distanceMeters(location, place) }))
+                .sort((a, b) => a.meters - b.meters)[0];
+            if (!left) return '위치를 확인했어요. 이 도감의 블록을 모두 받았어요.';
+            return left.meters <= COLLECT_RADIUS_M
+                ? `${left.place.title}에 도착했어요. 블록을 받아 보세요.`
+                : `위치를 확인했어요. 가장 가까운 성지는 ${left.place.title} · ${formatDistance(left.meters)}`;
+        }
+    }
+}
+
+/** 내 성지 도감 (새 화면 /view/BLOCK_BOOK). 성지 반경 안에 있을 때 블록 기념품을 받고 모아 본다. */
 export default function BlockBookScreen(_props: ScreenControllerProps) {
     const identity = useTravelIdentity();
     if (identity === 'loading') return <p role="status">로그인 상태를 확인하는 중…</p>;
@@ -24,6 +48,12 @@ function BlockBookContent() {
     const [collected, setCollected] = useState<CollectedBlock[] | null>(null);
     const [visited, setVisited] = useState<Set<string>>(new Set());
     const [openKey, setOpenKey] = useState<string | null>(null);
+    const [location, setLocation] = useState<BlockLocation>({ status: 'idle' });
+    /** 방금 받은 칸. 이 칸을 열어 둔 동안 쌓이는 연출과 축하 문구를 보여 준다. */
+    const [justGot, setJustGot] = useState<string | null>(null);
+    const detailRef = useRef<HTMLElement>(null);
+    const alive = useRef(true);
+    useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
     const reload = useCallback(() => {
         setCollected(listCollected());
@@ -39,10 +69,22 @@ function BlockBookContent() {
 
     if (collected === null) return <div className="page-wrap block-book"><p role="status">도감을 불러오는 중…</p></div>;
 
+    const checkLocation = async () => {
+        setLocation({ status: 'asking' });
+        const next = await readBlockLocation();
+        if (alive.current) setLocation(next);
+    };
+    const open = (placeKey: string | null) => { setOpenKey(placeKey); setJustGot(null); };
     const receive = (place: BlockPlace) => {
-        if (!collectBlock(place.placeKey)) return;
+        if (!collectBlock(place.placeKey, location)) {
+            // 확인한 위치가 오래됐다. 다시 확인하게 한다.
+            setLocation({ status: 'idle' });
+            return;
+        }
         reload();
         setOpenKey(place.placeKey);
+        setJustGot(place.placeKey);
+        queueMicrotask(() => detailRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }));
     };
     const openPlace = openKey ? findBlockPlace(openKey) : undefined;
     const openBlock = openKey ? collected.find((block) => block.placeKey === openKey) : undefined;
@@ -57,9 +99,16 @@ function BlockBookContent() {
                 <div>
                     <span className="trip-live__eyebrow">마이 · 블록 기념품</span>
                     <h1>내 성지 도감</h1>
-                    <p>여행 중 &lsquo;방문함&rsquo;으로 표시한 성지의 블록을 받을 수 있어요. {saveNote}</p>
+                    <p>성지에 가서 위치를 확인하면 블록을 받을 수 있어요. {saveNote}</p>
                 </div>
             </header>
+
+            <section className="block-book__where" data-status={location.status} aria-label="내 위치">
+                <p role="status">{locationNote(location, collected)}</p>
+                <button type="button" className="trip-btn trip-btn--primary" disabled={location.status === 'asking'} onClick={checkLocation}>
+                    {location.status === 'idle' || location.status === 'asking' ? '내 위치 확인' : '위치 다시 확인'}
+                </button>
+            </section>
 
             {BLOCK_SETS.map((set) => {
                 const progress = setProgress(set, collected);
@@ -77,27 +126,28 @@ function BlockBookContent() {
                         </div>
                         <ul className="block-book__grid">
                             {set.places.map((place) => {
-                                const state = slotState(place, collected, visited);
+                                const slot = slotInfo(place, collected, visited, location);
                                 const shape = blockShape(place.blockId);
                                 const picture = shape ? <BlockFlatPreview model={shape} decorative /> : null;
-                                if (state === 'locked') {
+                                if (slot.state === 'locked') {
                                     return (
                                         <li key={place.placeKey} className="block-slot block-slot--locked">
                                             <div className="block-slot__picture">{picture}</div>
                                             <strong>{place.title}</strong>
-                                            <small>아직 못 받았어요</small>
+                                            <small>{slot.distanceM === undefined ? '아직 못 받았어요' : `${formatDistance(slot.distanceM)} 떨어져 있어요`}</small>
                                         </li>
                                     );
                                 }
-                                const got = state === 'collected' ? collected.find((block) => block.placeKey === place.placeKey) : undefined;
+                                const got = slot.state === 'collected' ? collected.find((block) => block.placeKey === place.placeKey) : undefined;
                                 return (
-                                    <li key={place.placeKey} className={`block-slot block-slot--${state}`}>
+                                    <li key={place.placeKey} className={`block-slot block-slot--${slot.state}`}>
                                         <button type="button" className="block-slot__button"
                                             aria-expanded={got ? openKey === place.placeKey : undefined}
-                                            onClick={() => (got ? setOpenKey(openKey === place.placeKey ? null : place.placeKey) : receive(place))}>
+                                            onClick={() => (got ? open(openKey === place.placeKey ? null : place.placeKey) : receive(place))}>
                                             <span className="block-slot__picture">{picture}</span>
                                             <strong>{place.title}</strong>
-                                            <small>{got ? `${DAY.format(got.collectedAt)}에 받음` : '방문했어요 · 블록 받기'}</small>
+                                            <small>{got ? `${DAY.format(got.collectedAt)}에 받음` : slot.state === 'available' && slot.proof === 'location' ? '여기 있어요 · 블록 받기' : '방문 체크 · 블록 받기'}</small>
+                                            {(got ? got.proof === 'visit' : slot.state === 'available' && slot.proof === 'visit') && <em className="block-slot__mark">위치 확인 안 됨</em>}
                                         </button>
                                     </li>
                                 );
@@ -108,16 +158,18 @@ function BlockBookContent() {
             })}
 
             {openPlace && openBlock && openShape && (
-                <section className="block-book__detail" aria-label={`${openPlace.title} 블록`}>
+                <section ref={detailRef} className={`block-book__detail${justGot === openKey ? ' block-book__detail--new' : ''}`} aria-label={`${openPlace.title} 블록`}>
                     <div className="block-book__detail-head">
                         <h2>{openPlace.title}</h2>
-                        <button type="button" className="trip-btn" onClick={() => setOpenKey(null)}>닫기</button>
+                        <button type="button" className="trip-btn" onClick={() => open(null)}>닫기</button>
                     </div>
-                    <BlockViewer model={openShape} />
+                    {justGot === openKey && <p className="block-book__got" role="status">{openShape.name} 블록을 받았어요!</p>}
+                    <BlockViewer model={openShape} assemble={justGot === openKey} />
                     <dl className="block-preview__facts">
                         <div><dt>블록</dt><dd>{openShape.name}</dd></div>
                         <div><dt>받은 날</dt><dd>{DAY.format(openBlock.collectedAt)}</dd></div>
                         <div><dt>장소</dt><dd>{openPlace.addr}</dd></div>
+                        <div><dt>확인</dt><dd>{openBlock.proof === 'location' ? `위치 확인됨 (성지 ${COLLECT_RADIUS_M}m 안)` : '위치 확인 안 됨 (방문 체크로 받음)'}</dd></div>
                     </dl>
                 </section>
             )}

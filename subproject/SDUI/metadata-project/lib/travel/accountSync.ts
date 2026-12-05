@@ -13,7 +13,8 @@ import { ACCOUNT_KEY, selectTravelOwner, travelOwner, travelStorageKey, needsLeg
 export { ACCOUNT_KEY };
 
 interface ServerPlace { id: string; title: string; addr?: string | null; lat: number; lng: number; areaCode?: string | null; contentTypeId?: string | null; savedAt?: string | null }
-interface ServerBlock { placeKey: string; blockId: string; title: string; collectedAtMs: number }
+/** verifiedBy 는 V134 부터 있다. 그 전 서버는 보내지 않는다(방문 체크로 본다). */
+interface ServerBlock { placeKey: string; blockId: string; title: string; collectedAtMs: number; verifiedBy?: string | null }
 interface ServerTrip { id: number; title: string; travelDate: string; source: 'saved' | 'route'; createdAt?: string | null; stops: Trip['stops'] }
 
 let syncedFor: string | null = null;
@@ -101,14 +102,14 @@ const BLOCK_IMPORT_MAX = 200;
 async function pushBlocks(account: string, signal: AbortSignal, blocks: CollectedBlock[]): Promise<CollectedBlock[]> {
     const server = await requestFor<ServerBlock[]>(account, signal, '/api/v1/travel/me/block-souvenirs/import', {
         method: 'POST',
-        body: json({ souvenirs: blocks.map((b) => ({ placeKey: b.placeKey, blockId: b.blockId, title: b.title, collectedAtMs: b.collectedAt })) }),
+        body: json({ souvenirs: blocks.map((b) => ({ placeKey: b.placeKey, blockId: b.blockId, title: b.title, collectedAtMs: b.collectedAt, verifiedBy: b.proof === 'location' ? 'LOCATION' : 'VISIT_CHECK' })) }),
     });
     if (!Array.isArray(server)) throw new Error('Block sync interrupted');
-    return server.map((b) => ({ placeKey: b.placeKey, blockId: b.blockId, title: b.title, collectedAt: b.collectedAtMs }));
+    return server.map((b) => ({ placeKey: b.placeKey, blockId: b.blockId, title: b.title, collectedAt: b.collectedAtMs, proof: b.verifiedBy === 'LOCATION' ? 'location' : 'visit' }));
 }
 
 /**
- * 블록 기념품(V133)을 계정과 맞춘다. 이 기기에 모은 것을 올리고, 서버에 있던 것과 합쳐 보여 준다.
+ * 블록 기념품(V133 · V134)을 계정과 맞춘다. 이 기기에 모은 것을 올리고, 서버에 있던 것과 합쳐 보여 준다.
  * 저장 장소 · 여행 기록 맞추기와 따로 돈다: 서버가 아직 이 주소를 모르거나 실패해도 그쪽은 그대로 끝난다.
  */
 async function syncBlocks(account: string, signal: AbortSignal): Promise<void> {
