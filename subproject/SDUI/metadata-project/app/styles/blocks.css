@@ -1,0 +1,17 @@
+/* 블록 기념품: 3D 뷰어 · 앞모습 그림 · 미리보기 화면 */
+.block-viewer { display: grid; gap: 6px; }
+.block-viewer__stage { position: relative; width: 100%; height: clamp(240px, 52vh, 420px); border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-subtle); overflow: hidden; }
+.block-viewer__stage:focus-visible { outline: 3px solid var(--focus-outline); outline-offset: 3px; }
+.block-viewer__canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.block-viewer__canvas:active { cursor: grabbing; }
+.block-viewer__fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; }
+.block-viewer__fallback .block-flat { width: min(70%, 300px); }
+.block-viewer__hint { margin: 0; font-size: 11px; color: var(--text-muted); text-align: center; }
+.block-flat { display: grid; width: 100%; }
+.block-flat__cell { aspect-ratio: 1; }
+.block-preview { display: grid; gap: 14px; max-width: 760px; margin: 0 auto; padding: 16px 16px calc(24px + var(--kride-tabbar-h, 0px) + var(--kride-safe-bottom, 0px)); }
+.block-preview__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.block-preview__facts div { padding: 10px 12px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-card); }
+.block-preview__facts dt { font-size: 11px; color: var(--text-muted); }
+.block-preview__facts dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--text-strong); }
+@media (max-width: 420px) { .block-preview__facts { grid-template-columns: 1fr; } }
