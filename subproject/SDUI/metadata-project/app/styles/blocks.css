@@ -43,3 +43,17 @@
 .block-book__detail-head h2 { margin: 0; font-size: 16px; color: var(--text-strong); }
 .block-book__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .block-book__bar span { transition: none; } }
+
+/* 3단계: 위치 확인 · 받는 순간 연출 */
+.block-book__where { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--border-hair); border-radius: var(--kride-radius-md); background: var(--surface-card); }
+.block-book__where p { flex: 1 1 220px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-strong); }
+.block-book__where[data-status="ok"] { border-color: var(--info); background: var(--info-soft); }
+.block-slot__mark { padding: 1px 6px; border: 1px solid var(--border-strong); border-radius: var(--kride-radius-pill); font-size: 10px; font-style: normal; color: var(--text-muted); }
+.block-book__detail .block-preview__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.block-book__got { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-strong); text-align: center; animation: block-got .5s ease-out both; }
+.block-book__detail--new { border-color: var(--semantic-accent); }
+.block-viewer__fallback--assemble .block-flat { animation: block-flat-drop .7s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes block-got { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes block-flat-drop { from { opacity: 0; transform: translateY(-28px) scale(.9); } to { opacity: 1; transform: none; } }
+@media (max-width: 420px) { .block-book__detail .block-preview__facts { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .block-book__got, .block-viewer__fallback--assemble .block-flat { animation: none; } }

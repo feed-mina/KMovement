@@ -21,7 +21,7 @@ jest.mock('three', () => {
         __esModule: true,
         SRGBColorSpace: 'srgb',
         Vector3,
-        Matrix4: class { makeTranslation() { return this; } },
+        Matrix4: class { makeTranslation() { return this; } makeScale() { return this; } },
         Color: class { setRGB() { return this; } },
         Scene: class { add = jest.fn(); },
         BoxGeometry: Disposable,
@@ -118,6 +118,47 @@ describe('블록 뷰어', () => {
         render(<BlockViewer model={SAMPLE_GATE} />);
         await screen.findByText('끌어서 돌려 보세요 · 방향키 ← →');
         expect(mockThree.controls[0].autoRotate).toBe(false);
+        window.matchMedia = original;
+    });
+});
+
+describe('받는 순간 연출', () => {
+    it('칸을 숨겼다가 차례로 제자리에 놓고, 끝나면 더 움직이지 않는다', async () => {
+        setWebGL(true);
+        let clock = 1000;
+        const nowSpy = jest.spyOn(performance, 'now').mockImplementation(() => clock);
+        const frames: FrameRequestCallback[] = [];
+        const rafSpy = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { frames.push(cb); return frames.length; });
+        const step = () => frames.splice(0).forEach((cb) => cb(clock));
+
+        render(<BlockViewer model={SAMPLE_GATE} assemble />);
+        await screen.findByText('끌어서 돌려 보세요 · 방향키 ← →');
+        const mesh = mockThree.meshes[0] as unknown as { count: number; setMatrixAt: jest.Mock };
+        const afterSetup = mesh.setMatrixAt.mock.calls.length;
+        expect(afterSetup).toBe(mesh.count);
+
+        step();
+        expect(mesh.setMatrixAt.mock.calls.length).toBe(afterSetup + mesh.count);
+        clock += 5000;
+        step();
+        const finished = mesh.setMatrixAt.mock.calls.length;
+        expect(finished).toBe(afterSetup + mesh.count * 2);
+        step();
+        expect(mesh.setMatrixAt.mock.calls.length).toBe(finished);
+
+        nowSpy.mockRestore();
+        rafSpy.mockRestore();
+    });
+
+    it('"움직임 줄이기"를 켠 기기에서는 연출 없이 바로 완성된 모습이다', async () => {
+        setWebGL(true);
+        const original = window.matchMedia;
+        window.matchMedia = jest.fn((query: string) => ({ matches: query.includes('reduce'), media: query })) as unknown as typeof window.matchMedia;
+        render(<BlockViewer model={SAMPLE_GATE} assemble />);
+        await screen.findByText('끌어서 돌려 보세요 · 방향키 ← →');
+        const mesh = mockThree.meshes[0] as unknown as { count: number; setMatrixAt: jest.Mock };
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        expect(mesh.setMatrixAt.mock.calls.length).toBe(mesh.count);
         window.matchMedia = original;
     });
 });

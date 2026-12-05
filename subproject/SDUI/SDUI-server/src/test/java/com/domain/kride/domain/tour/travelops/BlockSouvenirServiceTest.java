@@ -26,7 +26,7 @@ class BlockSouvenirServiceTest {
     private final BlockSouvenirService service = new BlockSouvenirService(repository);
 
     private static BlockSouvenir souvenir(String placeKey, Long at) {
-        return new BlockSouvenir(placeKey, "pavilion", "북악팔각정", at);
+        return new BlockSouvenir(placeKey, "pavilion", "북악팔각정", at, "LOCATION");
     }
 
     @Test
@@ -62,15 +62,24 @@ class BlockSouvenirServiceTest {
     }
 
     @Test
+    void 확인_방법은_위치와_방문_체크_둘뿐이고_모르는_값은_방문_체크로_본다() {
+        long now = 1_800_000_000_000L;
+        assertThat(BlockSouvenirService.clean(new BlockSouvenir("kride-media-1", "pavilion", "가", null, "LOCATION"), now).verifiedBy()).isEqualTo("LOCATION");
+        assertThat(BlockSouvenirService.clean(new BlockSouvenir("kride-media-1", "pavilion", "가", null, "VISIT_CHECK"), now).verifiedBy()).isEqualTo("VISIT_CHECK");
+        assertThat(BlockSouvenirService.clean(new BlockSouvenir("kride-media-1", "pavilion", "가", null, null), now).verifiedBy()).isEqualTo("VISIT_CHECK");
+        assertThat(BlockSouvenirService.clean(new BlockSouvenir("kride-media-1", "pavilion", "가", null, "location"), now).verifiedBy()).isEqualTo("VISIT_CHECK");
+    }
+
+    @Test
     void 잘못된_입력은_거절한다() {
         long now = 1_800_000_000_000L;
-        assertThatThrownBy(() -> BlockSouvenirService.clean(new BlockSouvenir(" ", "pavilion", "가", null), now))
+        assertThatThrownBy(() -> BlockSouvenirService.clean(new BlockSouvenir(" ", "pavilion", "가", null, null), now))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> BlockSouvenirService.clean(new BlockSouvenir("kride media", "pavilion", "가", null), now))
+        assertThatThrownBy(() -> BlockSouvenirService.clean(new BlockSouvenir("kride media", "pavilion", "가", null, null), now))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> BlockSouvenirService.clean(new BlockSouvenir("kride-media-1", "Pavilion!", "가", null), now))
+        assertThatThrownBy(() -> BlockSouvenirService.clean(new BlockSouvenir("kride-media-1", "Pavilion!", "가", null, null), now))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> BlockSouvenirService.clean(new BlockSouvenir("kride-media-1", "pavilion", "", null), now))
+        assertThatThrownBy(() -> BlockSouvenirService.clean(new BlockSouvenir("kride-media-1", "pavilion", "", null, null), now))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

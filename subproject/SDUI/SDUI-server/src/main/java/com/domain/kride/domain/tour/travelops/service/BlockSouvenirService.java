@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * 블록 기념품(V133) 규칙. 받은 기록은 쌓이기만 한다.
+ * 블록 기념품(V133 · V134) 규칙. 받은 기록은 쌓이기만 한다.
  * 잘못된 입력은 IllegalArgumentException → 400 (GlobalExceptionHandler).
  */
 @Service
@@ -20,6 +20,10 @@ public class BlockSouvenirService {
     static final long EARLIEST_MS = 1_577_836_800_000L;
     /** 기기 시계가 조금 빠른 것은 봐준다. */
     static final long CLOCK_SKEW_MS = 60_000L;
+    /** 성지 반경 안에서 기기 위치로 확인하고 받음. */
+    public static final String VERIFIED_LOCATION = "LOCATION";
+    /** 방문 체크로 받음(위치 확인 안 됨). 값이 없거나 모르는 값일 때의 기본. */
+    public static final String VERIFIED_VISIT_CHECK = "VISIT_CHECK";
 
     private final BlockSouvenirRepository souvenirs;
 
@@ -53,7 +57,8 @@ public class BlockSouvenirService {
         if (!blockId.matches("[a-z0-9-]+")) throw new IllegalArgumentException("blockId has invalid characters");
         Long at = s.collectedAtMs();
         long collected = at == null || at < EARLIEST_MS || at > now + CLOCK_SKEW_MS ? now : at;
-        return new BlockSouvenir(placeKey, blockId, text(s.title(), "title", 200), collected);
+        String verifiedBy = VERIFIED_LOCATION.equals(s.verifiedBy()) ? VERIFIED_LOCATION : VERIFIED_VISIT_CHECK;
+        return new BlockSouvenir(placeKey, blockId, text(s.title(), "title", 200), collected, verifiedBy);
     }
 
     private static String text(String v, String field, int max) {
