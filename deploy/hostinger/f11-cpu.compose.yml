@@ -28,6 +28,8 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       KRIDE_AI_MODEL: ${KRIDE_AI_MODEL:-}
       KRIDE_AI_TEST_USERS: ${KRIDE_AI_TEST_USERS:-}
+      KRIDE_BLOCK_VISION_MODEL: ${KRIDE_BLOCK_VISION_MODEL:-}
+      BLOCK_PHOTO_DAILY_LIMIT: ${BLOCK_PHOTO_DAILY_LIMIT:-3}
     volumes:
       - cpu-data:/data
     mem_limit: 4g

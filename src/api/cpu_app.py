@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from src.api.fastapi_server import app as source
 from src.api.public_itinerary import router
 from src.api.public_chat import router as chat_router
+from src.api.public_block import router as block_router
 
 ALLOWED={'/api/health','/api/ready','/api/route','/api/course','/api/facilities','/api/pois','/api/weather','/api/public/itinerary','/api/public/itinerary/video-context'}
 @asynccontextmanager
@@ -25,3 +26,5 @@ app.router.routes.extend(route for route in source.routes if getattr(route,'path
 if not any(getattr(route,'path',None)=='/api/public/itinerary' for route in app.routes):
     app.include_router(router)
 app.include_router(chat_router)
+# 블록 기념품 4단계: 사진 → 블록 (KRIDE_BLOCK_VISION_MODEL 이 없으면 503으로 닫혀 있다)
+app.include_router(block_router)
