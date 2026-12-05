@@ -1,6 +1,7 @@
 import { readSavedPlaces, readSavedIds, writeSavedIds, writeSavedDetails, isValidPlace, type SavedPlace } from './savedPlaces';
 import { listTrips, replaceAllTrips, setTripRemote, pendingTripDeletes, acknowledgeTripDeletion, type Trip } from './trips';
 import { json, travelRequest } from './travelApi';
+import { listCollected, mergeCollected, replaceCollected, setBlockRemote, type CollectedBlock } from '@/lib/blocks/blockBook';
 
 /**
  * 로그인했을 때 저장 장소·여행 기록을 계정(V131 표)과 맞춘다.
@@ -12,6 +13,7 @@ import { ACCOUNT_KEY, selectTravelOwner, travelOwner, travelStorageKey, needsLeg
 export { ACCOUNT_KEY };
 
 interface ServerPlace { id: string; title: string; addr?: string | null; lat: number; lng: number; areaCode?: string | null; contentTypeId?: string | null; savedAt?: string | null }
+interface ServerBlock { placeKey: string; blockId: string; title: string; collectedAtMs: number }
 interface ServerTrip { id: number; title: string; travelDate: string; source: 'saved' | 'route'; createdAt?: string | null; stops: Trip['stops'] }
 
 let syncedFor: string | null = null;
@@ -94,6 +96,32 @@ async function syncTrips(account: string, signal: AbortSignal): Promise<void> {
     replaceAllTrips(result);
 }
 
+const BLOCK_IMPORT_MAX = 200;
+/** 받은 블록을 서버에 올리고 서버가 합쳐 준 목록을 받는다. 받은 기록은 쌓이기만 해서 여러 번 올려도 결과가 같다. */
+async function pushBlocks(account: string, signal: AbortSignal, blocks: CollectedBlock[]): Promise<CollectedBlock[]> {
+    const server = await requestFor<ServerBlock[]>(account, signal, '/api/v1/travel/me/block-souvenirs/import', {
+        method: 'POST',
+        body: json({ souvenirs: blocks.map((b) => ({ placeKey: b.placeKey, blockId: b.blockId, title: b.title, collectedAtMs: b.collectedAt })) }),
+    });
+    if (!Array.isArray(server)) throw new Error('Block sync interrupted');
+    return server.map((b) => ({ placeKey: b.placeKey, blockId: b.blockId, title: b.title, collectedAt: b.collectedAtMs }));
+}
+
+/**
+ * 블록 기념품(V133)을 계정과 맞춘다. 이 기기에 모은 것을 올리고, 서버에 있던 것과 합쳐 보여 준다.
+ * 저장 장소 · 여행 기록 맞추기와 따로 돈다: 서버가 아직 이 주소를 모르거나 실패해도 그쪽은 그대로 끝난다.
+ */
+async function syncBlocks(account: string, signal: AbortSignal): Promise<void> {
+    const local = listCollected();
+    let server: CollectedBlock[] = [];
+    for (let i = 0; i === 0 || i < local.length; i += BLOCK_IMPORT_MAX) {
+        server = await pushBlocks(account, signal, local.slice(i, i + BLOCK_IMPORT_MAX));
+    }
+    if (signal.aborted || travelOwner() !== account) return;
+    // 올리는 사이에 새로 받은 블록이 있으면 함께 남긴다.
+    replaceCollected(mergeCollected(listCollected(), server));
+}
+
 /** Invalidate the old session before selecting a new local namespace. */
 export function prepareTravelAccount(account: string | null): void {
     if (travelOwner() === account) return;
@@ -103,6 +131,7 @@ export function prepareTravelAccount(account: string | null): void {
     running = null;
     syncedFor = null;
     setTripRemote(null);
+    setBlockRemote(null);
     selectTravelOwner(account);
 }
 type PlaceChange = { id: string; place: SavedPlace | null };
@@ -146,7 +175,7 @@ export function syncAccount(account: string, retry = false): Promise<void> {
     if (running) return running;
     if (syncedFor === account && !retry) return Promise.resolve();
     if (retry) {
-        generation++; controller?.abort(); syncedFor = null; setTripRemote(null);
+        generation++; controller?.abort(); syncedFor = null; setTripRemote(null); setBlockRemote(null);
     }
     const token = generation;
     const signal = (controller = new AbortController()).signal;
@@ -173,6 +202,8 @@ export function syncAccount(account: string, retry = false): Promise<void> {
             save: (trip) => pushTrip(trip, account, signal).then((pushed) => pushed?.serverId).catch(() => undefined),
             remove: () => { void flushTripDeletes(account, signal).catch(() => notifyTravelState()); },
         });
+        setBlockRemote((block) => { void pushBlocks(account, signal, [block]).catch(() => undefined); });
+        void syncBlocks(account, signal).catch(() => undefined);
     })().finally(() => { if (generation === token) running = null; });
     return running;
 }
@@ -193,5 +224,5 @@ export function pullSavedPlace(id: string): void {
     sendPlaces();
 }
 export function resetAccountSyncForTest(): void {
-    generation++; controller?.abort(); controller = null; syncedFor = null; running = null; setTripRemote(null); resetTravelOwnerForTest(); placeWrites = Promise.resolve();
+    generation++; controller?.abort(); controller = null; syncedFor = null; running = null; setTripRemote(null); setBlockRemote(null); resetTravelOwnerForTest(); placeWrites = Promise.resolve();
 }
