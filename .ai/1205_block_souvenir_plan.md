@@ -10,8 +10,8 @@
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
-| 1 | 블록 뷰어 한 개: 3D 그리기 도구(three) 도입, 손으로 만든 블록 1개를 돌려 본다 | 이 PR |
-| 2 | 도감 화면과 저장 구조: 작품별 칸, 채움률, 받은 날짜·장소. 서버 DB 표도 함께 추가 | 1단계가 합쳐진 뒤 |
+| 1 | 블록 뷰어 한 개: 3D 그리기 도구(three) 도입, 손으로 만든 블록 1개를 돌려 본다 | 합쳐짐 (#364) |
+| 2 | 도감 화면과 저장 구조: 작품별 칸, 채움률, 받은 날짜·장소. 서버 DB 표도 함께 추가 | 이 PR |
 | 3 | "그곳에 있다" 확인 후 지급: 성지 반경 안일 때만 받기, 받는 순간 연출 | 2단계 뒤 |
 | 4 이후 | 사진→블록, 지도 디오라마, 조립 영상, 제휴 블록 | 1~3단계를 써 본 뒤 결정 |
 
@@ -30,13 +30,35 @@
 - `components/plugins/travel/BlockPreviewScreen.tsx` — 새 화면 `/view/BLOCK_PREVIEW` (메뉴에는 넣지 않음)
 - `app/styles/blocks.css`
 
+## 2단계에서 만든 위치
+
+웹 (`subproject/SDUI/metadata-project/`)
+- `lib/blocks/placeBlocks.ts` — 장소 종류를 본뜬 블록 9개(대문 · 팔각정 · 나무 · 다리 · 산 · 기차 · 미술관 · 공원 · 옛 골목집)
+- `lib/blocks/blockCatalog.ts` — 도감 묶음과 장소. 첫 묶음을 바꾸려면 이 파일만 고친다
+- `lib/blocks/blockBook.ts` — 받은 블록 보관(계정별 브라우저 저장), 받기 조건, 채움률
+- `lib/travel/accountSync.ts` — 블록 맞추기 추가. 기존 저장 장소 · 여행 기록 맞추기와 따로 돌고 실패해도 서로 영향이 없다
+- `components/plugins/travel/BlockBookScreen.tsx` — 새 화면 `/view/BLOCK_BOOK`. 내 여행 화면에 들어가는 길 1개
+
+서버 (`subproject/SDUI/SDUI-server/`)
+- `db/migration/V133__block_souvenir.sql` — 새 표 `user_block_souvenir` (기존 표 변경 없음)
+- `domain/tour/travelops/` 아래 `BlockSouvenirController` · `BlockSouvenirService` · `BlockSouvenirRepository` · `BlockSouvenirDtos` (기존 자바 파일 변경 없음)
+- 주소: `GET /api/v1/travel/me/block-souvenirs`, `POST /api/v1/travel/me/block-souvenirs/import`
+
+## 2단계의 규칙
+
+- 받을 수 있는 조건: 도감에 있는 장소이고, 여행 기록에서 "방문함"으로 표시했을 때. 3단계에서 실제 위치 확인으로 바꾼다.
+- 받은 기록은 쌓이기만 한다. 같은 장소는 처음 받은 기록이 남는다(브라우저 · 서버 모두).
+- 손님(로그인 전)이 받은 블록은 그 기기에만 남고, 이번 단계에서는 계정으로 옮기지 않는다.
+- 첫 묶음: 성지 자료(V90)의 방탄소년단 관련 서울 장소 중 식당 · 카페 · 가게를 뺀 야외 · 공공 장소 9곳. 답을 받지 못해 정한 기본값이다.
+
 ## 블록 모양을 한 가지로 정한 이유
 
 `{ size, palette, voxels: [x, y, z, 색 번호] }` 한 가지로 받는다. 사람이 만든 블록과 나중에 AI가 답한 블록을 같은 검사(`parseBlockModel`)로 통과시키기 위해서다. 한 변 최대 32칸, 최대 8,000칸.
 
 ## 아직 정하지 않은 것
 
-- 첫 묶음: 어느 작품·지역의 성지 몇 곳으로 시작할지 (2단계 전에 필요)
+- 첫 묶음을 다른 작품·지역으로 바꿀지 (지금은 기본값)
+- 3단계: 받을 수 있는 거리(제안값 150m), 위치 허락을 안 한 사람의 처리
 - 첫 블록들을 누가 만들지 (직접 / 외주 / AI로 뽑고 다듬기)
 - 사람 사진을 막을지, 본인 사진만 허용할지 (4단계 전에 필요)
 

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { ScreenControllerProps } from '@/components/screens/types';
@@ -63,6 +64,7 @@ function TripLogScreenContent(_props: ScreenControllerProps) {
                     <h1>내 여행</h1>
                     <p>{done}번 다녀옴 · {accountSync.state === 'synced' ? '내 계정에 저장돼요' : accountSync.state === 'pending' || accountSync.state === 'error' ? '동기화 대기 · 이 계정의 브라우저에 보관' : '로그인하면 계정에 저장돼요 (지금은 이 브라우저에 보관)'}</p>
                 </div>
+                <Link className="route-pill" href="/view/BLOCK_BOOK">내 성지 도감</Link>
             </header>
 
             {(accountSync.state === 'pending' || accountSync.state === 'error') && <button type="button" onClick={accountSync.retry}>계정 저장 다시 시도</button>}
