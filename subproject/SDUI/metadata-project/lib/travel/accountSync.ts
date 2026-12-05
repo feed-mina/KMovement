@@ -2,6 +2,8 @@ import { readSavedPlaces, readSavedIds, writeSavedIds, writeSavedDetails, isVali
 import { listTrips, replaceAllTrips, setTripRemote, pendingTripDeletes, acknowledgeTripDeletion, type Trip } from './trips';
 import { json, travelRequest } from './travelApi';
 import { listCollected, mergeCollected, replaceCollected, setBlockRemote, type CollectedBlock } from '@/lib/blocks/blockBook';
+import { parseBlockModel } from '@/lib/blocks/blockModel';
+import { acknowledgePhotoRemovals, applyServerPhotoBlocks, listPhotoBlocks, pendingPhotoRemovals, setPhotoRemote, type PhotoBlock } from '@/lib/blocks/photoBlock';
 
 /**
  * 로그인했을 때 저장 장소·여행 기록을 계정(V131 표)과 맞춘다.
@@ -15,6 +17,8 @@ export { ACCOUNT_KEY };
 interface ServerPlace { id: string; title: string; addr?: string | null; lat: number; lng: number; areaCode?: string | null; contentTypeId?: string | null; savedAt?: string | null }
 /** verifiedBy 는 V134 부터 있다. 그 전 서버는 보내지 않는다(방문 체크로 본다). */
 interface ServerBlock { placeKey: string; blockId: string; title: string; collectedAtMs: number; verifiedBy?: string | null }
+/** 사진 블록(V135). 모양은 웹의 블록 규칙(parseBlockModel)으로 다시 검사해서 받는다. */
+interface ServerPhotoBlock { clientId: string; name: string; size: number[]; palette: string[]; voxels: number[][]; madeAtMs: number }
 interface ServerTrip { id: number; title: string; travelDate: string; source: 'saved' | 'route'; createdAt?: string | null; stops: Trip['stops'] }
 
 let syncedFor: string | null = null;
@@ -123,6 +127,48 @@ async function syncBlocks(account: string, signal: AbortSignal): Promise<void> {
     replaceCollected(mergeCollected(listCollected(), server));
 }
 
+/** 한 번에 올리는 사진 블록 수. 블록 하나가 수십 KB 라 작게 나눈다(서버 한도 10). */
+const PHOTO_SYNC_MAX = 5;
+let photoWrites: Promise<void> = Promise.resolve();
+
+async function pushPhotoBlocks(account: string, signal: AbortSignal, blocks: PhotoBlock[], removedIds: string[]): Promise<PhotoBlock[]> {
+    const server = await requestFor<ServerPhotoBlock[]>(account, signal, '/api/v1/travel/me/photo-blocks/sync', {
+        method: 'POST',
+        body: json({
+            blocks: blocks.map((b) => ({ clientId: b.id, name: b.model.name, size: b.model.size, palette: b.model.palette, voxels: b.model.voxels, madeAtMs: b.madeAt })),
+            removedIds,
+        }),
+    });
+    if (!Array.isArray(server)) throw new Error('Photo block sync interrupted');
+    const result: PhotoBlock[] = [];
+    for (const b of server) {
+        const model = parseBlockModel({ id: 'photo', name: b?.name, size: b?.size, palette: b?.palette, voxels: b?.voxels });
+        if (model && typeof b.clientId === 'string' && b.clientId && Number.isFinite(b.madeAtMs)) result.push({ id: b.clientId, model, madeAt: b.madeAtMs, synced: true });
+    }
+    return result;
+}
+
+/**
+ * 사진 블록(V135)을 계정과 맞춘다. 이 기기에서 지운 것을 알리고, 아직 올리지 않은 것을 올리고, 서버 목록으로 바꿔 보여 준다.
+ * 블록 기념품처럼 여행 맞추기와 따로 돈다: 서버가 아직 이 주소를 모르거나 실패하면 이 기기의 값이 그대로 남는다.
+ */
+function syncPhotoBlocks(account: string, signal: AbortSignal): Promise<void> {
+    const run = async () => {
+        const removed = pendingPhotoRemovals();
+        const fresh = listPhotoBlocks().filter((b) => !b.synced && !removed.includes(b.id));
+        let server: PhotoBlock[] = [];
+        for (let i = 0; i === 0 || i < fresh.length; i += PHOTO_SYNC_MAX) {
+            server = await pushPhotoBlocks(account, signal, fresh.slice(i, i + PHOTO_SYNC_MAX), i === 0 ? removed : []);
+        }
+        if (signal.aborted || travelOwner() !== account) return;
+        acknowledgePhotoRemovals(removed);
+        applyServerPhotoBlocks(server, fresh.map((b) => b.id));
+    };
+    // 만들기 · 지우기가 겹쳐도 하나씩 차례로 맞춘다.
+    photoWrites = photoWrites.then(run, run).catch(() => undefined);
+    return photoWrites;
+}
+
 /** Invalidate the old session before selecting a new local namespace. */
 export function prepareTravelAccount(account: string | null): void {
     if (travelOwner() === account) return;
@@ -133,6 +179,7 @@ export function prepareTravelAccount(account: string | null): void {
     syncedFor = null;
     setTripRemote(null);
     setBlockRemote(null);
+    setPhotoRemote(null);
     selectTravelOwner(account);
 }
 type PlaceChange = { id: string; place: SavedPlace | null };
@@ -176,7 +223,7 @@ export function syncAccount(account: string, retry = false): Promise<void> {
     if (running) return running;
     if (syncedFor === account && !retry) return Promise.resolve();
     if (retry) {
-        generation++; controller?.abort(); syncedFor = null; setTripRemote(null); setBlockRemote(null);
+        generation++; controller?.abort(); syncedFor = null; setTripRemote(null); setBlockRemote(null); setPhotoRemote(null);
     }
     const token = generation;
     const signal = (controller = new AbortController()).signal;
@@ -205,6 +252,8 @@ export function syncAccount(account: string, retry = false): Promise<void> {
         });
         setBlockRemote((block) => { void pushBlocks(account, signal, [block]).catch(() => undefined); });
         void syncBlocks(account, signal).catch(() => undefined);
+        setPhotoRemote(() => { void syncPhotoBlocks(account, signal); });
+        void syncPhotoBlocks(account, signal);
     })().finally(() => { if (generation === token) running = null; });
     return running;
 }
@@ -225,5 +274,5 @@ export function pullSavedPlace(id: string): void {
     sendPlaces();
 }
 export function resetAccountSyncForTest(): void {
-    generation++; controller?.abort(); controller = null; syncedFor = null; running = null; setTripRemote(null); setBlockRemote(null); resetTravelOwnerForTest(); placeWrites = Promise.resolve();
+    generation++; controller?.abort(); controller = null; syncedFor = null; running = null; setTripRemote(null); setBlockRemote(null); setPhotoRemote(null); resetTravelOwnerForTest(); placeWrites = Promise.resolve(); photoWrites = Promise.resolve();
 }

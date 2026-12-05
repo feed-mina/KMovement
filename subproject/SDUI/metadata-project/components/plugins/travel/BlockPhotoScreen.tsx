@@ -7,7 +7,7 @@ import BlockViewer from '@/components/blocks/BlockViewer';
 import BlockFlatPreview from '@/components/blocks/BlockFlatPreview';
 import {
     PhotoBlockError, checkPhotoFile, fetchPhotoQuota, keepPhotoBlock, listPhotoBlocks, removePhotoBlock, requestPhotoBlock, shrinkPhoto,
-    PHOTO_TYPES, type PhotoBlock, type PhotoQuota,
+    MAX_KEPT, PHOTO_TYPES, type PhotoBlock, type PhotoQuota,
 } from '@/lib/blocks/photoBlock';
 import { useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
 
@@ -37,7 +37,10 @@ function BlockPhotoContent({ loggedIn }: { loggedIn: boolean }) {
 
     useEffect(() => {
         alive.current = true;
-        queueMicrotask(() => { if (alive.current) setKept(listPhotoBlocks()); });
+        // 계정과 맞춘 뒤(다른 기기에서 만든 블록이 들어옴)에도 목록을 다시 읽는다.
+        const reload = () => { if (alive.current) setKept(listPhotoBlocks()); };
+        queueMicrotask(reload);
+        window.addEventListener('kride:travel-sync-state', reload);
         if (loggedIn) {
             fetchPhotoQuota().then(
                 (q) => { if (alive.current) { setQuota(q); setGate('ready'); } },
@@ -49,7 +52,7 @@ function BlockPhotoContent({ loggedIn }: { loggedIn: boolean }) {
                 },
             );
         }
-        return () => { alive.current = false; };
+        return () => { alive.current = false; window.removeEventListener('kride:travel-sync-state', reload); };
     }, [loggedIn]);
 
     useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -163,7 +166,7 @@ function BlockPhotoContent({ loggedIn }: { loggedIn: boolean }) {
                 <div className="block-book__set-head">
                     <div>
                         <h2 id="photo-blocks-kept">내가 만든 블록</h2>
-                        <p>이 기기에만 보관해요 (최근 12개). 성지 도감의 블록과는 따로예요.</p>
+                        <p>{loggedIn ? `내 계정에 보관해서 다른 기기에서도 보여요 (최근 ${MAX_KEPT}개).` : `이 기기에만 보관해요 (최근 ${MAX_KEPT}개).`} 성지 도감의 블록과는 따로예요.</p>
                     </div>
                     <strong>{kept.length}개</strong>
                 </div>
