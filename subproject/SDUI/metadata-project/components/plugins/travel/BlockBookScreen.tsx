@@ -177,6 +177,7 @@ function BlockBookContent() {
             <div className="block-book__actions">
                 <button type="button" className="trip-btn trip-btn--primary" onClick={() => router.push('/view/TOUR_EXPLORE')}>탐색에서 성지 찾기</button>
                 <button type="button" className="trip-btn" onClick={() => router.push('/view/TRIP_LOG')}>내 여행 보기</button>
+                <button type="button" className="trip-btn" onClick={() => router.push('/view/BLOCK_PHOTO')}>사진으로 블록 만들기</button>
             </div>
             <p className="trip-live__note">블록은 장소 종류를 본뜬 모양이에요. 받은 블록은 지워지지 않아요.</p>
         </div>

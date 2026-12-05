@@ -23,6 +23,7 @@ import TripLogScreen from "./TripLogScreen";
 import BenefitsScreen from "./BenefitsScreen";
 import BlockPreviewScreen from "./BlockPreviewScreen";
 import BlockBookScreen from "./BlockBookScreen";
+import BlockPhotoScreen from "./BlockPhotoScreen";
 
 // 여행(K-RIDE) 도메인 플러그인.
 // 엔진 오픈코어 추출 시: bootstrap.ts의 registerTravelPlugin() 호출 1줄 +
@@ -63,6 +64,7 @@ export function registerTravelPlugin(): void {
         "/BENEFITS": "BENEFITS",
         "/BLOCK_PREVIEW": "BLOCK_PREVIEW",
         "/BLOCK_BOOK": "BLOCK_BOOK",
+        "/BLOCK_PHOTO": "BLOCK_PHOTO",
     });
 
     // FOCUS 화면 컨트롤러
@@ -80,6 +82,8 @@ export function registerTravelPlugin(): void {
     registerScreen({ match: (id) => id === "BLOCK_PREVIEW", controller: BlockPreviewScreen });
     // 블록 기념품 2단계: 내 성지 도감. 방문 표시한 성지의 블록을 받고 모아 본다.
     registerScreen({ match: (id) => id === "BLOCK_BOOK", controller: BlockBookScreen });
+    // 블록 기념품 4단계: 사진 한 장을 AI로 16칸 블록으로 바꾼다.
+    registerScreen({ match: (id) => id === "BLOCK_PHOTO", controller: BlockPhotoScreen });
 
     // 접근제어: 로그인 필요 + 리다이렉트 전 alert
     registerScreenAccess(
