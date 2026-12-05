@@ -9,6 +9,7 @@ import { BLOCK_SETS, blockShape, findBlockPlace, type BlockPlace } from '@/lib/b
 import { collectBlock, listCollected, setProgress, slotInfo, visitedPlaceKeys, type CollectedBlock } from '@/lib/blocks/blockBook';
 import { COLLECT_RADIUS_M, distanceMeters, formatDistance, readBlockLocation, type BlockLocation } from '@/lib/blocks/blockLocation';
 import { useTravelAccountSync, useTravelIdentity } from '@/lib/travel/useTravelAccountSync';
+import MinecraftLinkPanel from './MinecraftLinkPanel';
 
 const DAY = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -173,6 +174,8 @@ function BlockBookContent() {
                     </dl>
                 </section>
             )}
+
+            {accountSync.state !== 'guest' && <MinecraftLinkPanel />}
 
             <div className="block-book__actions">
                 <button type="button" className="trip-btn trip-btn--primary" onClick={() => router.push('/view/TOUR_EXPLORE')}>탐색에서 성지 찾기</button>
