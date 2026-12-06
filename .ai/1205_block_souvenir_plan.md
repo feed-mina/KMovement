@@ -1,6 +1,7 @@
 # 블록 기념품 (CUBU 아이디어 적용) 단계 계획
 
-작성: 2026-12-05 · 근거 가이드: ME 저장소 `docs/2026-12-05/kmovement-cubu-block-souvenir/`
+작성: 2026-12-05 · 근거 가이드: ME 저장소(GitHub `feed-mina/ME`) `docs/2026-12-05/kmovement-cubu-block-souvenir/`
+· 같은 날 문서: `docs/2026-12-05/kmovement-block-souvenir-next-steps/`, `docs/2026-12-05/kmovement-block-souvenir-handover/`
 
 ## 한 줄
 
