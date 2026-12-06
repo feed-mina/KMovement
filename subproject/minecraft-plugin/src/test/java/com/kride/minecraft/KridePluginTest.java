@@ -8,12 +8,19 @@ import com.kride.minecraft.plot.PlotLayout;
 import com.kride.minecraft.plot.PlotLayout.Zone;
 import com.kride.minecraft.plot.PlotStore;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;
+import org.bukkit.event.Event;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +36,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -169,8 +177,8 @@ class KridePluginTest {
 
         // 사진 블록: 나무 받침, 노랑은 노란 콘크리트로. 사람이 붙인 이름은 팻말에 적지 않는다.
         int px = layout.modelX(0, 0, 2), pz = layout.modelZ(0, Zone.PHOTO, 0, 1);
-        assertEquals(Material.YELLOW_CONCRETE, at(px, layout.baseY(), pz));
-        assertEquals(Material.YELLOW_CONCRETE, at(px + 1, layout.baseY(), pz));
+        assertEquals(Material.YELLOW_WOOL, at(px, layout.baseY(), pz));
+        assertEquals(Material.YELLOW_WOOL, at(px + 1, layout.baseY(), pz));
         assertEquals(Material.BLACK_CONCRETE, at(px, layout.baseY() + 1, pz));
         assertEquals(Material.AIR, at(px + 1, layout.baseY() + 1, pz));
         assertEquals(Material.OAK_PLANKS, at(layout.padX(0, 0), layout.baseY() - 1, layout.padZ(0, Zone.PHOTO, 0)));
@@ -246,7 +254,7 @@ class KridePluginTest {
         assertStands(kride.catalog.shapes().get("tree"), Zone.SOUVENIR, 0, 1);
         assertTrue(slotIsEmpty(Zone.PHOTO, 0, 0), "the deleted photo block is gone, sign included");
         assertEquals(Material.GRASS_BLOCK, at(layout.padX(0, 0), layout.baseY() - 1, layout.padZ(0, Zone.PHOTO, 0)), "the pad is ground again");
-        assertEquals(Material.RED_CONCRETE, at(layout.modelX(0, 1, 2), layout.baseY(), layout.modelZ(0, Zone.PHOTO, 1, 1)), "p2 stays in its slot");
+        assertEquals(Material.RED_WOOL, at(layout.modelX(0, 1, 2), layout.baseY(), layout.modelZ(0, Zone.PHOTO, 1, 1)), "p2 stays in its slot");
         assertEquals(3, plugin.store().find(steve.getUniqueId()).built.size());
     }
 
@@ -319,7 +327,7 @@ class KridePluginTest {
 
         server.dispatchCommand(admin, "krideadmin photos Steve on");
         ticks(300);
-        assertEquals(Material.YELLOW_CONCRETE, at(layout.modelX(0, 0, 2), layout.baseY(), layout.modelZ(0, Zone.PHOTO, 0, 1)));
+        assertEquals(Material.YELLOW_WOOL, at(layout.modelX(0, 0, 2), layout.baseY(), layout.modelZ(0, Zone.PHOTO, 0, 1)));
     }
 
     @Test
@@ -338,6 +346,53 @@ class KridePluginTest {
         BlockBreakEvent byOperator = new BlockBreakEvent(pad, steve);
         server.getPluginManager().callEvent(byOperator);
         assertFalse(byOperator.isCancelled());
+    }
+
+    @Test
+    void playersCannotUseToolsOnBlocksInTheBlockWorldButCanEat() {
+        kride.souvenirs.add(Fixtures.souvenir("kride-media-3747", "pavilion", "LOCATION"));
+        PlayerMock steve = join("Steve");
+        server.dispatchCommand(steve, "kride " + CODE);
+        ticks(300);
+        steve.teleport(new Location(world, 0, layout.baseY(), 0));
+        Block pad = world.getBlockAt(layout.padX(0, 0), layout.baseY() - 1, layout.padZ(0, Zone.SOUVENIR, 0));
+
+        PlayerInteractEvent axe = new PlayerInteractEvent(steve, Action.RIGHT_CLICK_BLOCK, new ItemStack(Material.IRON_AXE), pad, BlockFace.UP);
+        server.getPluginManager().callEvent(axe);
+        assertEquals(Event.Result.DENY, axe.useItemInHand());
+        assertEquals(Event.Result.DENY, axe.useInteractedBlock());
+
+        PlayerInteractEvent bread = new PlayerInteractEvent(steve, Action.RIGHT_CLICK_BLOCK, new ItemStack(Material.BREAD), pad, BlockFace.UP);
+        server.getPluginManager().callEvent(bread);
+        assertNotEquals(Event.Result.DENY, bread.useItemInHand());
+
+        PlayerInteractEvent look = new PlayerInteractEvent(steve, Action.RIGHT_CLICK_AIR, new ItemStack(Material.IRON_AXE), null, BlockFace.SELF);
+        server.getPluginManager().callEvent(look);
+        assertNotEquals(Event.Result.DENY, look.useItemInHand());
+
+        EntityChangeBlockEvent scrape = new EntityChangeBlockEvent(steve, pad, Material.DIRT.createBlockData());
+        server.getPluginManager().callEvent(scrape);
+        assertTrue(scrape.isCancelled());
+
+        steve.setOp(true);
+        PlayerInteractEvent byOperator = new PlayerInteractEvent(steve, Action.RIGHT_CLICK_BLOCK, new ItemStack(Material.IRON_AXE), pad, BlockFace.UP);
+        server.getPluginManager().callEvent(byOperator);
+        assertNotEquals(Event.Result.DENY, byOperator.useItemInHand());
+    }
+
+    /**
+     * 색 대응표의 블록 이름은 모두 이 게임 판에 있는, 꽉 차고 떨어지지 않는 블록이어야 한다.
+     * 레드스톤 블록만은 신호를 내는 블록이라 isOccluding 이 거짓인데, 표에 신호에 반응하는 블록이 없어서 그대로 쓴다.
+     */
+    @Test
+    void everyBlockInTheColorTableExistsAndStaysPut() {
+        for (com.kride.minecraft.model.MinecraftPalette.Entry entry : com.kride.minecraft.model.MinecraftPalette.defaults().entries()) {
+            Material material = Material.matchMaterial(entry.block());
+            assertNotNull(material, entry.block());
+            assertTrue(material.isBlock() && material.isSolid(), entry.block());
+            assertTrue(material.isOccluding() || material == Material.REDSTONE_BLOCK, entry.block());
+            assertFalse(material.hasGravity(), entry.block());
+        }
     }
 
     @Test

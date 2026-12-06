@@ -23,7 +23,7 @@ class BlockShapeTest {
         BlockShape shape = parse("{\"name\":\"작은 탑\",\"size\":[2,3,1],\"palette\":[\"#ffffff\",\"#000000\"],\"voxels\":[[0,2,0,1],[0,0,0,0],[1,0,0,0],[0,1,0,0]]}");
         assertNotNull(shape);
         assertEquals("작은 탑", shape.name());
-        assertEquals(List.of("minecraft:white_concrete", "minecraft:black_concrete"), shape.blocks());
+        assertEquals(List.of("minecraft:snow_block", "minecraft:black_concrete"), shape.blocks());
         assertEquals(4, shape.cellCount());
     }
 
@@ -49,9 +49,9 @@ class BlockShapeTest {
 
     @Test
     void fallsBackToThePaletteWhenMaterialsAreOff() {
-        assertEquals(List.of("minecraft:white_concrete"),
+        assertEquals(List.of("minecraft:snow_block"),
                 parse("{\"size\":[1,1,1],\"palette\":[\"#ffffff\"],\"materials\":[\"Gold Block\"],\"voxels\":[[0,0,0,0]]}").blocks());
-        assertEquals(List.of("minecraft:white_concrete"),
+        assertEquals(List.of("minecraft:snow_block"),
                 parse("{\"size\":[1,1,1],\"palette\":[\"#ffffff\"],\"materials\":[\"minecraft:a\",\"minecraft:b\"],\"voxels\":[[0,0,0,0]]}").blocks());
     }
 

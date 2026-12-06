@@ -4,12 +4,17 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-/** 시험 자료. catalog.json 은 웹의 /api/kride/minecraft/catalog 가 내주는 것과 같은 내용이다. */
+/**
+ * 시험 자료. catalog.json 은 웹의 /api/kride/minecraft/catalog 가 내주는 것과 같은 내용이고, color-picks.txt 는 웹이 색마다 고른 블록이다.
+ * 둘 다 웹의 tests/integration/minecraft-plugin-fixtures.test.ts 가 만들고, 웹과 달라지면 그 시험이 알려 준다.
+ */
 public final class Fixtures {
     private Fixtures() {}
 
-    public static String catalogJson() {
-        try (InputStream in = Fixtures.class.getResourceAsStream("/catalog.json")) {
+    public static String catalogJson() { return text("/catalog.json"); }
+
+    public static String text(String resource) {
+        try (InputStream in = Fixtures.class.getResourceAsStream(resource)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException(e);

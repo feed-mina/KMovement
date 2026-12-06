@@ -125,7 +125,7 @@ class HttpKrideBackendTest {
         assertEquals("/api/v1/game/minecraft/players/" + PLAYER + "/blocks", seenPath.get());
         assertEquals(TOKEN, seenToken.get());
         assertEquals("pavilion", answer.blocks().souvenirs().get(0).blockId());
-        assertEquals("minecraft:white_concrete", answer.blocks().photos().get(0).shape().blocks().get(0));
+        assertEquals("minecraft:snow_block", answer.blocks().photos().get(0).shape().blocks().get(0));
     }
 
     @Test

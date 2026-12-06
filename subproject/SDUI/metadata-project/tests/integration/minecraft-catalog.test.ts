@@ -9,7 +9,7 @@ test('게임 서버가 읽을 모양과 색 대응표를 로그인 없이 준다
     expect(result.headers.get('Cache-Control')).toBe('public, max-age=300');
     const body = await result.json();
     expect(body.version).toBe(1);
-    expect(body.palette).toHaveLength(32);
+    expect(body.palette).toHaveLength(83);
     expect(Object.keys(body.shapes).sort()).toEqual(Object.keys(PLACE_BLOCKS).sort());
     for (const shape of Object.values(body.shapes) as Array<{ palette: string[]; materials: string[]; voxels: number[][]; size: number[] }>) {
         expect(shape.materials).toHaveLength(shape.palette.length);

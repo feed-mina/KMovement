@@ -16,11 +16,13 @@ class CatalogAndBlocksTest {
     @Test
     void readsTheCatalogTheWebServes() {
         Catalog catalog = Catalog.parse(Fixtures.catalogJson());
+        Set<String> known = new java.util.HashSet<>();
+        for (MinecraftPalette.Entry e : MinecraftPalette.defaults().entries()) known.add(e.block());
         assertEquals(Set.of("gate", "pavilion", "tree", "bridge", "mountain", "train", "museum", "park", "house"), catalog.shapes().keySet());
         assertEquals("팔각정", catalog.shapes().get("pavilion").name());
         for (BlockShape shape : catalog.shapes().values()) {
             assertTrue(PlotLayout.fits(shape), shape.name() + " must fit a slot");
-            for (String block : shape.blocks()) assertTrue(block.matches("minecraft:[a-z_]+_(concrete|terracotta)"), block);
+            for (String block : shape.blocks()) assertTrue(known.contains(block), block);
         }
     }
 
@@ -39,7 +41,7 @@ class CatalogAndBlocksTest {
     void dropsOnlyTheBrokenShape() {
         Catalog catalog = Catalog.parse("{\"palette\":\"?\",\"shapes\":{\"ok\":{\"size\":[1,1,1],\"palette\":[\"#ffffff\"],\"voxels\":[[0,0,0,0]]},\"bad\":{\"size\":[1]}}}");
         assertEquals(Set.of("ok"), catalog.shapes().keySet());
-        assertEquals(32, catalog.palette().entries().size());
+        assertEquals(83, catalog.palette().entries().size());
     }
 
     @Test
@@ -61,7 +63,7 @@ class CatalogAndBlocksTest {
         assertEquals("gate", blocks.souvenirs().get(1).blockId());
         assertEquals(1, blocks.photos().size());
         assertEquals("p1", blocks.photos().get(0).clientId());
-        assertEquals("minecraft:yellow_concrete", blocks.photos().get(0).shape().blocks().get(0));
+        assertEquals("minecraft:yellow_wool", blocks.photos().get(0).shape().blocks().get(0));
     }
 
     @Test

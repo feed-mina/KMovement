@@ -17,11 +17,13 @@ class MinecraftPaletteTest {
     private final MinecraftPalette palette = MinecraftPalette.defaults();
 
     @Test
-    void defaultTableHasConcreteAndTerracottaWithoutRepeats() {
-        assertEquals(32, palette.entries().size());
+    void defaultTableHasNoRepeats() {
+        assertEquals(83, palette.entries().size());
         Set<String> names = new HashSet<>();
-        for (MinecraftPalette.Entry e : palette.entries()) names.add(e.block());
-        assertEquals(32, names.size());
+        Set<String> colors = new HashSet<>();
+        for (MinecraftPalette.Entry e : palette.entries()) { names.add(e.block()); colors.add(e.color()); }
+        assertEquals(83, names.size());
+        assertEquals(83, colors.size());
     }
 
     @Test
@@ -39,15 +41,34 @@ class MinecraftPaletteTest {
     /** 웹의 minecraftPalette.test.ts 와 같은 기대값. */
     @ParameterizedTest
     @CsvSource({
-            "#ffffff, minecraft:white_concrete",
-            "#000000, minecraft:black_concrete",
-            "#a02020, minecraft:red_concrete",
-            "#ffd400, minecraft:yellow_concrete",
-            "#1e90ff, minecraft:light_blue_concrete",
-            "#FF7F00, minecraft:orange_concrete",
+            "#ffffff, snow_block",
+            "#000000, black_concrete",
+            "#808080, stone",
+            "#a02020, red_wool",
+            "#d32f2f, redstone_block",
+            "#ffd400, yellow_wool",
+            "#FF7F00, orange_wool",
+            "#1e90ff, light_blue_concrete",
+            "#00ffff, diamond_block",
+            // 예전 계산에서는 나뭇잎이 회색, 나무 기둥이 보라색 블록으로 바뀌었다.
+            "#7fae5a, lime_concrete",
+            "#6a9a4b, waxed_weathered_copper",
+            "#7a5536, stripped_spruce_wood",
+            "#b23a2e, red_wool",
     })
     void picksTheSameBlockAsTheWeb(String hex, String block) {
-        assertEquals(block, palette.nearest(hex));
+        assertEquals("minecraft:" + block, palette.nearest(hex));
+    }
+
+    /** color-picks.txt 는 웹이 729가지 색마다 고른 블록이다(웹의 minecraft-plugin-fixtures.test.ts 가 만든다). */
+    @Test
+    void picksTheSameBlockAsTheWebForEveryColorOnTheGrid() {
+        String[] lines = Fixtures.text("/color-picks.txt").strip().split("\n");
+        assertEquals(729, lines.length);
+        for (String line : lines) {
+            String[] parts = line.split(" ");
+            assertEquals(parts[1], palette.nearest(parts[0]), parts[0]);
+        }
     }
 
     @Test
