@@ -1,0 +1,50 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.kride'
+version = '0.1.0'
+
+ext.paperApi = '1.21.11-R0.1-SNAPSHOT'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+    // 서버(Paper)가 실행할 때 내주는 것이라 jar 안에 넣지 않는다. Gson 도 여기에 들어 있다.
+    compileOnly "io.papermc.paper:paper-api:${paperApi}"
+
+    // 시험에서는 진짜 서버 대신 흉내 서버(MockBukkit)를 쓴다.
+    testImplementation "io.papermc.paper:paper-api:${paperApi}"
+    testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3'
+    testImplementation platform('org.junit:junit-bom:6.0.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+processResources {
+    filteringCharset = 'UTF-8'
+    filesMatching('plugin.yml') {
+        expand(version: project.version)
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.named('compileJava') {
+    options.compilerArgs << '-Xlint:deprecation'
+}

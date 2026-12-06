@@ -1,0 +1,39 @@
+# KRIDE 마인크래프트 플러그인 설정.
+# 고친 뒤에는 서버를 다시 켠다.
+
+kride:
+  # KRIDE 서버(Spring) 주소. 끝에 /api 를 붙이지 않는다. 예: https://api.example.com
+  api-url: ""
+  # 웹이 내주는 블록 모양 자료의 주소. 예: https://www.example.com/api/kride/minecraft/catalog
+  catalog-url: ""
+  # 서버끼리만 아는 열쇠. KRIDE 서버의 KRIDE_MINECRAFT_SERVER_TOKEN 과 같은 값이어야 한다.
+  # 비워 두면 이 게임 서버의 환경 변수 KRIDE_MINECRAFT_SERVER_TOKEN 에서 읽는다.
+  # 이 값은 남에게 보이면 안 된다. 이 파일을 공개된 곳에 올리지 않는다.
+  token: ""
+
+world:
+  # 블록을 세울 세상의 이름. 없으면 평평한 세상을 새로 만든다.
+  name: kride_blocks
+  # 블록을 세울 높이. 적지 않으면 처음 켤 때 바닥 바로 위로 정하고 plots.yml 에 적어 둔다.
+  # base-y: -60
+
+plots:
+  # 한 줄에 놓는 자리 수. 사람이 생긴 뒤에는 바꾸지 않는다(자리 위치가 달라진다).
+  per-row: 8
+
+build:
+  # 서버가 한 박자(1/20초)에 놓는 블록 수. 크게 하면 빨리 서고, 작게 하면 쌓이는 모습이 천천히 보인다.
+  blocks-per-tick: 120
+
+photo-blocks:
+  # false 로 하면 사진으로 만든 블록은 세우지 않는다(받은 블록만 세운다).
+  enabled: true
+
+# 받침 블록. 받침 색으로 블록의 종류를 구분한다.
+pads:
+  # 성지 현장에서 위치로 확인하고 받은 블록
+  located: minecraft:quartz_block
+  # 방문 체크로 받은 블록(위치 확인 안 됨)
+  visited: minecraft:smooth_stone
+  # 사진으로 만든 블록
+  photo: minecraft:oak_planks
