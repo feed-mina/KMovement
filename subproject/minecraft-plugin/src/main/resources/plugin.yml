@@ -1,0 +1,23 @@
+name: Kride
+version: '${version}'
+main: com.kride.minecraft.KridePlugin
+api-version: '1.21'
+description: KRIDE 블록 기념품을 내 자리에 세운다. 마인크래프트 공식 제품이 아니다.
+website: https://github.com/feed-mina/KMovement
+
+commands:
+  kride:
+    description: KRIDE 웹에서 받은 연결 코드로 내 블록을 불러온다.
+    usage: /kride <연결 코드> | sync | home
+  krideadmin:
+    description: KRIDE 운영자 명령.
+    usage: /krideadmin photos <이름> off|on | sync <이름>
+    permission: kride.admin
+
+permissions:
+  kride.admin:
+    description: 운영자 명령을 쓸 수 있다.
+    default: op
+  kride.build:
+    description: 블록 세상에서 블록을 놓고 부술 수 있다.
+    default: op

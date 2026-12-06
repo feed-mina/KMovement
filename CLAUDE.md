@@ -12,6 +12,11 @@
     - `docs/2026-12-05/kmovement-block-souvenir-handover/` — 1~4단계 인수인계와 마인크래프트 연결 계획
 - **work-cycle 저장소** = GitHub `feed-mina/work-cycle`. 업무 도구 저장소이며 KMovement 블록 기념품 가이드는 여기에 없다.
 
+## 폴더
+
+- `subproject/SDUI/` — 웹(Next.js)과 서버(Spring). 안내는 `subproject/SDUI/CLAUDE.md`.
+- `subproject/minecraft-plugin/` — 마인크래프트(Paper) 플러그인. 따로 떨어진 Gradle 프로젝트이고 자바 21로 만든다. 안내는 그 폴더의 `README.md`.
+
 ## 진행 기록
 
 - 블록 기념품 · 마인크래프트 연결의 단계별 상태와 결정은 `.ai/1205_block_souvenir_plan.md` 에 쌓는다.
