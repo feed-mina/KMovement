@@ -277,7 +277,8 @@ function ProfileScreen() {
                     <button type="button" className="auth-profile-menu__row" onClick={() => router.push('/view/KPOP_SAVED_ITEMS')}>
                         <span>내 목록 보기</span><span aria-hidden="true">›</span>
                     </button>
-                    <button type="button" className="auth-profile-menu__row" onClick={() => router.push('/view/SET_TIME_PAGE')}>
+                    {/* 2026-12-12: 마이페이지의 시간 설정 진입도 우선 숨김(display:none) */}
+                    <button type="button" hidden className="auth-profile-menu__row kride-entry-hidden" onClick={() => router.push('/view/SET_TIME_PAGE')}>
                         <span>오늘의 약속 시간</span><span aria-hidden="true">›</span>
                     </button>
                     <button type="button" className="auth-profile-menu__row" onClick={() => router.push('/view/MAIN_PAGE')}>
