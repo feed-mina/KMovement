@@ -10,6 +10,7 @@
     - `docs/2026-12-05/kmovement-cubu-block-souvenir/` — 처음 아이디어(CUBU)와 단계 설계
     - `docs/2026-12-05/kmovement-block-souvenir-next-steps/` — 1단계 직후 작성한 다음 과정 안내
     - `docs/2026-12-05/kmovement-block-souvenir-handover/` — 1~4단계 인수인계와 마인크래프트 연결 계획
+    - `docs/2026-12-12/kride-minecraft-real-server/` — 마인크래프트 플러그인을 진짜 서버에서 돌려 보는 순서 (2026-12-12)
 - **work-cycle 저장소** = GitHub `feed-mina/work-cycle`. 업무 도구 저장소이며 KMovement 블록 기념품 가이드는 여기에 없다.
 
 ## 폴더
