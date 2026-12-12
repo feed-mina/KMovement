@@ -416,7 +416,8 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                     {mode === 'ai' && <PhotoVideoCourseLink data={aiData} />}
                     <MotionButton type="button" className="route-pill" onClick={() => openDirections()}>길 찾기</MotionButton>
                     <KakaoShareButton text="Kride에서 추천받은 하루 코스를 확인해 보세요!" path="/view/ROUTE_PLANNER" />
-                    <Link className="route-pill route-actions__link" href="/view/SET_TIME_PAGE">약속 시간</Link>
+                    {/* 2026-12-12: 동선 액션 바의 약속 시간(시간 설정)도 우선 숨김(display:none) */}
+                    <Link hidden className="route-pill route-actions__link kride-entry-hidden" href="/view/SET_TIME_PAGE">약속 시간</Link>
                 </div>
             )}
         </div>
