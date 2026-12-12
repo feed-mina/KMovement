@@ -489,6 +489,8 @@ if [ "__DEPLOY_BACKEND__" = "true" ]; then
     -e GOOGLE_REDIRECT_URI=__GOOGLE_REDIRECT_URI__ \
     -e SUPABASE_URL=__SUPABASE_URL__ \
     -e SUPABASE_KEY=__SUPABASE_KEY__ \
+    -e KRIDE_MINECRAFT_SERVER_TOKEN='__KRIDE_MINECRAFT_SERVER_TOKEN__' \
+    -e KRIDE_MINECRAFT_SERVER_ADDRESS='__KRIDE_MINECRAFT_SERVER_ADDRESS__' \
     -v /home/ubuntu/gcp-credentials.json:/app/gcp-credentials.json:ro \
     -v /home/ubuntu/firebase-adminsdk.json:/app/firebase-adminsdk.json:ro \
     -v /home/ubuntu/study-materials:/app/assets/study:ro \

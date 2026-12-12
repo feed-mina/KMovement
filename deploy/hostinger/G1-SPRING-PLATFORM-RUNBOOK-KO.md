@@ -97,6 +97,17 @@ KMOVEMENT_SPRING_IMAGE=ghcr.io/feed-mina/kmovement-spring@sha256:REPLACE_WITH_64
 KMOVEMENT_G1_SECRETS_DIR=/docker/kmovement-g1/secrets
 ```
 
+마인크래프트 연결을 열 때만 같은 `.env`에 아래 두 줄을 더합니다. 넣지 않으면 기능이 닫혀 있습니다.
+
+```dotenv
+KRIDE_MINECRAFT_SERVER_TOKEN=REPLACE_WITH_A_LONG_RANDOM_SECRET
+KRIDE_MINECRAFT_SERVER_ADDRESS=게임.서버.주소
+```
+
+- `KRIDE_MINECRAFT_SERVER_TOKEN`은 게임 서버 플러그인 설정의 열쇠와 같은 값입니다. 저장소, 채팅, 로그에 적지 않습니다.
+- `.env`는 열쇠가 들어가므로 `chmod 600`으로 두고, 값을 바꾼 뒤에는 `spring`을 다시 올립니다.
+- `KRIDE_MINECRAFT_SERVER_ADDRESS`는 웹의 도감 화면에 안내되는 게임 서버 주소입니다. 비밀이 아닙니다.
+
 ## 4. 배포 전 검증
 
 ```bash
