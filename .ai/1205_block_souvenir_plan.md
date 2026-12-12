@@ -96,7 +96,7 @@
 | M1 | 사진 블록 서버 저장 | 합쳐짐 (PR 369) |
 | M2 | 연결 코드와 게임용 창구 | 합쳐짐 (PR 370) |
 | M3 | 플러그인 | PR 올림. 진짜 게임 서버에서는 아직 돌려 보지 못함 |
-| M3 | 게임 서버 열기 | 시작 전. 서버를 어디에 둘지 정해야 한다 |
+| M3 | 게임 서버 열기 | 미니PC용 시험 환경을 만듦 (`subproject/minecraft-plugin/test-server/`). 진짜 서버에서는 아직 돌려 보지 못함 |
 
 ### M1에서 만든 것 (사진 블록 서버 저장)
 
@@ -166,6 +166,19 @@
 - 새 저장소에는 "더 쓰지 않는다"는 안내만 남겼다. 그 저장소의 플러그인 파일은 게임 서버에 넣지 않는다(같은 `/kride` 명령을 써서 부딪힌다).
 - 배포 설정이 `KRIDE_MINECRAFT_SERVER_TOKEN` 과 `KRIDE_MINECRAFT_SERVER_ADDRESS` 를 Spring 서버에 넘기게 됐다(EC2: GitHub Secret · Variable, Hostinger G1: VPS 의 `.env`). 값을 넣기 전에는 기능이 닫혀 있다.
 - 진짜 서버에서 돌려 보는 순서는 ME 저장소 `docs/2026-12-12/kride-minecraft-real-server/` 에 있다.
+
+### 미니PC용 게임 서버 시험 환경 (2026-12-13)
+
+- 위치: `subproject/minecraft-plugin/test-server/`. 플러그인 폴더 안에 둔 것은 플러그인 코드로 jar 를 바로 만들고, 웹 시험이 만든 모양 자료(`src/test/resources/catalog.json`)를 그대로 쓰기 위해서다.
+- 미니PC 는 Windows 로 보고 만들었다. 자바 21 만 있으면 되고, `.bat` 파일을 두 번 눌러 실행한다. 일하는 프로그램은 `KrideTestServer.java` 하나다.
+- 순서: `1-setup.bat`(Paper 1.21.11 받기 · 플러그인 만들기 · 약관 동의 묻기) → `2-start-mock.bat`(흉내 KRIDE 서버 + 게임 서버) → `3-start-real.bat`(진짜 KRIDE 서버).
+- 흉내 KRIDE 서버: 진짜 서버와 같은 주소 · 답 번호. 연결 코드는 `TEST2345`. 조종 화면(http://127.0.0.1:8765)의 버튼으로 받은 블록 더하기 · 사진 블록 지우기 · 연결 끊기를 해 본다. 사진 블록은 확인용 3개(색 띠, 앞뒤 확인용 F, 작은 탑).
+- 진짜 서버로 켤 때는 게임 서버를 켜기 전에 모양 자료 주소와 열쇠를 먼저 확인해 알려 준다. 열쇠는 `config.yml` 에 적지 않고 환경 변수로만 건넨다.
+- 기본은 이 PC 안에서만 접속된다. `home-network-on.bat` 으로 집 안의 다른 PC 에 열 수 있고, 그때는 허락한 이름만 들어온다.
+- 약관 동의는 본인이 직접 `y` 를 입력해야 한다. 대신 동의해 두지 않는다.
+- 확인한 것: 플러그인의 실제 요청 코드(`HttpKrideBackend`)가 흉내 서버의 답을 모두 읽는다. 준비 → 켜기 흐름은 게임 서버 자리에 대역 파일을 넣어 돌려 봤다.
+- 확인 못 한 것: 진짜 Paper 파일로 켜기, Paper 내려받기, Windows 에서 `.bat` 실행. 작업 환경에서 Paper 내려받기 창구에 닿을 수 없었다.
+- 자동 검사(`ci.yml`)에는 손대지 않았다. `java KrideTestServer.java selftest` 를 `minecraft-plugin` 검사에 넣을지는 정해야 한다.
 
 ### M3에서 남은 것
 

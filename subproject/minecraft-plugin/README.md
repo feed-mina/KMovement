@@ -45,6 +45,10 @@ GitHub 의 자동 검사(`minecraft-plugin`)에서도 같은 파일을 내려받
 - 세 값 중 하나라도 비어 있으면 `/kride` 는 "서버 설정이 아직 끝나지 않았어요"라고만 답한다.
 - KRIDE 서버 설정 `KRIDE_MINECRAFT_SERVER_ADDRESS` 에 게임 서버 주소를 넣으면 웹 화면의 안내에 그 주소가 보인다.
 
+## 진짜 게임 서버에서 돌려 보기 (미니PC)
+
+`test-server/` 폴더에 시험 환경이 있다. 파일을 두 번 눌러 Paper 서버를 받고 켜며, 진짜 KRIDE 서버 없이도 흉내 KRIDE 서버로 블록을 세워 볼 수 있다. 순서는 `test-server/README.md`.
+
 ## 명령
 
 | 명령 | 누가 | 하는 일 |
