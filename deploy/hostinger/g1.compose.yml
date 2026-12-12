@@ -81,6 +81,9 @@ services:
       SPRING_DATA_REDIS_DATABASE: "0"
       MAIL_USERNAME: ${MAIL_USERNAME:-disabled@localhost}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-disabled}
+      # 마인크래프트 연결. 열쇠가 비어 있으면 기능이 닫혀 있고 웹에 연결 칸이 보이지 않는다.
+      KRIDE_MINECRAFT_SERVER_TOKEN: ${KRIDE_MINECRAFT_SERVER_TOKEN:-}
+      KRIDE_MINECRAFT_SERVER_ADDRESS: ${KRIDE_MINECRAFT_SERVER_ADDRESS:-}
       JAVA_TOOL_OPTIONS: >-
         -XX:MaxRAMPercentage=70
         -XX:+ExitOnOutOfMemoryError

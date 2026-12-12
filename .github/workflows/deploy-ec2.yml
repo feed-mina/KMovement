@@ -323,8 +323,19 @@ jobs:
           DEPLOY_CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
           DEPLOY_CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
           DEPLOY_CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          # 마인크래프트 게임 서버와 나누는 열쇠와, 웹에 안내할 게임 서버 주소. 둘 다 비워 두면 기능이 닫힌다.
+          DEPLOY_KRIDE_MINECRAFT_SERVER_TOKEN: ${{ secrets.KRIDE_MINECRAFT_SERVER_TOKEN }}
+          DEPLOY_KRIDE_MINECRAFT_SERVER_ADDRESS: ${{ vars.KRIDE_MINECRAFT_SERVER_ADDRESS }}
         run: |
           cp deploy/ec2/deploy.sh /tmp/deploy.sh
+
+          # 이 두 값은 작은따옴표 안에 들어가므로 작은따옴표나 줄바꿈이 있으면 명령이 깨진다.
+          for value in "$DEPLOY_KRIDE_MINECRAFT_SERVER_TOKEN" "$DEPLOY_KRIDE_MINECRAFT_SERVER_ADDRESS"; do
+            if [[ "$value" == *"'"* || "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+              echo "::error::KRIDE_MINECRAFT_SERVER_TOKEN and KRIDE_MINECRAFT_SERVER_ADDRESS must be single-line values without apostrophes."
+              exit 1
+            fi
+          done
 
           escape_sed_replacement() {
             printf '%s' "$1" | sed 's/[&|\\]/\\&/g'
@@ -335,6 +346,8 @@ jobs:
           CLOUDINARY_CLOUD_NAME_ESCAPED="$(escape_sed_replacement "$DEPLOY_CLOUDINARY_CLOUD_NAME")"
           CLOUDINARY_API_KEY_ESCAPED="$(escape_sed_replacement "$DEPLOY_CLOUDINARY_API_KEY")"
           CLOUDINARY_API_SECRET_ESCAPED="$(escape_sed_replacement "$DEPLOY_CLOUDINARY_API_SECRET")"
+          KRIDE_MINECRAFT_SERVER_TOKEN_ESCAPED="$(escape_sed_replacement "$DEPLOY_KRIDE_MINECRAFT_SERVER_TOKEN")"
+          KRIDE_MINECRAFT_SERVER_ADDRESS_ESCAPED="$(escape_sed_replacement "$DEPLOY_KRIDE_MINECRAFT_SERVER_ADDRESS")"
 
           sed -i "s|__SDUI_IMAGE__|${{ env.SDUI_IMAGE }}|g" /tmp/deploy.sh
           sed -i "s|__FRONTEND_IMAGE__|${{ env.FRONTEND_IMAGE }}|g" /tmp/deploy.sh
@@ -375,6 +388,8 @@ jobs:
           sed -i "s|__GOOGLE_REDIRECT_URI__|${{ secrets.GOOGLE_REDIRECT_URI }}|g" /tmp/deploy.sh
           sed -i "s|__SUPABASE_URL__|${{ secrets.SUPABASE_URL }}|g" /tmp/deploy.sh
           sed -i "s|__SUPABASE_KEY__|${{ secrets.SUPABASE_KEY }}|g" /tmp/deploy.sh
+          sed -i "s|__KRIDE_MINECRAFT_SERVER_TOKEN__|$KRIDE_MINECRAFT_SERVER_TOKEN_ESCAPED|g" /tmp/deploy.sh
+          sed -i "s|__KRIDE_MINECRAFT_SERVER_ADDRESS__|$KRIDE_MINECRAFT_SERVER_ADDRESS_ESCAPED|g" /tmp/deploy.sh
           sed -i "s|__DEPLOY_BACKEND__|${{ steps.changes.outputs.backend }}|g" /tmp/deploy.sh
           sed -i "s|__DEPLOY_FRONTEND__|${{ steps.changes.outputs.frontend }}|g" /tmp/deploy.sh
           sed -i "s|__DEPLOY_FASTAPI__|${{ steps.changes.outputs.fastapi }}|g" /tmp/deploy.sh
