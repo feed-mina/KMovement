@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import AuthFlowScreen from '@/components/screens/AuthFlowScreen';
 
@@ -121,6 +121,20 @@ describe('MY_PAGE hierarchy (benchmark G5)', () => {
         fireEvent.click(screen.getByRole('button', { name: '저장한 이벤트 3개 보기' }));
         expect(push).toHaveBeenCalledWith('/view/KPOP_SAVED_ITEMS?kind=events&page=1');
         expect(screen.getByRole('button', { name: '로그아웃' })).not.toHaveClass('primary');
+    });
+
+    it('hides the 오늘의 약속 시간 menu row for now (display:none)', async () => {
+        authState = {
+            user: { isLoggedIn: true, email: 'mina@example.com', userId: 'mina', socialType: 'K', role: 'ROLE_USER' },
+            isLoggedIn: true, isLoading: false, login, logout,
+        };
+        render(<AuthFlowScreen screenId="MY_PAGE" refId={null} />);
+        const menu = screen.getByRole('navigation', { name: '설정' });
+        expect(within(menu).queryByRole('button', { name: /오늘의 약속 시간/ })).toBeNull();
+        expect(within(menu).getByRole('button', { name: /내 목록 보기/ })).toBeInTheDocument();
+        expect(within(menu).getByRole('button', { name: /홈으로/ })).toBeInTheDocument();
+        const hiddenRow = menu.querySelector('button[hidden].kride-entry-hidden');
+        expect(hiddenRow).toHaveTextContent('오늘의 약속 시간');
     });
 
     it('explains a failed logout and lets the user retry', async () => {
