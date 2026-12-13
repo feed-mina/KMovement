@@ -1,0 +1,88 @@
+name: Build Android APK
+
+# 휴대폰에 바로 설치해 볼 수 있는 KRIDE 안드로이드 APK 를 만든다(EAS 계정 없이 GitHub Actions 안에서).
+# - 모바일 코드가 바뀐 PR 마다 자동으로 만들고, Actions 실행 화면의 Artifacts 에서 내려받는다.
+# - 테스트용 서명(디버그 키)이라 앱 장터에는 올릴 수 없다. 장터용은 eas.json 의 production 프로필로 만든다.
+# - 서버 주소는 eas.json preview 프로필과 같다. 비밀 값은 넣지 않는다(EXPO_PUBLIC_* 는 앱 안에 그대로 들어감).
+
+"on":
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "subproject/SDUI/kride/apps/mobile/**"
+      - "subproject/SDUI/kride/packages/core/**"
+      - "subproject/SDUI/kride/pnpm-lock.yaml"
+      - ".github/workflows/mobile-android-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: "true"
+      EXPO_PUBLIC_API_BASE: https://yerin.duckdns.org
+      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: subproject/SDUI/kride/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install and generate the Android project
+        working-directory: subproject/SDUI/kride
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir apps/mobile exec expo prebuild --platform android --clean --no-install
+
+      - name: Build release APK (test signing)
+        working-directory: subproject/SDUI/kride/apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Name the APK
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=subproject/SDUI/kride/apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          test -s "$src"
+          short="$(git rev-parse --short HEAD)"
+          out="kride-${short}.apk"
+          cp "$src" "$out"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+          {
+            echo "## KRIDE 안드로이드 APK"
+            echo "- 파일: $out ($(du -h "$out" | cut -f1))"
+            echo "- 아래 Artifacts 에서 내려받아 휴대폰에 설치해요(테스트용 서명)."
+            echo "- 도착 카드 서버: $EXPO_PUBLIC_TRANSIT_API_BASE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kride-android-apk-${{ github.sha }}
+          path: ${{ steps.apk.outputs.file }}
+          if-no-files-found: error
+          retention-days: 14

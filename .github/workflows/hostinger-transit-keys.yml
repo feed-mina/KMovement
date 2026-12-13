@@ -1,0 +1,202 @@
+name: Install Hostinger transit keys
+
+# 도착 카드(/api/transit) 열쇠를 GitHub 시크릿에서 운영 서버 비밀 파일로 옮긴다.
+#   TRANSIT_SEOUL_SUBWAY_KEY  서울 열린데이터광장 "지하철 실시간 도착정보" 인증키
+#   TRANSIT_GYEONGGI_BUS_KEY  공공데이터포털 경기도 버스 도착·정류소 서비스 인증키 (Decoding 키)
+# 카카오 장소 찾기는 운영에 이미 있는 카카오 REST 열쇠(kakao.client-id)를 같이 쓰므로 따로 넣지 않는다.
+# 각 열쇠는 실제 호출로 먼저 확인하고, 통과한 것만 서버 /docker/kmovement-g1/secrets 에 0400 파일로 쓴다.
+# 값은 로그·artifact·명령줄 인자에 남기지 않는다(ssh 표준입력으로만 보냄).
+
+"on":
+  workflow_dispatch:
+    inputs:
+      expected_main_sha:
+        description: Exact 40-character origin/main SHA
+        required: true
+        type: string
+      apply_now:
+        description: 열쇠를 넣은 뒤 Spring 을 바로 다시 올린다 (도착 카드가 든 Spring 이미지가 이미 운영에 있을 때만)
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostinger-transit-keys
+  cancel-in-progress: false
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.expected_main_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Require the exact main SHA
+        shell: bash
+        env:
+          EXPECTED_MAIN_SHA: ${{ inputs.expected_main_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_MAIN_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin main
+          test "$(git rev-parse HEAD)" = "$EXPECTED_MAIN_SHA"
+          test "$(git rev-parse origin/main)" = "$EXPECTED_MAIN_SHA"
+
+      - name: Check each key with a real call
+        id: check
+        shell: bash
+        env:
+          SUBWAY_KEY: ${{ secrets.TRANSIT_SEOUL_SUBWAY_KEY }}
+          GBUS_KEY: ${{ secrets.TRANSIT_GYEONGGI_BUS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SUBWAY_KEY" || test -n "$GBUS_KEY" || {
+            echo "::error::TRANSIT_SEOUL_SUBWAY_KEY 와 TRANSIT_GYEONGGI_BUS_KEY 가 둘 다 비어 있어요."; exit 1; }
+          out="$(mktemp)"
+          subway=skip
+          if [ -n "$SUBWAY_KEY" ]; then
+            # 서울역 실시간 도착 1건. 열쇠는 주소 안에 들어가므로 curl 설정 파일(표준입력)로 넘겨 명령줄에 보이지 않게 한다.
+            enc="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read().rstrip("\n"),safe=""))' <<<"$SUBWAY_KEY")"
+            station="$(python3 -c 'import urllib.parse;print(urllib.parse.quote("서울"))')"
+            printf 'url = "http://swopenapi.seoul.go.kr/api/subway/%s/json/realtimeStationArrival/0/1/%s"\n' "$enc" "$station" \
+              | curl --silent --show-error --max-time 15 --output "$out" --config -
+            python3 - "$out" <<'PY'
+          import json, sys
+          try:
+              body = json.load(open(sys.argv[1], encoding="utf-8"))
+          except Exception:
+              print("::error::서울 전철 열쇠 확인 실패: JSON 이 아닌 응답(열쇠가 틀렸거나 아직 승인 전)")
+              raise SystemExit(1)
+          info = body.get("errorMessage") or body
+          code = str(info.get("code", ""))
+          if code not in ("INFO-000", "INFO-200"):
+              print(f"::error::서울 전철 열쇠 확인 실패: code={code}")
+              raise SystemExit(1)
+          print(f"서울 전철 열쇠 확인 통과 ({code})")
+          PY
+            subway=ok
+          fi
+          gbus=skip
+          if [ -n "$GBUS_KEY" ]; then
+            # 수원역 근처 정류소 목록. 공공데이터포털은 Decoding 키를 넣으면 여기서 한 번 인코딩한다(서버도 같음).
+            enc="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read().rstrip("\n"),safe=""))' <<<"$GBUS_KEY")"
+            printf 'url = "https://apis.data.go.kr/6410000/busstationservice/v2/getBusStationAroundListv2?serviceKey=%s&x=127.0016&y=37.2659&format=json"\n' "$enc" \
+              | curl --silent --show-error --max-time 15 --output "$out" --config -
+            python3 - "$out" <<'PY'
+          import json, sys
+          try:
+              body = json.load(open(sys.argv[1], encoding="utf-8"))
+              code = str(body["response"]["msgHeader"]["resultCode"])
+          except Exception:
+              print("::error::경기 버스 열쇠 확인 실패: JSON 이 아닌 응답(Encoding 키를 넣었거나, 아직 승인 전이거나, 이 서비스를 신청하지 않음)")
+              raise SystemExit(1)
+          if code not in ("0", "4"):
+              print(f"::error::경기 버스 열쇠 확인 실패: resultCode={code}")
+              raise SystemExit(1)
+          print(f"경기 버스 열쇠 확인 통과 (resultCode={code})")
+          PY
+            gbus=ok
+          fi
+          rm -f "$out"
+          echo "subway=$subway" >> "$GITHUB_OUTPUT"
+          echo "gbus=$gbus" >> "$GITHUB_OUTPUT"
+
+      - name: Configure pinned SSH
+        shell: bash
+        env:
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.srv1869569.hstgr.cloud' }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT || '22' }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER || 'root' }}
+          SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY" || { echo "::error::HOSTINGER_SSH_PRIVATE_KEY 가 필요해요."; exit 1; }
+          test -n "$SSH_KNOWN_HOSTS" || { echo "::error::HOSTINGER_SSH_KNOWN_HOSTS 가 필요해요."; exit 1; }
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          umask 077
+          install -d -m 0700 "$RUNNER_TEMP/kmovement-ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$RUNNER_TEMP/kmovement-ssh/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$RUNNER_TEMP/kmovement-ssh/known_hosts"
+          ssh-keygen -y -P '' -f "$RUNNER_TEMP/kmovement-ssh/key" >/dev/null
+          cat > "$RUNNER_TEMP/kmovement-ssh/config" <<EOF
+          Host kmovement-hostinger
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile $RUNNER_TEMP/kmovement-ssh/key
+            UserKnownHostsFile $RUNNER_TEMP/kmovement-ssh/known_hosts
+            StrictHostKeyChecking yes
+            IdentitiesOnly yes
+            BatchMode yes
+            ConnectTimeout 15
+          EOF
+          ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger 'test "$(hostname)" = srv1869569'
+
+      - name: Write secret files and the override on the server
+        shell: bash
+        env:
+          SUBWAY_KEY: ${{ secrets.TRANSIT_SEOUL_SUBWAY_KEY }}
+          GBUS_KEY: ${{ secrets.TRANSIT_GYEONGGI_BUS_KEY }}
+          SUBWAY_STATE: ${{ steps.check.outputs.subway }}
+          GBUS_STATE: ${{ steps.check.outputs.gbus }}
+        run: |
+          set -euo pipefail
+          S=(ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger)
+          # 서버에서: 비밀 폴더를 .env 에서 읽고, 기존 Spring 비밀 파일(카카오)과 같은 주인·권한으로 쓴다.
+          # 열쇠가 없는 쪽은 파일이 없을 때만 빈 파일을 만든다(이미 있으면 그대로 둠).
+          write_remote() {
+            "${S[@]}" "bash -c '
+              set -euo pipefail; umask 077
+              d=\$(grep -E \"^KMOVEMENT_G1_SECRETS_DIR=\" /docker/kmovement-g1/.env | tail -1 | cut -d= -f2-)
+              test -d \"\$d\"; ref=\"\$d/spring_kakao_rest_api_key\"; test -f \"\$ref\"
+              name=$1; mode=$2; t=\$(mktemp \"\$d/.\$name.XXXXXX\")
+              if [ \"\$mode\" = keep-or-empty ] && [ -f \"\$d/\$name\" ]; then cat >/dev/null; rm -f \"\$t\"; echo \"\$name: kept\"; exit 0; fi
+              cat > \"\$t\"; chown --reference=\"\$ref\" \"\$t\"; chmod --reference=\"\$ref\" \"\$t\"; mv -f \"\$t\" \"\$d/\$name\"
+              echo \"\$name: written (\$(stat -c %s \"\$d/\$name\") bytes)\"
+            '"
+          }
+          if [ "$SUBWAY_STATE" = ok ]; then printf '%s' "$SUBWAY_KEY" | write_remote spring_transit_subway_key replace
+          else printf '' | write_remote spring_transit_subway_key keep-or-empty; fi
+          if [ "$GBUS_STATE" = ok ]; then printf '%s' "$GBUS_KEY" | write_remote spring_transit_gbus_key replace
+          else printf '' | write_remote spring_transit_gbus_key keep-or-empty; fi
+          "${S[@]}" 'umask 022; cat > /docker/kmovement-g1/g1-transit.override.yml' < deploy/hostinger/g1-transit.override.yml
+          echo "override copied"
+
+      - name: Restart Spring with the transit override
+        if: inputs.apply_now
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger 'bash -s' < deploy/hostinger/apply_transit_override.sh
+          health="$(curl --silent --show-error --max-time 15 https://kmovement.srv1869569.hstgr.cloud/api/transit/health || true)"
+          echo "transit health: $health"
+          echo "$health" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("real:", d["real"])' \
+            || echo "::warning::/api/transit/health 를 읽지 못했어요. 도착 카드가 든 Spring 이미지가 아직 운영에 없을 수 있어요."
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Transit keys"
+            echo "- 서울 전철: ${{ steps.check.outputs.subway || 'not checked' }}"
+            echo "- 경기 버스: ${{ steps.check.outputs.gbus || 'not checked' }}"
+            echo "- Spring 다시 올림: ${{ inputs.apply_now }}"
+            echo "- 다시 올리지 않았다면, 다음 Spring 교체 때 g1-transit.override.yml 을 -f 로 함께 넣어야 열쇠가 들어가요."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove runner SSH files
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/kmovement-ssh"

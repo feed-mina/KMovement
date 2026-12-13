@@ -28,6 +28,12 @@ pnpm install
 자동 감지를 사용하므로 별도 설정이 필요 없다. `store-dir`을 저장소의
 `.npmrc`에 넣으면 CI/EAS 리눅스 빌더가 깨지므로 전역 설정만 쓴다.
 
+## 테스트용 APK 받기
+
+모바일 코드가 바뀐 PR 마다 `Build Android APK` 워크플로가 APK 를 만듭니다(Actions → 그 실행 → Artifacts →
+`kride-android-apk-…`). main 에서는 Actions 화면의 "Run workflow" 로 직접 만들 수 있습니다. 디버그 키로 서명한
+테스트용이라 앱 장터에는 올릴 수 없고, 장터용은 `eas.json` 의 production 프로필(app-bundle)을 씁니다.
+
 ## Local Device Smoke Test
 
 1. Copy `.env.example` to `.env`. `EXPO_PUBLIC_API_BASE` is required and must be

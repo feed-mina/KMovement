@@ -5,6 +5,8 @@ import CollapseHeader from "./atoms/CollapseHeader";
 import CollapseBody from "./atoms/CollapseBody";
 import RouteNode from "./atoms/RouteNode";
 import PhotoVideoCourseLink from './PhotoVideoCourseLink';
+import ArrivalCard from './ArrivalCard';
+import { readTransitCoords } from "@/lib/transit/arrival";
 import { normalizePlaceName, ROUTE_MARKER_SELECT_EVENT } from "./maps/mapTypes";
 
 type AnyRecord = Record<string, any>;
@@ -295,14 +297,16 @@ export default function ItineraryPanel({ id, data }: any) {
                   <p className="text-gray-500 text-xs py-2">일정이 없습니다</p>
                 ) : (
                   plan.morning.places.map((place, index) => (
-                    <RouteNode
-                      key={place?.id ?? `${morningKey}-${index}`}
-                      id={`${morningKey}-${index}`}
-                      meta={{}}
-                      data={place}
-                      index={index}
-                      onSelect={() => selectPlace(place, dayIdx + 1, "morning", index)}
-                    />
+                    <div key={place?.id ?? `${morningKey}-${index}`} className="itinerary-panel__stop">
+                      <RouteNode
+                        id={`${morningKey}-${index}`}
+                        meta={{}}
+                        data={place}
+                        index={index}
+                        onSelect={() => selectPlace(place, dayIdx + 1, "morning", index)}
+                      />
+                      {readTransitCoords(place) && <ArrivalCard id={`${morningKey}-${index}-arrival`} data={place} />}
+                    </div>
                   ))
                 )}
               </CollapseBody>
@@ -313,18 +317,20 @@ export default function ItineraryPanel({ id, data }: any) {
                   <p className="text-gray-500 text-xs py-2">일정이 없습니다</p>
                 ) : (
                   plan.afternoon.places.map((place, index) => (
-                    <RouteNode
-                      key={place?.id ?? `${afternoonKey}-${index}`}
-                      id={`${afternoonKey}-${index}`}
-                      meta={{}}
-                      data={place}
-                      index={plan.morning.places.length + index}
-                      onSelect={() => selectPlace(place, dayIdx + 1, "afternoon", plan.morning.places.length + index)}
-                    />
+                    <div key={place?.id ?? `${afternoonKey}-${index}`} className="itinerary-panel__stop">
+                      <RouteNode
+                        id={`${afternoonKey}-${index}`}
+                        meta={{}}
+                        data={place}
+                        index={plan.morning.places.length + index}
+                        onSelect={() => selectPlace(place, dayIdx + 1, "afternoon", plan.morning.places.length + index)}
+                      />
+                      {readTransitCoords(place) && <ArrivalCard id={`${afternoonKey}-${index}-arrival`} data={place} />}
+                    </div>
                   ))
                 )}
               </CollapseBody>
-              {!!plan.evening?.places.length&&<><CollapseHeader id={eveningKey} meta={{}} data={{}} label="저녁" isOpen={openSlots[eveningKey]} onToggle={()=>toggle(eveningKey)}/><CollapseBody id={eveningKey} meta={{}} data={{}} isOpen={openSlots[eveningKey]}>{plan.evening.places.map((place,index)=><RouteNode key={place.id??index} id={`${eveningKey}-${index}`} meta={{}} data={place} index={plan.morning.places.length+plan.afternoon.places.length+index} onSelect={()=>selectPlace(place,dayIdx+1,'evening',index)}/>)}</CollapseBody></>}
+              {!!plan.evening?.places.length&&<><CollapseHeader id={eveningKey} meta={{}} data={{}} label="저녁" isOpen={openSlots[eveningKey]} onToggle={()=>toggle(eveningKey)}/><CollapseBody id={eveningKey} meta={{}} data={{}} isOpen={openSlots[eveningKey]}>{plan.evening.places.map((place,index)=><div key={place.id??index} className="itinerary-panel__stop"><RouteNode id={`${eveningKey}-${index}`} meta={{}} data={place} index={plan.morning.places.length+plan.afternoon.places.length+index} onSelect={()=>selectPlace(place,dayIdx+1,'evening',index)}/>{readTransitCoords(place)&&<ArrivalCard id={`${eveningKey}-${index}-arrival`} data={place}/>}</div>)}</CollapseBody></>}
             </div>
           );
         })}

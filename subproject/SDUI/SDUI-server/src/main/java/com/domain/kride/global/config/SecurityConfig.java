@@ -132,6 +132,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/address/search").permitAll()
                         // ── [추가] 관광 POI (공개 조회) — Epic #74 Dev-2 ──
                         .requestMatchers(HttpMethod.GET, "/api/v1/tour/**").permitAll()
+                        // ── [추가] 도착 카드: 코스 장소 근처 역·지금 오는 차 (공개 조회, 열쇠 없으면 가상 정보) ──
+                        .requestMatchers(HttpMethod.GET, "/api/transit/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tour/holy/submissions").authenticated()
                         // ── [추가] 여행 운영·광고 (V131): 광고·혜택 목록·예약 이동 기록은 공개, 나머지는 로그인 ──
                         .requestMatchers(HttpMethod.GET, "/api/v1/travel/ads", "/api/v1/travel/promotions").permitAll()

@@ -31,6 +31,7 @@ import {
 import { AiResultCardLeaf, UploadConsentLeaf } from './kpopAnalysisLeaves';
 import { ProductSearchLeaf, SavedItemListLeaf } from './kpopProductLeaves';
 import { ChartLeaf, StatCardLeaf } from './adminLeaves';
+import { ArrivalCardLeaf } from './arrivalCard';
 
 /** MAP_VIEW leaf — leaflet MapView on web becomes react-native-maps here. */
 const MapViewLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
@@ -84,6 +85,8 @@ export const mobileComponentMap: ComponentRegistry = {
   PURPOSE_CARD: PurposeCardLeaf,
   DURATION_BUTTON: DurationButtonLeaf,
   ITINERARY_PANEL: ItineraryPanelLeaf,
+  // 도착 카드: 장소 좌표가 있을 때만 「다음 장소 가는 차」 (2026-12-13 도착 키링 가이드 1번)
+  ARRIVAL_CARD: ArrivalCardLeaf,
   RANGE_TRACK: RangeTrackLeaf,
   RANGE_INPUT: RangeInputLeaf,
   DUAL_RANGE_SLIDER: DualRangeSliderLeaf,

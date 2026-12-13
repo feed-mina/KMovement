@@ -1,0 +1,60 @@
+/*
+ * ARRIVAL_CARD — 코스 장소 아래 「다음 장소 가는 차」 카드.
+ * 모양: Me 01-History/2026-12-13_도착_키링_디자인_레퍼런스 프로토타입 카드(진한 표지·정류장 점 막대·큰 남은 시간).
+ * 색은 학습 사이트 화면 틀(tokens.css)의 ink/signal 값을 이 카드 안에서만 쓴다.
+ * KMovement 색 이름표로 옮기는 일은 가이드 6번(디자인 틀 맞추기)에서 정한다.
+ */
+.arrival-card {
+  --arrival-ink: #0f172a;
+  --arrival-on-ink: #ffffff;
+  --arrival-on-ink-sub: #94a3b8;
+  --arrival-signal: #38bdf8;
+  --arrival-line: rgba(148, 163, 184, 0.35);
+  --arrival-calm: #16a34a;
+  --arrival-calm-soft: #dcfce7;
+  --arrival-hurry: #b45309;
+  --arrival-hurry-soft: #fef3c7;
+  margin-top: 8px;
+  border: 1px solid var(--arrival-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  word-break: keep-all;
+}
+.arrival-card--quiet {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-muted, #64748b);
+  border-style: dashed;
+  background: transparent;
+}
+.arrival-card__cover { background: var(--arrival-ink); color: var(--arrival-on-ink); padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 10px; }
+.arrival-card__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.arrival-card__route { min-width: 0; display: flex; flex-direction: column; }
+.arrival-card__route small { font-size: 11px; letter-spacing: .06em; color: var(--arrival-signal); font-weight: 700; }
+.arrival-card__route strong { font-size: 15px; line-height: 1.4; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arrival-card__eta { font-size: 34px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.arrival-card__eta small { font-size: 14px; font-weight: 700; margin-left: 2px; color: var(--arrival-on-ink-sub); }
+.arrival-card__track { position: relative; height: 22px; }
+.arrival-card__track::before { content: ""; position: absolute; left: 0; right: 10px; top: 15px; border-top: 2px dotted var(--arrival-on-ink-sub); }
+.arrival-card__stop { position: absolute; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--arrival-ink); border: 2px solid var(--arrival-on-ink-sub); }
+.arrival-card__mine { position: absolute; right: 0; top: 3px; width: 2px; height: 14px; background: var(--arrival-on-ink); }
+.arrival-card__mine::after { content: ""; position: absolute; right: 0; top: 0; width: 8px; height: 2px; background: var(--arrival-on-ink); }
+.arrival-card__veh { position: absolute; top: 2px; width: 26px; height: 16px; border-radius: 4px; background: var(--arrival-signal); transition: left .9s linear; }
+.arrival-card__veh::after { content: ""; position: absolute; left: 4px; right: 4px; top: 4px; height: 4px; background: var(--arrival-ink); border-radius: 1px; }
+.arrival-card__body { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 6px; }
+.arrival-card__walk { margin: 0; font-size: 13px; font-weight: 600; }
+.arrival-card__say { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--arrival-calm-soft); color: var(--arrival-calm); font-weight: 700; }
+.arrival-card__say--hurry { background: var(--arrival-hurry-soft); color: var(--arrival-hurry); }
+.arrival-card__chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.arrival-card__chip { font-size: 11px; line-height: 1.5; padding: 1px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; }
+.arrival-card__chip--live { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
+.arrival-card__chip--mock { background: #fef3c7; color: #92400e; font-weight: 700; }
+.arrival-card__next { margin: 0; font-size: 12px; color: var(--text-muted, #64748b); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .arrival-card__veh { transition: none; } }
+
+/* 일정 패널(어두운 바탕) 안에서는 몸통도 어둡게 맞춘다. */
+.itinerary-panel .arrival-card { background: #111827; color: #f9fafb; }
+.itinerary-panel .arrival-card__next,
+.itinerary-panel .arrival-card--quiet { color: #9ca3af; }
