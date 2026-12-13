@@ -58,3 +58,7 @@
 .itinerary-panel .arrival-card { background: #111827; color: #f9fafb; }
 .itinerary-panel .arrival-card__next,
 .itinerary-panel .arrival-card--quiet { color: #9ca3af; }
+
+/* 성지·맛집 카드의 가까운 역 한 줄 (가이드 2번) */
+.nearby-station-line { margin: 6px 0 0; font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; }
+.nearby-station-line__mock { color: #92400e; }

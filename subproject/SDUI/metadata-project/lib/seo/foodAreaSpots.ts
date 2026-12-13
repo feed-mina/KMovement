@@ -18,6 +18,9 @@ export interface FoodSpotView {
     image?: string;
     imageSourceUrl?: string;
     imageCredit?: string;
+    /** 가까운 역 줄(NearbyStationLine)에 쓰는 좌표. 없으면 그 줄을 숨긴다. */
+    lat?: number;
+    lng?: number;
 }
 
 export interface AreaFoodSpots {
@@ -33,6 +36,17 @@ interface TourPoiResponse {
     addr?: string;
     tel?: string;
     firstImage?: string;
+    /** TourAPI 좌표계: mapX=경도, mapY=위도 */
+    mapX?: number;
+    mapY?: number;
+}
+
+/** 한국 안의 좌표만 담는다. 잘못된 값이면 가까운 역 줄을 그리지 않는다. */
+function spotCoords(poi: TourPoiResponse): { lat?: number; lng?: number } {
+    const lat = Number(poi.mapY);
+    const lng = Number(poi.mapX);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 33 || lat > 39 || lng < 124 || lng > 132) return {};
+    return { lat, lng };
 }
 
 export interface HolyPoiResponse extends TourPoiResponse {
@@ -87,6 +101,7 @@ function toSpotView(poi: TourPoiResponse, area: FoodAreaGuide, index: number): F
         district: districtFromAddress(poi.addr, area),
         body: poi.addr?.trim() || `${area.fullName}의 음식점입니다.`,
         image: safeHttpUrl(poi.firstImage, true),
+        ...spotCoords(poi),
     };
 }
 
@@ -118,6 +133,7 @@ export function toHolySpotView(
         // 출처 링크와 표기가 모두 있을 때만 권리 표기를 붙인다. 한쪽만으로는 표기가 성립하지 않는다.
         imageSourceUrl: credit ? imageSourceUrl : undefined,
         imageCredit: imageSourceUrl ? credit : undefined,
+        ...spotCoords(poi),
     };
 }
 

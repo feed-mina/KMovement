@@ -114,6 +114,24 @@ describe('loadAreaFoodSpots', () => {
         expect(result.holySpots[1].imageSourceUrl).toBeUndefined();
     });
 
+    it('한국 안의 좌표만 가까운 역 줄용으로 싣는다', async () => {
+        global.fetch = mockFetch({
+            poi: [
+                poi('자갈치시장', '부산광역시 중구', { mapX: 129.03, mapY: 35.09 }),
+                poi('좌표없음', '부산광역시 중구'),
+                poi('엉뚱한좌표', '부산광역시 중구', { mapX: 0, mapY: 0 }),
+            ],
+            holy: [poi('감천문화마을 카페', '부산광역시 사하구', { mapX: '129.01', mapY: '35.1' })],
+        }) as unknown as typeof fetch;
+
+        const result = await loadAreaFoodSpots(busan);
+
+        expect(result.spots[0]).toMatchObject({ lat: 35.09, lng: 129.03 });
+        expect(result.spots[1].lat).toBeUndefined();
+        expect(result.spots[2].lat).toBeUndefined();
+        expect(result.holySpots[0]).toMatchObject({ lat: 35.1, lng: 129.01 });
+    });
+
     it('큐레이션 폴백에는 썸네일이 없다', async () => {
         global.fetch = mockFetch({ poi: [], holy: [] }) as unknown as typeof fetch;
 

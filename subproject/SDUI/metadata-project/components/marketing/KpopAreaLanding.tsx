@@ -17,6 +17,7 @@ import {
 } from '@/lib/seo/travelContent';
 import { curatedKpopHolyViews, type AreaKpopSpots } from '@/lib/seo/kpopAreaSpots';
 import styles from './marketing.module.css';
+import NearbyStationLine from '@/components/marketing/NearbyStationLine';
 
 const SOURCE_LABEL = { tourapi: '성지 DB 연동', curated: '에디터 추천' } as const;
 
@@ -91,6 +92,7 @@ export default function KpopAreaLanding({ area, spots }: { area: KpopAreaGuide; 
                                 </div>
                                 <h3>{spot.name}</h3>
                                 <p>{spot.body}</p>
+                                <NearbyStationLine lat={spot.lat} lng={spot.lng} />
                             </div>
                         </article>
                     ))}
