@@ -37,6 +37,17 @@ describe('ArrivalCardLeaf', () => {
     expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toBe('https://example.com/api/transit/nearby?lat=37.5299&lng=126.9648');
   });
 
+  it('도착 카드 서버 주소가 따로 있으면 그쪽으로 묻는다', async () => {
+    process.env.EXPO_PUBLIC_TRANSIT_API_BASE = 'https://transit.example';
+    try {
+      const screen = render(<ArrivalCardLeaf data={{ lat: 37.5, lng: 127 }} apiBase="https://old.example" />);
+      expect(await screen.findByText('가상 정보')).toBeTruthy();
+      expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toMatch(/^https:\/\/transit\.example\/api\/transit\/nearby/);
+    } finally {
+      delete process.env.EXPO_PUBLIC_TRANSIT_API_BASE;
+    }
+  });
+
   it('좌표가 없으면 아무것도 그리지 않고 묻지도 않는다', () => {
     const screen = render(<ArrivalCardLeaf data={{ name: '좌표 없음' }} />);
     expect(screen.toJSON()).toBeNull();

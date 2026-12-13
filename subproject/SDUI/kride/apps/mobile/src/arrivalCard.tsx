@@ -35,6 +35,12 @@ export function readTransitCoords(place: Record<string, any> | null | undefined)
   return { lat, lng };
 }
 
+/**
+ * 도착 카드 서버 주소. 앱의 기본 API 주소(EXPO_PUBLIC_API_BASE)가 예전 서버를 가리켜도
+ * 도착 카드는 /api/transit 이 있는 서버(EXPO_PUBLIC_TRANSIT_API_BASE)로 묻는다.
+ */
+export const transitBase = (apiBase: string) => process.env.EXPO_PUBLIC_TRANSIT_API_BASE || apiBase;
+
 const getJson = async (url: string, signal?: AbortSignal) => {
   const res = await fetch(url, { headers: { Accept: 'application/json' }, signal });
   if (!res.ok) throw new Error(`transit_${res.status}`);
@@ -43,7 +49,8 @@ const getJson = async (url: string, signal?: AbortSignal) => {
 
 /** 좌표 → 가장 가까운 역(없으면 버스 정류소) → 지금 오는 차. 탈 곳이 없으면 null. */
 export async function fetchArrival(apiBase: string, lat: number, lng: number, signal?: AbortSignal): Promise<ArrivalResult | null> {
-  const near = await getJson(`${apiBase}/api/transit/nearby?lat=${lat}&lng=${lng}`, signal);
+  const base = transitBase(apiBase);
+  const near = await getJson(`${base}/api/transit/nearby?lat=${lat}&lng=${lng}`, signal);
   const subway = Array.isArray(near?.subway) ? near.subway[0] : undefined;
   const bus = Array.isArray(near?.bus) ? near.bus[0] : undefined;
   let stop: Stop;
@@ -60,7 +67,7 @@ export async function fetchArrival(apiBase: string, lat: number, lng: number, si
   } else {
     return null;
   }
-  const arrivals = await getJson(`${apiBase}/api/transit/arrivals?${query}`, signal);
+  const arrivals = await getJson(`${base}/api/transit/arrivals?${query}`, signal);
   return { stop, rows: Array.isArray(arrivals?.rows) ? arrivals.rows : [], mock: placeMock || arrivals?.mode === 'mock', at: Date.now() };
 }
 

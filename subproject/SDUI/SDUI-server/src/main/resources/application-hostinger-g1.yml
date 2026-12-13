@@ -58,6 +58,11 @@ kakao:
     address-url: https://dapi.kakao.com/v2/local/search/address.json
     timeout: 3s
 
+# 도착 카드(/api/transit). 카카오 장소 찾기는 이미 들어 있는 카카오 REST 열쇠(kakao.client-id, 비밀 파일)를 같이 쓴다.
+# 서울 전철·경기 버스 열쇠는 g1-transit.override.yml 의 비밀 파일로 들어온다. 없으면 그 부분만 가상 정보.
+transit:
+  kakao-rest-key: ${kakao.client-id:}
+
 fastapi:
   url: http://disabled-fastapi:8000
   internal-api-key: disabled-g1

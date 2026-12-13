@@ -9,7 +9,8 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_BASE": "https://yerin.duckdns.org",
-        "EXPO_PUBLIC_ADDRESS_API_BASE": "https://kmovement.srv1869569.hstgr.cloud"
+        "EXPO_PUBLIC_ADDRESS_API_BASE": "https://kmovement.srv1869569.hstgr.cloud",
+        "EXPO_PUBLIC_TRANSIT_API_BASE": "https://kmovement.srv1869569.hstgr.cloud"
       },
       "android": {
         "buildType": "apk",
@@ -21,7 +22,8 @@
       "channel": "preview",
       "env": {
         "EXPO_PUBLIC_API_BASE": "https://yerin.duckdns.org",
-        "EXPO_PUBLIC_ADDRESS_API_BASE": "https://kmovement.srv1869569.hstgr.cloud"
+        "EXPO_PUBLIC_ADDRESS_API_BASE": "https://kmovement.srv1869569.hstgr.cloud",
+        "EXPO_PUBLIC_TRANSIT_API_BASE": "https://kmovement.srv1869569.hstgr.cloud"
       },
       "android": {
         "buildType": "apk"
@@ -32,7 +34,8 @@
       "channel": "production",
       "env": {
         "EXPO_PUBLIC_API_BASE": "https://yerin.duckdns.org",
-        "EXPO_PUBLIC_ADDRESS_API_BASE": "https://kmovement.srv1869569.hstgr.cloud"
+        "EXPO_PUBLIC_ADDRESS_API_BASE": "https://kmovement.srv1869569.hstgr.cloud",
+        "EXPO_PUBLIC_TRANSIT_API_BASE": "https://kmovement.srv1869569.hstgr.cloud"
       },
       "android": {
         "buildType": "app-bundle"

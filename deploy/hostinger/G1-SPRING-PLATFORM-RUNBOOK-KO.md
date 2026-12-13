@@ -89,6 +89,20 @@ TourAPI 키는 `Seal Hostinger F4 TourAPI secret` workflow가 실제 `areaCode2`
 `/root/.kmovement-secrets/f4-recipient-private.pem`을 짝으로 사용하며, VPS에서
 복호화한 평문은 `spring_tour_api_key`로만 복제합니다.
 
+도착 카드(`/api/transit`) 열쇠는 GitHub 시크릿 두 개로 넣습니다.
+
+| GitHub 시크릿 | 어디서 받나 | 서버 비밀 파일 → Spring 설정 |
+|---|---|---|
+| `TRANSIT_SEOUL_SUBWAY_KEY` | 서울 열린데이터광장 「서울시 지하철 실시간 도착정보」 인증키 | `spring_transit_subway_key` → `transit.seoul-subway-key` |
+| `TRANSIT_GYEONGGI_BUS_KEY` | 공공데이터포털 경기도 「버스도착정보」·「정류소 조회」 v2 (Decoding 키) | `spring_transit_gbus_key` → `transit.gyeonggi-bus-key` |
+
+카카오 장소 찾기(근처 전철역)는 이미 들어 있는 `kakao_rest_api_key`(`kakao.client-id`)를 같이 씁니다.
+`Install Hostinger transit keys` 워크플로를 main SHA 로 실행하면 열쇠마다 실제 호출로 먼저 확인하고,
+통과한 것만 `spring_kakao_rest_api_key` 와 같은 주인·권한으로 서버 비밀 폴더에 씁니다. 함께
+`/docker/kmovement-g1/g1-transit.override.yml` 을 복사합니다. 열쇠가 없는 쪽은 빈 파일이 되어 가상 정보로 동작합니다.
+`apply_now` 를 켜면 지금 Spring 설정 묶음 끝에 이 덧붙임 파일을 붙여 Spring 만 다시 올립니다
+(`deploy/hostinger/apply_transit_override.sh`). 켜지 않았다면 다음 Spring 교체 때 `-f g1-transit.override.yml` 을 함께 넣습니다.
+
 배포 환경 파일에는 비밀값 대신 경로와 digest만 둡니다.
 
 ```dotenv
