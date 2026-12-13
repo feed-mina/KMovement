@@ -20,6 +20,7 @@ import {
     type FoodSpotView,
 } from '@/lib/seo/foodAreaSpots';
 import styles from './marketing.module.css';
+import NearbyStationLine from '@/components/marketing/NearbyStationLine';
 
 const SOURCE_LABEL: Record<FoodSpotSource, string> = {
     tourapi: 'TourAPI 실시간',
@@ -49,6 +50,7 @@ function SpotList({ spots, holy }: { spots: FoodSpotView[]; holy?: boolean }) {
                         </div>
                         <h3>{spot.name}</h3>
                         <p>{spot.body}</p>
+                        <NearbyStationLine lat={spot.lat} lng={spot.lng} />
                     </div>
                 </article>
             ))}
