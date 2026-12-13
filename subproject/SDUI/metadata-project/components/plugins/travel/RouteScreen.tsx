@@ -21,6 +21,8 @@ import PhotoVideoCourseLink from '@/components/fields/kride/PhotoVideoCourseLink
 import { useAuth } from '@/context/AuthContext';
 import { fetchHolyPois, fetchRestaurants, TourPoi } from '@/services/tourApi';
 import KakaoShareButton from '@/components/fields/kride/KakaoShareButton';
+import ArrivalCard from '@/components/fields/kride/ArrivalCard';
+import { readTransitCoords } from '@/lib/transit/arrival';
 import Skeleton from '@/components/utils/Skeleton';
 import KrideStatePanel, { KrideStateChips } from '@/components/fields/kride/atoms/KrideStatePanel';
 import { trackEvent } from '@/lib/analytics/dataLayer';
@@ -396,6 +398,8 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                                                                 {m.aiReason && <p className="route-stop__ai-why">AI 설명 · {m.aiReason}</p>}
                                                                 <MotionButton type="button" className="route-stop__directions" aria-label={m.name + ' 길찾기'}
                                                                     onClick={() => openDirections({id: m.id, name: m.name, address: m.address, lat: m.lat, lon: m.lng})}>여기로 길찾기</MotionButton>
+                                                                {/* 도착 카드: 이 장소에서 다음 장소로 나설 때 가장 빠른 차. 좌표가 없으면 붙이지 않는다. */}
+                                                                {readTransitCoords(m) && <ArrivalCard id={`arrival-${m.id}`} data={m} />}
                                                                 {next && <p className="route-stop__leg">↓ {legLabel(haversineKm(m, next))}</p>}
                                                             </div>
                                                         </motion.div>

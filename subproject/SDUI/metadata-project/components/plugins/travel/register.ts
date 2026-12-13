@@ -11,6 +11,7 @@ import PurposeCard from "@/components/fields/kride/PurposeCard";
 import DualRangeSlider from "@/components/fields/kride/DualRangeSlider";
 import KrideMapView from "@/components/fields/kride/MapView";
 import ItineraryPanel from "@/components/fields/kride/ItineraryPanel";
+import ArrivalCard from "@/components/fields/kride/ArrivalCard";
 import KrideNextButton from "@/components/fields/kride/KrideNextButton";
 import KrideWarningToast from "@/components/fields/kride/KrideWarningToast";
 import KrideSelectionCounter from "@/components/fields/kride/KrideSelectionCounter";
@@ -41,6 +42,8 @@ export function registerTravelPlugin(): void {
     registerComponent("DUAL_RANGE_SLIDER", DualRangeSlider, { needsFormData: true });
     registerComponent("MAP_VIEW", KrideMapView);
     registerComponent("ITINERARY_PANEL", ItineraryPanel);
+    // 도착 카드: 장소 좌표가 있을 때만 「다음 장소 가는 차」를 그린다 (2026-12-13 도착 키링 가이드 1번)
+    registerComponent("ARRIVAL_CARD", ArrivalCard);
     registerComponent("KRIDE_NEXT_BTN", KrideNextButton, { needsFormData: true });
     registerComponent("KRIDE_WARNING", KrideWarningToast);
     registerComponent("KRIDE_SELECT_COUNT", KrideSelectionCounter, { needsFormData: true });

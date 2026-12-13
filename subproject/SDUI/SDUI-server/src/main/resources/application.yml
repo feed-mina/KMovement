@@ -75,6 +75,13 @@ kakao:
   token-admin: ${KAKAO_TOKEN_ADMIN:change-me-local}
   redirect-uri: ${KAKAO_REDIRECT_URI:http://localhost:8080/api/kakao/callback}
 
+# 도착 카드(/api/transit). 비워 두면 그 부분은 가상 정보를 돌려준다. 값은 환경변수로만 넣는다.
+transit:
+  kakao-rest-key: ${TRANSIT_KAKAO_REST_KEY:}
+  seoul-subway-key: ${TRANSIT_SEOUL_SUBWAY_KEY:}
+  gyeonggi-bus-key: ${TRANSIT_GYEONGGI_BUS_KEY:}
+  timeout: 5s
+
 slack:
   webhook-url: ${SLACK_WEBHOOK_URL:}
   bot-token: ${SLACK_BOT_TOKEN:}

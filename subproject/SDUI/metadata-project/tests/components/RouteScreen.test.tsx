@@ -9,6 +9,12 @@ jest.mock('@/components/fields/kride/maps/RouteMap', () => ({
     default: () => <div data-testid="route-map" />,
 }));
 
+// 도착 카드는 자기 테스트(ArrivalCard.test.tsx)에서 본다. 여기서는 어느 장소에 붙는지만 확인하고 서버 호출 수에 섞이지 않게 스텁 처리
+jest.mock('@/components/fields/kride/ArrivalCard', () => ({
+    __esModule: true,
+    default: ({ data }: { data: { name?: string } }) => <div data-testid="arrival-card" data-place={data?.name} />,
+}));
+
 jest.mock('@/services/tourApi', () => ({
     __esModule: true,
     fetchRestaurants: jest.fn(() => Promise.resolve([
@@ -48,6 +54,11 @@ describe('RouteScreen — [동선] 기본/AI 코스 토글', () => {
         await waitFor(() => expect(screen.getByTestId('route-map')).toBeInTheDocument());
         expect(fetchRestaurants).toHaveBeenCalledWith({ areaCode: '1', numOfRows: 12, pageNo: 1 });
         expect(mockedFetch).not.toHaveBeenCalled(); // AI는 아직 호출 안 함
+    });
+
+    it('좌표가 있는 코스 장소 아래에 도착 카드를 붙인다', async () => {
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+        expect(await screen.findByTestId('arrival-card')).toHaveAttribute('data-place', '가나돈까스');
     });
 
     it('AI 코스 클릭 시 FastAPI 일정 엔드포인트를 호출한다', async () => {

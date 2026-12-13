@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { authHeader, useOnboardingStore } from '@kride/core';
 import KrideMap from '../components/KrideMap';
 import NativeItineraryLoadingPanel from '../components/NativeItineraryLoadingPanel';
+import { ArrivalCardLeaf } from '../arrivalCard';
 
 type MarkerData = { id?: string; lat: number; lng: number; name?: string };
 type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; error?: boolean };
@@ -267,6 +269,18 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
             </View>
           </View>
 
+          {markers.length > 0 ? (
+            // 도착 카드: 코스 장소마다 「다음 장소로 나설 때 가장 빠른 차」. 마커는 좌표가 있는 장소만 담긴다.
+            <ScrollView testID="kride-focus-arrivals" horizontal style={styles.arrivalStrip} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.arrivals}>
+              {markers.slice(0, 5).map((marker, index) => (
+                <View key={marker.id ?? index} style={styles.arrivalItem}>
+                  <Text style={styles.arrivalPlace} numberOfLines={1}>{`${index + 1}. ${marker.name || '코스 장소'}`}</Text>
+                  <ArrivalCardLeaf testID={`arrival-card-${index}`} data={marker} apiBase={apiBase} />
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+
           {chatOpen ? (
             <View testID="kride-focus-chat-region" style={styles.chatRegion}>
               <FlatList
@@ -365,6 +379,10 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   mapRegionExpanded: { flex: 1 },
+  arrivalStrip: { flexGrow: 0 },
+  arrivals: { gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  arrivalItem: { width: 280 },
+  arrivalPlace: { color: '#e4e4e7', fontSize: 12, fontWeight: '600' },
   map: { flex: 1 },
   mapBadge: {
     backgroundColor: 'rgba(9, 9, 11, 0.82)',

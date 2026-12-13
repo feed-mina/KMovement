@@ -9,6 +9,7 @@ import {
   type TravelPurpose,
 } from '@kride/core';
 import { CardImageLeaf, CardLabelLeaf, CheckIndicatorLeaf } from './leaves';
+import { ArrivalCardLeaf, readTransitCoords } from './arrivalCard';
 
 /**
  * Mobile composite / interactive leaves (P4, 2nd pass). Faithful RN ports of the
@@ -244,7 +245,7 @@ const DURATION_TO_DAYS: Record<TravelDuration, number> = { day: 1, onenight: 2, 
 type Place = { name: string; description?: string };
 type DayPlan = { morning: { places: Place[] }; afternoon: { places: Place[] } };
 
-export const ItineraryPanelLeaf: React.FC<SduiLeafProps> = ({ data }) => {
+export const ItineraryPanelLeaf: React.FC<SduiLeafProps> = ({ data, apiBase = '' }) => {
   const duration: TravelDuration = data?.duration ?? 'day';
   const itinerary: DayPlan[] = data?.itinerary ?? [];
   const dayCount = DURATION_TO_DAYS[duration];
@@ -278,6 +279,9 @@ export const ItineraryPanelLeaf: React.FC<SduiLeafProps> = ({ data }) => {
                           <View className="flex-1">
                             <Text className="text-sm font-medium text-white" numberOfLines={1}>{place.name}</Text>
                             {place.description ? <Text className="text-xs text-gray-400" numberOfLines={1}>{place.description}</Text> : null}
+                            {readTransitCoords(place as Record<string, any>) ? (
+                              <ArrivalCardLeaf testID={`arrival-card-${dayIdx}-${slot}-${i}`} data={place} apiBase={apiBase} />
+                            ) : null}
                           </View>
                         </View>
                       ))}
