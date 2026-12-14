@@ -35,6 +35,28 @@ jobs:
         with:
           persist-credentials: false
 
+      # 앱 첫 화면(MAIN_PAGE)은 EXPO_PUBLIC_API_BASE 에서 화면 정보를 받아야 뜬다.
+      # 그 서버가 답하지 않으면 앱이 "불러오는 중…"에 머무르므로, 빌드 전에 확인한다.
+      - name: Check the app server answers MAIN_PAGE
+        shell: bash
+        run: |
+          set -uo pipefail
+          check() {
+            local base="$1"
+            local code
+            code="$(curl -sS -o /tmp/main_page.json -w '%{http_code}' --max-time 20 "$base/api/ui/MAIN_PAGE" 2>/tmp/curl.err || true)"
+            echo "$base/api/ui/MAIN_PAGE -> HTTP ${code:-000} $(head -c 200 /tmp/curl.err 2>/dev/null)"
+            [ "$code" = "200" ] && jq -e '(.data // []) | length > 0' /tmp/main_page.json > /dev/null
+          }
+          # 참고용: 다른 후보 서버도 같이 찍어 둔다(실패해도 빌드는 계속).
+          for other in https://yerin.duckdns.org https://kmovement.srv1869569.hstgr.cloud; do
+            [ "$other" = "$EXPO_PUBLIC_API_BASE" ] || check "$other" || true
+          done
+          if ! check "$EXPO_PUBLIC_API_BASE"; then
+            echo "::error::$EXPO_PUBLIC_API_BASE 가 MAIN_PAGE 화면 정보를 주지 않습니다. 이 주소로 만든 앱은 첫 화면에서 멈춥니다."
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.9
