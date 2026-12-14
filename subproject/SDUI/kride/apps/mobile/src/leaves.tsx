@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { authHeader, type SduiLeafProps } from '@kride/core';
+import { useToned } from './tone';
 
 /**
  * Mobile display leaves (P4, 1st pass) — direct RN ports of the web atoms.
@@ -33,12 +34,14 @@ export const RemoteImageLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
 
 export const CardLabelLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
   const text = data?.name || meta?.labelText || meta?.label_text || '';
-  return <Text className="mt-1 w-full text-center text-sm text-white" numberOfLines={1}>{String(text)}</Text>;
+  const cls = useToned('mt-1 w-full text-center text-sm text-white');
+  return <Text className={cls} numberOfLines={1}>{String(text)}</Text>;
 };
 
 export const DurationLabelLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
   const text = data?.label || meta?.labelText || meta?.label_text || '';
-  return <Text className="text-base font-semibold text-white">{String(text)}</Text>;
+  const cls = useToned('text-base font-semibold text-white');
+  return <Text className={cls}>{String(text)}</Text>;
 };
 
 const PURPOSE_EMOJI: Record<string, string> = {
@@ -70,7 +73,8 @@ export const RouteNodeLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
 
 export const RangeLabelLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
   const value = Number(data?.value ?? meta?.value ?? 0);
-  return <Text className="text-sm font-medium text-white">{`₩${value.toLocaleString('ko-KR')}`}</Text>;
+  const cls = useToned('text-sm font-medium text-white');
+  return <Text className={cls}>{`₩${value.toLocaleString('ko-KR')}`}</Text>;
 };
 
 export const CheckIndicatorLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {

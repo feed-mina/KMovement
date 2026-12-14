@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Linking, ScrollView, Text, View } from 'react-native';
-import { DynamicEngine, PATH_TO_SCREEN, resolveRuntimeConfig, useKpopPageData, usePageHook, useSqlPageData, useUiScreen } from '@kride/core';
+import { DynamicEngine, PATH_TO_SCREEN, resolveRuntimeConfig, useKpopPageData, usePageHook, useSessionStore, useSqlPageData, useUiScreen } from '@kride/core';
 import type { PostcodeResult } from '@kride/core';
 import { rnPrimitives } from '../src/primitives';
 import { mobileComponentMap } from '../src/componentMap';
@@ -10,6 +10,18 @@ import KrideFocusNativeScreen from '../src/screens/KrideFocusNativeScreen';
 import CommunityNativeScreen from '../src/screens/CommunityNativeScreen';
 import { withKakaoAppState } from '../src/kakaoLogin';
 import { publicApiOrigin, summarizeMobileFailure } from '../src/mobileDiagnostics';
+import LoginNativeScreen from '../src/screens/LoginNativeScreen';
+import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
+import { LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
+import { LightSurfaceContext } from '../src/tone';
+import {
+  INTRO_STEPS,
+  LOGIN_REQUIRED_SCREENS,
+  WEB_ONLY_SCREENS,
+  introStep,
+  isLightSurfaceScreen,
+  webScreenUrl,
+} from '../src/screenPolicy';
 
 // Stable references. `useBaseActions` in @kride/core resets form state during
 // render when `metadata`/`routeParams`/`initialData` change. Its guards now
@@ -29,6 +41,18 @@ const MOBILE_ROUTE_ALIASES: Record<string, string> = {
   '/community': '/COMMUNITY_LIST',
 };
 
+/** The Kakao authorize URL the LOGIN_PAGE metadata carries on its kakao button, if any. */
+const findKakaoUrl = (nodes: any[] | undefined): string | undefined => {
+  for (const node of nodes ?? []) {
+    const cid = node?.componentId || node?.component_id;
+    const url = node?.actionUrl || node?.action_url;
+    if (cid === 'kakao_login_btn' && typeof url === 'string' && url) return url;
+    const nested = findKakaoUrl(node?.children);
+    if (nested) return nested;
+  }
+  return undefined;
+};
+
 const normalizeMobileRoute = (rawPath: string) => {
   const parsed = rawPath.startsWith('http') ? new URL(rawPath) : null;
   const pathWithQuery = parsed ? `${parsed.pathname}${parsed.search}` : rawPath;
@@ -40,7 +64,7 @@ const normalizeMobileRoute = (rawPath: string) => {
 };
 
 export default function MobileScreen() {
-  const { screenId, artistId, eventId, jobId, region, from, to, q, email, code } = useLocalSearchParams<{
+  const { screenId, artistId, eventId, jobId, region, from, to, q, email, code, returnTo } = useLocalSearchParams<{
     screenId: string;
     artistId?: string;
     eventId?: string;
@@ -51,6 +75,7 @@ export default function MobileScreen() {
     q?: string;
     email?: string;
     code?: string;
+    returnTo?: string;
   }>();
   const router = useRouter();
   // Holds the OPEN_POSTCODE callback while the address modal is up; non-null
@@ -110,6 +135,58 @@ export default function MobileScreen() {
       : mergedPageData;
 
   const page = usePageHook(sid, metadata, EMPTY_OBJ, navigation, routeParams, runtime);
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
+  const isHydrated = useSessionStore((state) => state.isHydrated);
+  const goTo = useMemo(
+    () => (path: string, replace?: boolean) => {
+      const normalized = normalizeMobileRoute(path) as never;
+      if (replace) router.replace(normalized);
+      else router.push(normalized);
+    },
+    [router],
+  );
+  const goHome = () => router.navigate('/MAIN_PAGE' as never);
+
+  // Pages the web draws with its own code and the app has no version of yet:
+  // say so and offer the web page instead of an empty screen.
+  if (WEB_ONLY_SCREENS[sid]) {
+    return <WebOnlyScreen title={WEB_ONLY_SCREENS[sid]} webUrl={webScreenUrl(sid, apiBase)} onHome={goHome} />;
+  }
+
+  // Login-only pages, like the web's AUTH_SCREENS: explain and offer login,
+  // coming back here afterwards, instead of a blank page.
+  if (LOGIN_REQUIRED_SCREENS[sid] && !isLoggedIn) {
+    if (!isHydrated) {
+      return (
+        <View className="flex-1 items-center justify-center px-6">
+          <Text>로그인 상태를 확인하는 중…</Text>
+        </View>
+      );
+    }
+    return (
+      <LoginRequiredScreen
+        title={LOGIN_REQUIRED_SCREENS[sid]}
+        onLogin={() => router.push(`/LOGIN_PAGE?returnTo=${encodeURIComponent(`/${sid}`)}` as never)}
+        onHome={goHome}
+      />
+    );
+  }
+
+  if (sid === 'LOGIN_PAGE') {
+    return (
+      <LoginNativeScreen
+        apiBase={apiBase}
+        kakaoUrl={findKakaoUrl(data)}
+        returnTo={returnTo}
+        findAccountUrl={webScreenUrl('FIND_ACCOUNT_PAGE', apiBase)}
+        onNavigate={goTo}
+      />
+    );
+  }
+
+  if (sid === 'KPOP_EXPLORE') {
+    return <KpopExploreNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
 
   // The focus screen owns a map, an independently scrollable chat thread and a
   // keyboard-bound composer. The generic page ScrollView made those regions
@@ -154,23 +231,45 @@ export default function MobileScreen() {
     );
   }
 
+  const step = introStep(sid);
+  const engine = (
+    <DynamicEngine
+      metadata={metadata}
+      screenId={sid}
+      pageData={dynamicPageData}
+      formData={page.formData}
+      setFormData={page.setFormData}
+      onChange={page.handleChange}
+      onAction={page.handleAction}
+      apiBase={apiBase}
+      primitives={rnPrimitives}
+      componentMap={mobileComponentMap}
+    />
+  );
+
   return (
     <>
-      <ScrollView className="flex-1 bg-white">
+      <ScrollView className="flex-1 bg-[#fdfbf7]">
         <View className="px-5 pb-10 pt-16">
           <Text className="mb-6 text-2xl font-bold text-kride">KRIDE</Text>
-          <DynamicEngine
-            metadata={metadata}
-            screenId={sid}
-            pageData={dynamicPageData}
-            formData={page.formData}
-            setFormData={page.setFormData}
-            onChange={page.handleChange}
-            onAction={page.handleAction}
-            apiBase={apiBase}
-            primitives={rnPrimitives}
-            componentMap={mobileComponentMap}
-          />
+          {step > 0 ? (
+            <View testID="intro-progress" className="mb-4 gap-2">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-sm font-semibold text-gray-600">여행 준비</Text>
+                <Text className="text-sm font-bold text-gray-700">{`${step} / ${INTRO_STEPS.length}`}</Text>
+              </View>
+              <View className="h-1.5 w-full overflow-hidden rounded-full bg-gray-200">
+                <View className="h-full rounded-full bg-kride" style={{ width: `${(step / INTRO_STEPS.length) * 100}%` }} />
+              </View>
+            </View>
+          ) : null}
+          <LightSurfaceContext.Provider value={isLightSurfaceScreen(sid)}>
+            {step > 0 ? (
+              <View className="overflow-hidden rounded-2xl border border-gray-200 bg-white">{engine}</View>
+            ) : (
+              engine
+            )}
+          </LightSurfaceContext.Provider>
         </View>
       </ScrollView>
       <AddressSearchModal

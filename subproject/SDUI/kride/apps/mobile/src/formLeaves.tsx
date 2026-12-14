@@ -19,6 +19,19 @@ const fieldKey = (id: string | undefined, meta: any) =>
 const labelFor = (meta: any, fallback: string) =>
   textValue(meta?.placeholder || meta?.labelText || meta?.label_text || fallback);
 
+/**
+ * The old LOGIN/REGISTER seeds (V22) still carry English placeholders and
+ * labels. The web shows Korean ones, so translate the few known words here.
+ */
+const KOREAN_LABELS: Record<string, string> = {
+  ID: '아이디',
+  Password: '비밀번호',
+  Email: '이메일',
+  'Login with Kakao': '카카오로 시작하기',
+  Login: '로그인',
+};
+export const koreanLabel = (label: string) => KOREAN_LABELS[label.trim()] ?? label;
+
 const inputClassName =
   'min-h-12 flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 text-base text-gray-950';
 
@@ -38,7 +51,7 @@ export const InputLeaf: React.FC<MobileInputLeafProps> = ({ id, meta, data, form
       className={`${inputClassName} ${isReadonly ? 'bg-gray-100 text-gray-500' : ''}`}
       value={value}
       editable={!isReadonly}
-      placeholder={labelFor(meta, 'Enter value')}
+      placeholder={koreanLabel(labelFor(meta, '입력해 주세요'))}
       placeholderTextColor="#9ca3af"
       autoCapitalize="none"
       keyboardType={isEmail ? 'email-address' : isPhone ? 'phone-pad' : 'default'}
@@ -63,7 +76,7 @@ export const PasswordLeaf: React.FC<MobileInputLeafProps> = ({ id, meta, data, f
         value={value}
         editable={!isReadonly}
         secureTextEntry={!visible}
-        placeholder={labelFor(meta, 'Password')}
+        placeholder={koreanLabel(labelFor(meta, '비밀번호'))}
         placeholderTextColor="#9ca3af"
         autoCapitalize="none"
         textContentType="password"
@@ -78,10 +91,10 @@ export const PasswordLeaf: React.FC<MobileInputLeafProps> = ({ id, meta, data, f
         <Pressable
           className="px-4 py-3"
           accessibilityRole="button"
-          accessibilityLabel={visible ? 'Hide password' : 'Show password'}
+          accessibilityLabel={visible ? '비밀번호 숨기기' : '비밀번호 보기'}
           onPress={() => setVisible((current) => !current)}
         >
-          <Text className="text-sm font-semibold text-kride">{visible ? 'Hide' : 'Show'}</Text>
+          <Text className="text-sm font-semibold text-kride">{visible ? '숨기기' : '보기'}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -153,7 +166,7 @@ export const EmailSelectLeaf: React.FC<MobileInputLeafProps> = ({ id, meta, form
 };
 
 export const ActionButtonLeaf: React.FC<SduiLeafProps> = ({ meta, data, onAction }) => {
-  const label = textValue(meta?.labelText || meta?.label_text || 'Continue');
+  const label = koreanLabel(textValue(meta?.labelText || meta?.label_text || '계속'));
   const cssClass = textValue(meta?.cssClass || meta?.css_class);
   const isReadonly = truthyReadonly(meta);
   const isKakao = cssClass.includes('kakao');

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 type MarkerData = { id?: string; lat: number; lng: number; name?: string };
 type Props = {
@@ -32,6 +32,16 @@ const getMapsModule = (): MapsModule | null => {
   return cachedMapsModule;
 };
 
+/**
+ * On Android react-native-maps draws with Google Maps, which aborts the whole
+ * app ("API key not found", seen in the 2026-12-14 screen test on KRIDE_FOCUS)
+ * when the build carries no com.google.android.geo.API_KEY. app.config.js puts
+ * the key into the manifest only when EXPO_PUBLIC_GOOGLE_MAPS_API_KEY is set at
+ * build time, so the same variable tells us here whether a map may be drawn.
+ */
+export const hasNativeMapKey = () =>
+  Platform.OS !== 'android' || Boolean(process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY);
+
 export default function KrideMap({
   provider = 'default',
   center = [37.5665, 126.978],
@@ -39,14 +49,19 @@ export default function KrideMap({
   onMarkerPress,
   style,
 }: Props) {
-  const Maps = getMapsModule();
+  // Check the key before touching the module: requiring react-native-maps is
+  // safe, but mounting MapView without a key is what crashes on Android.
+  const Maps = hasNativeMapKey() ? getMapsModule() : null;
 
   if (!Maps) {
     return (
-      <View testID="kride-map-container" style={[styles.container, !style && styles.defaultSize, style, styles.fallback]}>
-        <Text className="text-center text-sm text-neutral-500">
-          지도를 불러오지 못했습니다.
-        </Text>
+      <View
+        testID="kride-map-fallback"
+        accessibilityRole="text"
+        style={[styles.container, !style && styles.defaultSize, style, styles.fallback]}
+      >
+        <Text className="text-center text-base font-semibold text-neutral-700">지도를 불러오지 못했어요</Text>
+        <Text className="mt-1 text-center text-sm text-neutral-500">아래 순서대로 이동해 주세요.</Text>
       </View>
     );
   }

@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import type { PrimitiveRegistry } from '@kride/core';
+import { lightenClassName, useLightSurface } from './tone';
 
 const CLASS_MAP: Record<string, string> = {
   'engine-container': 'w-full',
@@ -70,6 +71,24 @@ const CLASS_MAP: Record<string, string> = {
   'bento-card-kride__desc': 'text-[13px] leading-relaxed text-white/70',
   'bento-card-kride__cta': 'mt-4 self-start rounded-full bg-kride px-[18px] py-[10px]',
 
+  // MAIN_PAGE V124: K-POP card became a light "feature tile" and the login card a
+  // one-line banner. Their classes were never mapped, so the tile's title and
+  // CTA rendered in the Btn default white on the white page (invisible).
+  'bento-card-tile': 'gap-1 border border-gray-200 bg-white',
+  'bento-card-tile-kpop': '',
+  'bento-card-tile__kicker': 'text-[11px] font-bold uppercase tracking-widest text-kride',
+  'bento-card-tile__title': 'text-lg font-bold text-gray-900',
+  'bento-card-tile__desc': 'text-sm leading-5 text-gray-600',
+  'bento-card-tile__cta': 'mt-3 min-h-11 self-start rounded-full border border-kride bg-white px-4 py-2',
+  'bento-card-login-banner': 'min-h-0 flex-row items-center gap-3 border border-[#f5d9d2] bg-[#fff0f1] py-4',
+  'bento-card-login-banner__body': 'flex-1 gap-1',
+  'bento-card-login-banner__title': 'text-sm font-semibold text-gray-900',
+  'bento-card-login-banner__link': 'text-sm font-bold text-kride',
+
+  // LOGIN_PAGE's old metadata password toggle. PasswordLeaf already draws its
+  // own 보기/숨기기 control; this stray BUTTON rendered as white text on white.
+  pw_toggle_btn: 'hidden',
+
   'diary-nav1': 'my-2 w-full max-w-[300px] bg-kride',
   'diary-nav2': 'my-2 w-full max-w-[300px] border border-kride bg-white',
   'diary-btn-primary': 'mb-3 w-[250px] bg-kride',
@@ -111,6 +130,9 @@ const buttonTextClassName = (className?: string) => {
   ) {
     return 'text-center font-bold text-gray-950';
   }
+  if (names.has('bento-card-tile__cta') || names.has('bento-card-login-banner__link') || names.has('bento-card-arrow')) {
+    return 'text-center font-bold text-kride';
+  }
   return 'text-center font-bold text-white';
 };
 
@@ -119,25 +141,39 @@ const buttonTextClassName = (className?: string) => {
  * className is resolved by NativeWind, keeping the server's `css_class` contract
  * identical to the web renderer.
  */
-export const rnPrimitives: PrimitiveRegistry = {
-  Box: ({ className, children, onPress, testID }) =>
-    onPress ? (
-      <Pressable className={translateClassName(className)} onPress={onPress} testID={testID}>
-        {children}
-      </Pressable>
-    ) : (
-      <View className={translateClassName(className)} testID={testID}>
-        {children}
-      </View>
-    ),
-  Txt: ({ className, children, testID }) => (
-    <Text className={translateClassName(className)} testID={testID}>
-      {children}
-    </Text>
-  ),
-  Btn: ({ className, children, onPress, testID }) => (
-    <Pressable className={translateClassName(className)} onPress={onPress} testID={testID}>
-      <Text className={buttonTextClassName(className)}>{children}</Text>
-    </Pressable>
-  ),
+const useScreenClassName = (className?: string) => {
+  const light = useLightSurface();
+  const translated = translateClassName(className);
+  return light ? lightenClassName(translated) : translated;
 };
+
+const Box: PrimitiveRegistry['Box'] = ({ className, children, onPress, testID }) => {
+  const resolved = useScreenClassName(className);
+  return onPress ? (
+    <Pressable className={resolved} onPress={onPress} testID={testID}>
+      {children}
+    </Pressable>
+  ) : (
+    <View className={resolved} testID={testID}>
+      {children}
+    </View>
+  );
+};
+
+const Txt: PrimitiveRegistry['Txt'] = ({ className, children, testID }) => (
+  <Text className={useScreenClassName(className)} testID={testID}>
+    {children}
+  </Text>
+);
+
+const Btn: PrimitiveRegistry['Btn'] = ({ className, children, onPress, testID }) => {
+  const light = useLightSurface();
+  const textClass = buttonTextClassName(className);
+  return (
+    <Pressable className={useScreenClassName(className)} onPress={onPress} testID={testID}>
+      <Text className={light ? lightenClassName(textClass) : textClass}>{children}</Text>
+    </Pressable>
+  );
+};
+
+export const rnPrimitives: PrimitiveRegistry = { Box, Txt, Btn };

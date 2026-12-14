@@ -159,9 +159,13 @@ def wait_ready(timeout: int = 90) -> tuple[str, str, float]:
     return ("empty" if not texts_of(xml) else "ok"), xml, time.time() - start
 
 
+# 아래 탭 메뉴는 모든 화면에 붙어 있으니 빈 화면을 가를 때는 빼고 본다.
+TAB_BAR_TEXTS = {"홈", "탐색", "코스 만들기", "K-POP", "마이", "⌂", "⌕", "◫", "♪", "◯"}
+
+
 def is_blank(texts: list[str]) -> bool:
-    """앱 제목(KRIDE) 말고는 아무 글자도 없으면 빈 화면으로 본다."""
-    return all(t.strip() in ("KRIDE", "") for t in texts)
+    """앱 제목(KRIDE)과 아래 탭 메뉴 말고는 아무 글자도 없으면 빈 화면으로 본다."""
+    return all(t.strip() in ("KRIDE", "") or t.strip() in TAB_BAR_TEXTS for t in texts)
 
 
 def invisible_texts(xml: str, png: Path, min_range: int = 28) -> list[str]:
