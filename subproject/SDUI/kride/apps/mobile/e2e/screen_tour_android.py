@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -235,6 +236,29 @@ def load_screens(path: Path) -> list[tuple[str, str]]:
     return rows
 
 
+def server_ok(base: str) -> bool:
+    """서버가 첫 화면 정보를 20초 안에 주는지 본다(앱 탓인지 서버 탓인지 가르려고)."""
+    try:
+        with urllib.request.urlopen(f"{base.rstrip('/')}/api/ui/MAIN_PAGE", timeout=20) as r:
+            data = json.loads(r.read().decode("utf-8", "replace"))
+        return r.status == 200 and len(data.get("data") or []) > 0
+    except Exception as e:  # noqa: BLE001 - 어떤 실패든 "답 없음"으로 본다
+        print(f"       서버 확인 실패: {type(e).__name__} {str(e)[:120]}")
+        return False
+
+
+def wait_server(base: str, total: int = 180) -> bool:
+    if not base:
+        return True
+    end = time.time() + total
+    while True:
+        if server_ok(base):
+            return True
+        if time.time() > end:
+            return False
+        time.sleep(15)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.environ.get("OUT_DIR", "artifacts/screen-tour/app"))
@@ -243,6 +267,8 @@ def main() -> int:
     ap.add_argument("--max-taps", type=int, default=14)
     ap.add_argument("--check", action="store_true", help="expectations.json 기준으로 합격/불합격을 가른다")
     ap.add_argument("--expectations", default=str(HERE / "expectations.json"))
+    ap.add_argument("--api-base", default=os.environ.get("EXPO_PUBLIC_API_BASE", ""),
+                    help="앱이 화면 정보를 받는 서버. 화면을 못 불러오면 서버가 살아 있는지 보고 한 번 더 연다")
     args = ap.parse_args()
 
     out = Path(args.out)
@@ -255,7 +281,14 @@ def main() -> int:
         r = adb("install", "-r", args.apk, timeout=240)
         print("앱 설치:", r.stdout.decode(errors="replace").strip()[-200:])
 
-    results: dict = {"device": {"width": w, "height": h}, "screens": [], "taps": []}
+    results: dict = {"device": {"width": w, "height": h}, "screens": [], "taps": [], "server_down": False}
+
+    # 0) 서버가 답하지 않으면 앱 화면도 못 뜬다. 앱 문제로 잘못 판정하지 않게 먼저 본다.
+    if not wait_server(args.api_base):
+        results["server_down"] = True
+        (out / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"::error::서버({args.api_base})가 3분 동안 첫 화면 정보를 주지 않아 화면 테스트를 하지 못했습니다. 서버를 확인한 뒤 다시 실행해 주세요.")
+        return 1 if args.check else 0
 
     # 1) 화면 하나씩 열기
     screens = load_screens(Path(args.screens))
@@ -264,6 +297,15 @@ def main() -> int:
         uri = None if sid == "MAIN_PAGE" else f"kride://{sid}"
         cold_start(uri)
         status, xml, secs = wait_ready()
+        retried = False
+        if status in ("load_error", "stuck_loading") and args.api_base:
+            # 서버가 잠깐 느렸을 수 있다: 서버가 다시 답할 때까지 기다렸다가 한 번만 더 연다.
+            print(f"       {sid}: {status} → 서버 확인 뒤 한 번 더 열기")
+            if not wait_server(args.api_base, total=120):
+                results["server_down"] = True
+            cold_start(uri)
+            status, xml, secs = wait_ready()
+            retried = True
         texts = texts_of(xml)
         if sid == "MAIN_PAGE":
             main_texts = texts
@@ -282,7 +324,7 @@ def main() -> int:
             files.append(more.name)
         (out / f"{i:02d}_{sid}.xml").write_text(xml, encoding="utf-8")
         entry = {"index": i, "screen": sid, "desc": desc, "status": status,
-                 "seconds": round(secs, 1), "texts": texts[:60], "invisible": hidden, "files": files}
+                 "seconds": round(secs, 1), "texts": texts[:60], "invisible": hidden, "files": files, "retried": retried}
         results["screens"].append(entry)
         print(f"[화면] {sid:18s} {status:14s} {secs:5.1f}초 글자 {len(texts)}개 안보임 {len(hidden)}개 :: {' | '.join(texts[:8])}")
         if hidden:
@@ -293,6 +335,10 @@ def main() -> int:
     # 2) 첫 화면 버튼 하나씩 누르기 (처음 보이는 곳 + 한 번 내린 곳)
     cold_start()
     status, xml, _ = wait_ready()
+    if status != "ok" and args.api_base:
+        wait_server(args.api_base, total=120)
+        cold_start()
+        status, xml, _ = wait_ready()
     targets: list[dict] = []
     seen: set[str] = set()
     for page in (0, 1):
@@ -343,6 +389,8 @@ def main() -> int:
 
 def run_checks(results: dict, exp_path: Path) -> int:
     exp = json.loads(exp_path.read_text(encoding="utf-8"))
+    if results.get("server_down"):
+        print("::warning::테스트 도중 서버가 2분 넘게 답하지 않은 적이 있습니다. 아래 불합격은 앱이 아니라 서버 탓일 수 있습니다.")
     failures = []
     known = exp.get("known_issues", {})
     warnings = []
