@@ -7,6 +7,12 @@ name: Build Android APK
 
 "on":
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "비워 두면 빌드·테스트만. android-vX.Y.Z 를 넣으면 두 테스트를 모두 통과한 뒤 그 이름으로 릴리즈를 만든다(이미 있으면 실패)."
+        required: false
+        default: ""
+        type: string
   pull_request:
     paths:
       - "subproject/SDUI/kride/apps/mobile/**"
@@ -184,3 +190,62 @@ jobs:
           path: artifacts/main-page-android
           if-no-files-found: warn
           retention-days: 14
+
+  # 수동 실행에서 release_tag 를 줬을 때만, 위의 두 작업(서버 확인·APK 빌드, 에뮬레이터 첫 화면)이
+  # 모두 통과한 뒤 같은 커밋으로 GitHub 릴리즈를 만든다. 기존 릴리즈는 건드리지 않는다.
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    needs: [apk, main-page-emulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: kride-android-apk-${{ github.sha }}
+          path: dist
+
+      - name: Create the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^android-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::태그는 android-vX.Y.Z 형식이어야 합니다."; exit 1; }
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::$TAG 가 이미 있습니다. 기존 릴리즈를 덮어쓰지 않습니다."; exit 1
+          fi
+          version="${TAG#android-v}"
+          app_version="$(jq -r .expo.version subproject/SDUI/kride/apps/mobile/app.json)"
+          version_code="$(jq -r .expo.android.versionCode subproject/SDUI/kride/apps/mobile/app.json)"
+          [ "$app_version" = "$version" ] || { echo "::error::app.json 버전($app_version)과 태그($version)가 다릅니다."; exit 1; }
+          short="$(git rev-parse --short HEAD)"
+          src="$(ls dist/*.apk | head -1)"
+          apk="dist/kride-${version}-${short}.apk"
+          mv "$src" "$apk"
+          notes="subproject/SDUI/kride/apps/mobile/release-notes/${version}.md"
+          test -s "$notes"
+          {
+            cat "$notes"
+            echo
+            echo "## 빌드 정보"
+            echo
+            echo "| 항목 | 내용 |"
+            echo "| --- | --- |"
+            echo "| 파일 | \`$(basename "$apk")\` · $(stat -c %s "$apk") 바이트 |"
+            echo "| SHA-256 | \`$(sha256sum "$apk" | cut -d' ' -f1)\` |"
+            echo "| 앱 버전 | ${app_version} (versionCode ${version_code}) |"
+            echo "| 소스 커밋 | [\`${short}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}) (\`${GITHUB_REF_NAME}\`) |"
+            echo "| 빌드·테스트 | GitHub Actions [#${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) |"
+          } > release-body.md
+          gh release create "$TAG" "$apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Android ${version} — KRIDE (테스트 서명 APK)" \
+            --notes-file release-body.md
