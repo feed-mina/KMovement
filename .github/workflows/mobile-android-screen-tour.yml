@@ -1,0 +1,183 @@
+name: Android screen tour
+
+# 앱 화면을 하나씩 열고 첫 화면 버튼을 눌러 보며 사진을 찍는다(에뮬레이터).
+# 같은 화면을 웹사이트에서도 휴대폰 크기로 찍어 나란히 비교할 수 있게 한다.
+# - 앱·공통 엔진·이 테스트를 바꾸는 PR 마다, 그리고 수동 실행(workflow_dispatch) 때 돈다.
+# - check: true 면 e2e/expectations.json 기준 자동 화면 테스트로 합격/불합격을 가른다.
+# - publish: true 면 사진과 결과를 screen-tour/results 브랜치에 올린다(아티팩트를 못 받는 곳에서도 git 으로 받게).
+
+"on":
+  workflow_dispatch:
+    inputs:
+      check:
+        description: "expectations.json 으로 합격/불합격 판정"
+        type: boolean
+        default: true
+      publish:
+        description: "사진을 screen-tour/results 브랜치에 올리기"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "subproject/SDUI/kride/apps/mobile/**"
+      - "subproject/SDUI/kride/packages/core/**"
+      - ".github/workflows/mobile-android-screen-tour.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-screen-tour-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+
+jobs:
+  app-tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CI: "true"
+      EXPO_PUBLIC_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: subproject/SDUI/kride/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install and generate the Android project
+        working-directory: subproject/SDUI/kride
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir apps/mobile exec expo prebuild --platform android --clean --no-install
+
+      - name: Build release APK for the emulator (x86_64)
+        working-directory: subproject/SDUI/kride/apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # 안 보이는 글자(바탕과 같은 색) 검사에 사진 도구가 필요하다.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==11.0.0
+
+      - name: Tour the app screens
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          CHECK_FLAG: ${{ (github.event_name != 'workflow_dispatch' || inputs.check) && '--check' || '' }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: >-
+            -no-snapshot-load -no-snapshot-save -no-window
+            -gpu swiftshader_indirect -noaudio -no-boot-anim
+            -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            sleep 25
+            adb shell input keyevent KEYCODE_HOME || true
+            python3 subproject/SDUI/kride/apps/mobile/e2e/screen_tour_android.py --apk subproject/SDUI/kride/apps/mobile/android/app/build/outputs/apk/release/app-release.apk --out artifacts/screen-tour/app $CHECK_FLAG
+
+      - name: Upload app tour
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-tour-app-${{ github.sha }}
+          path: artifacts/screen-tour/app
+          if-no-files-found: warn
+          retention-days: 14
+
+  web-tour:
+    # 웹 비교 사진은 수동 실행 때만(PR 마다 웹사이트를 찍을 필요는 없음)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the browser
+        run: |
+          python -m pip install --quiet playwright==1.49.1
+          python -m playwright install --with-deps chromium
+
+      - name: Tour the same screens on the website
+        run: python subproject/SDUI/kride/apps/mobile/e2e/web_screen_tour.py --base "$APP_API_BASE" --out artifacts/screen-tour/web
+
+      - name: Upload web tour
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-tour-web-${{ github.sha }}
+          path: artifacts/screen-tour/web
+          if-no-files-found: warn
+          retention-days: 14
+
+  publish:
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: [app-tour, web-tour]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-tour-*-${{ github.sha }}
+          path: dl
+
+      - name: Push photos to the screen-tour/results branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          [ -d "dl/screen-tour-app-${GITHUB_SHA}" ] && cp -r "dl/screen-tour-app-${GITHUB_SHA}" site/app || true
+          [ -d "dl/screen-tour-web-${GITHUB_SHA}" ] && cp -r "dl/screen-tour-web-${GITHUB_SHA}" site/web || true
+          cd site
+          {
+            echo "# 화면 투어 결과"
+            echo
+            echo "- 소스 커밋: ${GITHUB_SHA}"
+            echo "- 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- 앱 작업: ${{ needs.app-tour.result }}, 웹 작업: ${{ needs.web-tour.result }}"
+          } > README.md
+          git init -q -b screen-tour/results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "화면 투어 결과 ${GITHUB_SHA::7} (run ${GITHUB_RUN_ID})"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screen-tour/results

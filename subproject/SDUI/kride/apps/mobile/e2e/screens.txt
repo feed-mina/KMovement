@@ -1,0 +1,24 @@
+# 화면 투어에서 여는 화면 목록. 한 줄에 "화면ID 설명". # 으로 시작하는 줄은 건너뛴다.
+# 앱은 kride://화면ID 로, 웹은 /view/화면ID 로 같은 화면을 연다.
+MAIN_PAGE 첫 화면
+KRIDE_INTRO1 둘러보기 1
+KRIDE_INTRO2 둘러보기 2
+KRIDE_INTRO3 둘러보기 3
+KRIDE_INTRO4 둘러보기 4
+KRIDE_INTRO5 둘러보기 5
+KRIDE_MY_LIST 내 목록
+KRIDE_FOCUS 집중 화면(지도·대화)
+KPOP_EXPLORE K-POP 탐색
+KPOP_EVENTS 팬 일정
+KPOP_AI_FIND AI로 찾기
+KPOP_PRODUCTS 상품
+KPOP_SAVED_ITEMS 저장한 항목
+TOUR_EXPLORE 성지 탐색
+ROUTE_PLANNER 코스 만들기
+TRIP_LIVE 여행 중 모드
+TRIP_LOG 내 여행 기록
+BENEFITS 혜택함
+COMMUNITY_LIST 커뮤니티
+LOGIN_PAGE 로그인
+REGISTER_PAGE 회원가입
+MY_PAGE 내 정보

@@ -1,0 +1,242 @@
+{
+  "_설명": "자동 화면 테스트 기준. screens: 화면마다 기대 상태와 꼭 보여야 할 글자. known_issues: 알고 있는 문제(경고만 하고 불합격으로 치지 않음). 문제를 고치면 known_issues 에서 지운다.",
+  "screens": {
+    "MAIN_PAGE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "K-RIDE 시작하기",
+        "K-POP 팬 여행"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KRIDE_INTRO1": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "어떤 여행을 떠나실 건가요?"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KRIDE_INTRO2": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "좋아하는 아티스트를 골라주세요",
+        "BTS"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KRIDE_INTRO3": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "어디로 떠나볼까요?",
+        "서울"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KRIDE_INTRO4": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "여행의 목적은 무엇인가요?"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KRIDE_INTRO5": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "예산은 어느 정도인가요?",
+        "여행 계획 시작"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KRIDE_MY_LIST": {
+      "status": [
+        "ok"
+      ],
+      "contains": [],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KRIDE_FOCUS": {
+      "status": [
+        "ok"
+      ],
+      "contains": [],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KPOP_EXPLORE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "K-POP 팬 여행 탐색"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KPOP_EVENTS": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "K-POP 이벤트 일정"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KPOP_AI_FIND": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "사진 기반 후보 찾기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KPOP_PRODUCTS": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "상품 후보 검색"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KPOP_SAVED_ITEMS": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "저장한 상품 후보"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "TOUR_EXPLORE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "ROUTE_PLANNER": {
+      "status": [
+        "ok"
+      ],
+      "contains": [],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "TRIP_LIVE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "TRIP_LOG": {
+      "status": [
+        "ok"
+      ],
+      "contains": [],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "BENEFITS": {
+      "status": [
+        "ok"
+      ],
+      "contains": [],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "COMMUNITY_LIST": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "K-RIDE 커뮤니티"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "LOGIN_PAGE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "ID"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "REGISTER_PAGE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "아이디",
+        "주소 찾기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "MY_PAGE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [],
+      "max_seconds": 60,
+      "max_invisible": 0
+    }
+  },
+  "taps": {
+    "min_buttons": 4,
+    "forbidden_status": [
+      "crashed",
+      "load_error",
+      "stuck_loading",
+      "blank"
+    ]
+  },
+  "known_issues": {
+    "MAIN_PAGE": "K-POP 탐색하기·AI 채팅 카드 글자가 흰 바탕에 흰 글씨(웹은 카드 배경이 있음)",
+    "KRIDE_INTRO1": "둘러보기 화면 제목이 흰 바탕에 흰 글씨(검은 배경 꾸밈이 앱에서 빠짐)",
+    "KRIDE_INTRO2": "제목·아티스트 카드가 흰 바탕에 흰 글씨, 사진 없음",
+    "KRIDE_INTRO3": "제목·지역 칩이 흰 바탕에 흰 글씨",
+    "KRIDE_INTRO4": "제목이 흰 바탕에 흰 글씨",
+    "KRIDE_INTRO5": "제목이 흰 바탕에 흰 글씨",
+    "KRIDE_MY_LIST": "로그인이 필요한 화면인데 앱은 빈 화면(웹은 로그인 화면으로 보냄)",
+    "MY_PAGE": "로그인이 필요한 화면인데 앱은 빈 화면(웹은 로그인 화면으로 보냄)",
+    "KRIDE_FOCUS": "열자마자 앱이 꺼짐: 구글 지도 열쇠(com.google.android.geo.API_KEY)가 앱 설정에 없음",
+    "TOUR_EXPLORE": "웹에만 만든 화면이라 앱은 빈 화면",
+    "ROUTE_PLANNER": "웹에만 만든 화면이라 앱은 빈 화면",
+    "TRIP_LIVE": "웹에만 만든 화면이라 앱은 빈 화면",
+    "TRIP_LOG": "웹에만 만든 화면이라 앱은 빈 화면",
+    "BENEFITS": "웹에만 만든 화면이라 앱은 빈 화면",
+    "AI 영어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면",
+    "AI 일본어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면",
+    "LOGIN_PAGE": "비밀번호 칸 아래에 흰 바탕 흰 글씨 「보이기」 글자 칸이 있음(눈에 안 보이는 빈 칸)"
+  }
+}
