@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""KRIDE 안드로이드 앱 화면 투어 + 자동 화면 테스트.
+
+에뮬레이터(또는 adb 로 연결된 휴대폰)에서 앱을 켜고
+  1) screens.txt 의 화면을 하나씩 kride://화면ID 로 열어 사진을 찍고,
+  2) 첫 화면(MAIN_PAGE)의 누를 수 있는 버튼을 하나씩 눌러 어디로 가는지 사진을 찍는다.
+결과는 OUT_DIR 아래에 사진(png)과 results.json 으로 남는다.
+
+--check 를 주면 expectations.json 의 기준으로 합격/불합격을 가르고, 불합격이 있으면 1로 끝난다.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+PKG = "com.kride.mobile"
+ACTIVITY = f"{PKG}/.MainActivity"
+LOADING = "불러오는 중"
+LOAD_ERROR = "화면을 불러오지 못했습니다"
+HERE = Path(__file__).resolve().parent
+
+
+def adb(*args: str, timeout: int = 30, check: bool = False) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(["adb", *args], capture_output=True, timeout=timeout, check=check)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(["adb", *args], 124, b"", b"timeout")
+
+
+def sh(cmd: str, timeout: int = 30) -> str:
+    return adb("shell", cmd, timeout=timeout).stdout.decode("utf-8", "replace")
+
+
+def dump_xml() -> str:
+    if adb("shell", "uiautomator dump /sdcard/tour.xml", timeout=25).returncode != 0:
+        return ""
+    return adb("exec-out", "cat /sdcard/tour.xml", timeout=15).stdout.decode("utf-8", "replace")
+
+
+def parse(xml: str):
+    try:
+        return ET.fromstring(xml)
+    except ET.ParseError:
+        return None
+
+
+def node_label(node) -> str:
+    own = (node.get("text") or node.get("content-desc") or "").strip()
+    if own:
+        return own
+    parts = []
+    for child in node.iter():
+        t = (child.get("text") or child.get("content-desc") or "").strip()
+        if t:
+            parts.append(t)
+    return " ".join(parts)[:60]
+
+
+def texts_of(xml: str) -> list[str]:
+    root = parse(xml)
+    if root is None:
+        return []
+    out = []
+    for n in root.iter("node"):
+        if n.get("package") not in (None, PKG):
+            continue
+        t = (n.get("text") or n.get("content-desc") or "").strip()
+        if t:
+            out.append(t)
+    return out
+
+
+def bounds_center(b: str):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b or "")
+    if not m:
+        return None
+    x1, y1, x2, y2 = map(int, m.groups())
+    if x2 - x1 < 8 or y2 - y1 < 8:
+        return None
+    return (x1 + x2) // 2, (y1 + y2) // 2, (x1, y1, x2, y2)
+
+
+def clickables(xml: str, screen_h: int) -> list[dict]:
+    root = parse(xml)
+    if root is None:
+        return []
+    found = []
+    for n in root.iter("node"):
+        if n.get("package") != PKG or n.get("clickable") != "true":
+            continue
+        c = bounds_center(n.get("bounds", ""))
+        if not c:
+            continue
+        x, y, box = c
+        if y < 120 or y > screen_h - 60:
+            continue
+        label = node_label(n)
+        if not label:
+            continue
+        found.append({"label": label, "x": x, "y": y, "box": box})
+    return found
+
+
+def foreground_pkg() -> str:
+    out = sh("dumpsys window | grep -E 'mCurrentFocus' | head -1")
+    m = re.search(r"\s([\w.]+)/", out)
+    return m.group(1) if m else ""
+
+
+def app_alive() -> bool:
+    return bool(sh(f"pidof {PKG}").strip())
+
+
+def dismiss_anr(xml: str) -> bool:
+    if "isn't responding" in xml or 'text="Wait"' in xml or "Close app" in xml:
+        adb("shell", "input keyevent KEYCODE_BACK")
+        return True
+    return False
+
+
+def wait_ready(timeout: int = 90) -> tuple[str, str, float]:
+    """화면이 다 뜰 때까지 기다린다. (상태, xml, 걸린 초)"""
+    start = time.time()
+    xml = ""
+    stable_hits = 0
+    last_texts: list[str] = []
+    while time.time() - start < timeout:
+        time.sleep(2)
+        xml = dump_xml()
+        if not xml:
+            continue
+        if dismiss_anr(xml):
+            continue
+        if not app_alive():
+            return "crashed", xml, time.time() - start
+        if foreground_pkg() not in ("", PKG):
+            return "left_app", xml, time.time() - start
+        if LOAD_ERROR in xml:
+            return "load_error", xml, time.time() - start
+        if LOADING in xml:
+            continue
+        texts = texts_of(xml)
+        if len(texts) >= 1:
+            # 글자가 두 번 연속 같으면 다 그려졌다고 본다.
+            stable_hits = stable_hits + 1 if texts == last_texts else 0
+            last_texts = texts
+            if stable_hits >= 1:
+                return "ok", xml, time.time() - start
+    if LOADING in xml:
+        return "stuck_loading", xml, time.time() - start
+    return ("empty" if not texts_of(xml) else "ok"), xml, time.time() - start
+
+
+def screencap(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = adb("exec-out", "screencap -p", timeout=30).stdout
+    path.write_bytes(data)
+
+
+def screen_size() -> tuple[int, int]:
+    out = sh("wm size")
+    m = re.search(r"(\d+)x(\d+)", out)
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 2340)
+
+
+def cold_start(uri: str | None = None) -> None:
+    adb("shell", f"am force-stop {PKG}")
+    time.sleep(1)
+    if uri:
+        adb("shell", f"am start -W -a android.intent.action.VIEW -d '{uri}' {PKG}", timeout=60)
+    else:
+        adb("shell", f"am start -W -n {ACTIVITY}", timeout=60)
+
+
+def swipe_up(w: int, h: int) -> None:
+    adb("shell", f"input swipe {w // 2} {int(h * 0.78)} {w // 2} {int(h * 0.28)} 450")
+    time.sleep(1.5)
+
+
+def load_screens(path: Path) -> list[tuple[str, str]]:
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        sid, _, desc = line.partition(" ")
+        rows.append((sid, desc.strip()))
+    return rows
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=os.environ.get("OUT_DIR", "artifacts/screen-tour/app"))
+    ap.add_argument("--screens", default=str(HERE / "screens.txt"))
+    ap.add_argument("--apk", default="")
+    ap.add_argument("--max-taps", type=int, default=14)
+    ap.add_argument("--check", action="store_true", help="expectations.json 기준으로 합격/불합격을 가른다")
+    ap.add_argument("--expectations", default=str(HERE / "expectations.json"))
+    args = ap.parse_args()
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    w, h = screen_size()
+
+    adb("shell", "settings put global hide_error_dialogs 1")
+    adb("shell", "settings put secure anr_show_background 0")
+    if args.apk:
+        r = adb("install", "-r", args.apk, timeout=240)
+        print("앱 설치:", r.stdout.decode(errors="replace").strip()[-200:])
+
+    results: dict = {"device": {"width": w, "height": h}, "screens": [], "taps": []}
+
+    # 1) 화면 하나씩 열기
+    screens = load_screens(Path(args.screens))
+    main_texts: list[str] = []
+    for i, (sid, desc) in enumerate(screens, 1):
+        uri = None if sid == "MAIN_PAGE" else f"kride://{sid}"
+        cold_start(uri)
+        status, xml, secs = wait_ready()
+        texts = texts_of(xml)
+        if sid == "MAIN_PAGE":
+            main_texts = texts
+        elif status == "ok" and texts and texts == main_texts:
+            status = "same_as_main"
+        top = out / f"{i:02d}_{sid}.png"
+        screencap(top)
+        files = [top.name]
+        if status == "ok":
+            swipe_up(w, h)
+            more = out / f"{i:02d}_{sid}_scrolled.png"
+            screencap(more)
+            files.append(more.name)
+        (out / f"{i:02d}_{sid}.xml").write_text(xml, encoding="utf-8")
+        entry = {"index": i, "screen": sid, "desc": desc, "status": status,
+                 "seconds": round(secs, 1), "texts": texts[:60], "files": files}
+        results["screens"].append(entry)
+        print(f"[화면] {sid:18s} {status:14s} {secs:5.1f}초 글자 {len(texts)}개 :: {' | '.join(texts[:8])}")
+
+    # 2) 첫 화면 버튼 하나씩 누르기 (처음 보이는 곳 + 한 번 내린 곳)
+    cold_start()
+    status, xml, _ = wait_ready()
+    targets: list[dict] = []
+    seen: set[str] = set()
+    for page in (0, 1):
+        if page == 1:
+            swipe_up(w, h)
+            xml = dump_xml()
+        for c in clickables(xml, h):
+            if c["label"] in seen:
+                continue
+            seen.add(c["label"])
+            c["page"] = page
+            targets.append(c)
+    targets = targets[: args.max_taps]
+    print(f"첫 화면에서 누를 버튼 {len(targets)}개")
+    for n, t in enumerate(targets, 1):
+        cold_start()
+        wait_ready()
+        if t["page"] == 1:
+            swipe_up(w, h)
+        before = texts_of(dump_xml())
+        adb("shell", f"input tap {t['x']} {t['y']}")
+        time.sleep(3)
+        status, xml, secs = wait_ready(timeout=60)
+        after = texts_of(xml)
+        moved = after != before
+        if status == "ok" and not moved:
+            status = "no_change"
+        shot = out / f"tap_{n:02d}.png"
+        screencap(shot)
+        fg = foreground_pkg()
+        entry = {"index": n, "label": t["label"], "page": t["page"], "status": status,
+                 "foreground": fg, "seconds": round(secs, 1), "texts": after[:40], "files": [shot.name]}
+        results["taps"].append(entry)
+        print(f"[버튼] {t['label'][:24]:24s} → {status:12s} 앞 화면 {fg} :: {' | '.join(after[:6])}")
+
+    (out / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    log = adb("logcat", "-d", "-t", "3000", timeout=30).stdout.decode("utf-8", "replace")
+    (out / "logcat.txt").write_text(log, encoding="utf-8")
+
+    if not args.check:
+        return 0
+    return run_checks(results, Path(args.expectations))
+
+
+def run_checks(results: dict, exp_path: Path) -> int:
+    exp = json.loads(exp_path.read_text(encoding="utf-8"))
+    failures = []
+    by_sid = {s["screen"]: s for s in results["screens"]}
+    for sid, rule in exp.get("screens", {}).items():
+        s = by_sid.get(sid)
+        if not s:
+            failures.append(f"{sid}: 화면 목록에 없음")
+            continue
+        allowed = rule.get("status", ["ok"])
+        if s["status"] not in allowed:
+            failures.append(f"{sid}: 상태 {s['status']} (기대 {allowed})")
+        joined = " ".join(s["texts"])
+        for word in rule.get("contains", []):
+            if word not in joined:
+                failures.append(f"{sid}: '{word}' 글자가 안 보임")
+        if s["seconds"] > rule.get("max_seconds", 90):
+            failures.append(f"{sid}: {s['seconds']}초 걸림 (기준 {rule.get('max_seconds')}초)")
+    taps_rule = exp.get("taps", {})
+    min_taps = taps_rule.get("min_buttons", 0)
+    if len(results["taps"]) < min_taps:
+        failures.append(f"첫 화면 버튼이 {len(results['taps'])}개만 보임 (기준 {min_taps}개 이상)")
+    for t in results["taps"]:
+        if t["status"] in taps_rule.get("forbidden_status", ["crashed", "load_error", "stuck_loading"]):
+            failures.append(f"버튼 '{t['label']}': {t['status']}")
+    print()
+    if failures:
+        print(f"자동 화면 테스트 불합격 {len(failures)}건:")
+        for f in failures:
+            print(" -", f)
+            print(f"::error::{f}")
+        return 1
+    print("자동 화면 테스트 합격")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
