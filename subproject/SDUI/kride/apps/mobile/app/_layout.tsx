@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
+import { View } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { hydrateSession, setSessionStorage } from '@kride/core';
 import { secureSessionStorage } from '../src/sessionStorage';
+import BottomTabBar from '../src/components/BottomTabBar';
+import { screenFromPath } from '../src/screenPolicy';
 import '../global.css';
 
 // Surface render-time exceptions on screen instead of a silent white screen —
@@ -16,13 +19,20 @@ const queryClient = new QueryClient();
 setSessionStorage(secureSessionStorage);
 
 export default function RootLayout() {
+  const pathname = usePathname();
+  const router = useRouter();
   useEffect(() => {
     void hydrateSession();
   }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </View>
+        <BottomTabBar screenId={screenFromPath(pathname)} onOpen={(sid) => router.navigate(`/${sid}` as never)} />
+      </View>
     </QueryClientProvider>
   );
 }

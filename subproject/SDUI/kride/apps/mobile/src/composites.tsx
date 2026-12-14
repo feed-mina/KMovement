@@ -10,6 +10,7 @@ import {
 } from '@kride/core';
 import { CardImageLeaf, CardLabelLeaf, CheckIndicatorLeaf } from './leaves';
 import { ArrivalCardLeaf, readTransitCoords } from './arrivalCard';
+import { useLightSurface, useToned } from './tone';
 
 /**
  * Mobile composite / interactive leaves (P4, 2nd pass). Faithful RN ports of the
@@ -47,8 +48,9 @@ export const DurationButtonLeaf: React.FC<SduiLeafProps> = ({ meta, data, onActi
 /** Static stand-in for the web's animated TYPEWRITER_TEXT title. */
 export const TypewriterTextLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
   const text = (typeof data === 'string' && data) || meta?.labelText || meta?.label_text || '';
+  const cls = useToned('text-2xl font-bold text-white');
   if (!text) return null;
-  return <Text className="text-2xl font-bold text-white">{String(text)}</Text>;
+  return <Text className={cls}>{String(text)}</Text>;
 };
 
 /**
@@ -97,13 +99,21 @@ export const PurposeCardLeaf: React.FC<SduiLeafProps> = ({ meta, data, onAction 
   const key = (data?.purposeKey || meta?.cssClass || meta?.css_class || '') as TravelPurpose;
   const label = PURPOSE_LABELS[key] || meta?.labelText || meta?.label_text || '';
   const selected = purposes.includes(key);
+  // Light screens follow the web (kride-unified.css): beige card, red outline + pink fill when chosen.
+  const light = useLightSurface();
+  const box = light
+    ? selected ? 'border-kride bg-[#fff0f1]' : 'border-transparent bg-[#f5f1ea]'
+    : selected ? 'border-kride bg-red-900' : 'border-gray-700 bg-gray-900';
+  const text = light ? 'text-gray-900' : selected ? 'text-white' : 'text-gray-300';
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
       onPress={() => { togglePurpose(key); onAction?.(meta, { value: key }); }}
-      className={`w-full flex-row items-center gap-3 rounded-xl border-2 px-5 py-4 ${selected ? 'border-kride bg-red-900' : 'border-gray-700 bg-gray-900'}`}
+      className={`w-full flex-row items-center gap-3 rounded-xl border-2 px-5 py-4 ${box}`}
     >
       <Text className="text-2xl">{PURPOSE_EMOJI[key] || '📍'}</Text>
-      <Text className={`text-base font-medium ${selected ? 'text-white' : 'text-gray-300'}`}>{String(label)}</Text>
+      <Text className={`text-base font-medium ${text}`}>{String(label)}</Text>
     </Pressable>
   );
 };
@@ -170,7 +180,7 @@ export const RangeInputLeaf: React.FC<SduiLeafProps> = ({ id = '', meta, data, o
       step={step}
       value={value}
       minimumTrackTintColor="#e50914"
-      maximumTrackTintColor="#4b5563"
+      maximumTrackTintColor="#d1d5db"
       thumbTintColor="#e50914"
       onSlidingComplete={commit}
     />
@@ -189,6 +199,7 @@ export const DualRangeSliderLeaf: React.FC<SduiLeafProps> = ({ id = '', meta, da
   const initialMin = Math.min(maximum, Math.max(minimum, numberValue(data?.minValue ?? data?.min ?? meta?.minValue, minimum)));
   const initialMax = Math.max(initialMin, Math.min(maximum, numberValue(data?.maxValue ?? data?.max ?? meta?.maxValue, maximum)));
   const [range, setRange] = useState({ min: initialMin, max: initialMax });
+  const labelClass = useToned('text-sm text-white');
   const commit = (next: { min: number; max: number }) => {
     setRange(next);
     // INTRO5's slider has no action_type, so the store write happens here for
@@ -205,7 +216,7 @@ export const DualRangeSliderLeaf: React.FC<SduiLeafProps> = ({ id = '', meta, da
         step={step}
         value={range.min}
         minimumTrackTintColor="#e50914"
-        maximumTrackTintColor="#4b5563"
+        maximumTrackTintColor="#d1d5db"
         thumbTintColor="#e50914"
         onSlidingComplete={(min) => commit({ min, max: range.max })}
       />
@@ -215,13 +226,13 @@ export const DualRangeSliderLeaf: React.FC<SduiLeafProps> = ({ id = '', meta, da
         step={step}
         value={range.max}
         minimumTrackTintColor="#e50914"
-        maximumTrackTintColor="#4b5563"
+        maximumTrackTintColor="#d1d5db"
         thumbTintColor="#e50914"
         onSlidingComplete={(max) => commit({ min: range.min, max })}
       />
       <View className="flex-row justify-between">
-        <Text className="text-sm text-white">{range.min.toLocaleString('ko-KR')}</Text>
-        <Text className="text-sm text-white">{range.max.toLocaleString('ko-KR')}</Text>
+        <Text className={labelClass}>{range.min.toLocaleString('ko-KR')}</Text>
+        <Text className={labelClass}>{range.max.toLocaleString('ko-KR')}</Text>
       </View>
     </View>
   );
@@ -293,6 +304,30 @@ export const ItineraryPanelLeaf: React.FC<SduiLeafProps> = ({ data, apiBase = ''
           </View>
         );
       })}
+    </View>
+  );
+};
+
+/**
+ * KRIDE_SELECT_COUNT (V123) — "2 / 5명 선택" line above the INTRO2 artist list,
+ * same as the web's kride-selection-counter. Reads the shared onboarding store.
+ */
+export const SelectCountLeaf: React.FC<SduiLeafProps> = ({ meta }) => {
+  const props = meta?.componentProps || meta?.component_props || {};
+  const checkKey: string = props.checkKey ?? 'selectedArtists';
+  const max = Number(props.max ?? 5);
+  const min = Number(props.min ?? 1);
+  const unit = String(props.unit ?? '');
+  const count = useOnboardingStore((s) =>
+    checkKey === 'selectedRegions' ? s.selectedRegions.length : s.selectedArtists.length,
+  );
+  const tone = count >= max ? 'text-kride' : count >= min ? 'text-[#8b0610]' : 'text-gray-500';
+  return (
+    <View className="mb-3 flex-row items-center justify-between">
+      <Text className="text-sm text-gray-500">{`${min}${unit} 이상 골라 주세요`}</Text>
+      <Text accessibilityLiveRegion="polite" className={`text-sm font-extrabold ${tone}`}>
+        {`${count} / ${max}${unit} 선택`}
+      </Text>
     </View>
   );
 };

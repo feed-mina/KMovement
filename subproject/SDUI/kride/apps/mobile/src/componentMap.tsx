@@ -26,6 +26,7 @@ import {
   RangeInputLeaf,
   RangeTrackLeaf,
   SelectionCardLeaf,
+  SelectCountLeaf,
   TypewriterTextLeaf,
 } from './composites';
 import { AiResultCardLeaf, UploadConsentLeaf } from './kpopAnalysisLeaves';
@@ -77,6 +78,7 @@ export const mobileComponentMap: ComponentRegistry = {
   IMAGE: RemoteImageLeaf,
   TYPEWRITER_TEXT: TypewriterTextLeaf,
   KRIDE_NEXT_BTN: KrideNextButtonLeaf,
+  KRIDE_SELECT_COUNT: SelectCountLeaf,
   // ADMIN_DASHBOARD (V71) + MY_PAGE charts — DATA_SOURCE-driven stats.
   STAT_CARD: StatCardLeaf,
   CHART: ChartLeaf,

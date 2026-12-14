@@ -16,7 +16,7 @@ describe('KrideMap', () => {
 
     const KrideMap = require('../components/KrideMap').default;
 
-    expect(render(<KrideMap />).getByText('지도를 불러오지 못했습니다.')).toBeTruthy();
+    expect(render(<KrideMap />).getByText('지도를 불러오지 못했어요')).toBeTruthy();
   });
 
   it('renders the real map (not the fallback) inside Expo Go now that SDK 58 bundles react-native-maps', () => {
@@ -59,6 +59,44 @@ describe('KrideMap', () => {
     // must load even when expo-constants cannot be required.
     const KrideMap = require('../components/KrideMap').default;
 
-    expect(render(<KrideMap />).getByText('지도를 불러오지 못했습니다.')).toBeTruthy();
+    expect(render(<KrideMap />).getByText('지도를 불러오지 못했어요')).toBeTruthy();
+  });
+
+  describe('on Android', () => {
+    // Fresh module registry per test (outer afterEach resets it), so read
+    // Platform from the same registry KrideMap will load.
+    let Platform: { OS: string };
+    let originalOS: string;
+    const mapsMock = () => {
+      const { View } = require('react-native');
+      const MapView = (props: { children?: React.ReactNode }) => <View testID="mock-map-view">{props.children}</View>;
+      return { __esModule: true, default: MapView, Marker: () => null, Polyline: () => null, PROVIDER_GOOGLE: 'google' };
+    };
+
+    beforeEach(() => {
+      Platform = require('react-native').Platform;
+      originalOS = Platform.OS;
+      Platform.OS = 'android';
+    });
+    afterEach(() => {
+      Platform.OS = originalOS;
+      delete process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
+    });
+
+    it('shows the notice instead of mounting Google Maps when the build has no Maps key', () => {
+      delete process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
+      jest.doMock('react-native-maps', mapsMock);
+      const KrideMap = require('../components/KrideMap').default;
+      const screen = render(<KrideMap />);
+      expect(screen.getByText('지도를 불러오지 못했어요')).toBeTruthy();
+      expect(screen.queryByTestId('mock-map-view')).toBeNull();
+    });
+
+    it('draws the map when the build carries a Maps key', () => {
+      process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY = 'test-key';
+      jest.doMock('react-native-maps', mapsMock);
+      const KrideMap = require('../components/KrideMap').default;
+      expect(render(<KrideMap />).getByTestId('mock-map-view')).toBeTruthy();
+    });
   });
 });

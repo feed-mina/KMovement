@@ -7,7 +7,8 @@
       ],
       "contains": [
         "K-RIDE 시작하기",
-        "K-POP 팬 여행"
+        "K-POP 팬 여행",
+        "K-POP"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -17,7 +18,8 @@
         "ok"
       ],
       "contains": [
-        "어떤 여행을 떠나실 건가요?"
+        "어떤 여행을 떠나실 건가요?",
+        "여행 준비"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -28,7 +30,8 @@
       ],
       "contains": [
         "좋아하는 아티스트를 골라주세요",
-        "BTS"
+        "BTS",
+        "여행 준비"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -39,7 +42,8 @@
       ],
       "contains": [
         "어디로 떠나볼까요?",
-        "서울"
+        "서울",
+        "여행 준비"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -49,7 +53,8 @@
         "ok"
       ],
       "contains": [
-        "여행의 목적은 무엇인가요?"
+        "여행의 목적은 무엇인가요?",
+        "여행 준비"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -60,7 +65,8 @@
       ],
       "contains": [
         "예산은 어느 정도인가요?",
-        "여행 계획 시작"
+        "여행 계획 시작",
+        "여행 준비"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -69,7 +75,9 @@
       "status": [
         "ok"
       ],
-      "contains": [],
+      "contains": [
+        "로그인이 필요해요"
+      ],
       "max_seconds": 60,
       "max_invisible": 0
     },
@@ -86,7 +94,8 @@
         "ok"
       ],
       "contains": [
-        "K-POP 팬 여행 탐색"
+        "좋아하는 아티스트를 만나보세요",
+        "아티스트"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -126,7 +135,7 @@
         "ok"
       ],
       "contains": [
-        "저장한 상품 후보"
+        "로그인이 필요해요"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -135,7 +144,9 @@
       "status": [
         "ok"
       ],
-      "contains": [],
+      "contains": [
+        "웹에서 열기"
+      ],
       "max_seconds": 60,
       "max_invisible": 0
     },
@@ -143,7 +154,9 @@
       "status": [
         "ok"
       ],
-      "contains": [],
+      "contains": [
+        "웹에서 열기"
+      ],
       "max_seconds": 60,
       "max_invisible": 0
     },
@@ -151,7 +164,9 @@
       "status": [
         "ok"
       ],
-      "contains": [],
+      "contains": [
+        "웹에서 열기"
+      ],
       "max_seconds": 60,
       "max_invisible": 0
     },
@@ -159,7 +174,9 @@
       "status": [
         "ok"
       ],
-      "contains": [],
+      "contains": [
+        "웹에서 열기"
+      ],
       "max_seconds": 60,
       "max_invisible": 0
     },
@@ -167,7 +184,9 @@
       "status": [
         "ok"
       ],
-      "contains": [],
+      "contains": [
+        "웹에서 열기"
+      ],
       "max_seconds": 60,
       "max_invisible": 0
     },
@@ -186,7 +205,8 @@
         "ok"
       ],
       "contains": [
-        "ID"
+        "카카오로 시작하기",
+        "이메일로 로그인"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -206,7 +226,9 @@
       "status": [
         "ok"
       ],
-      "contains": [],
+      "contains": [
+        "로그인이 필요해요"
+      ],
       "max_seconds": 60,
       "max_invisible": 0
     }
@@ -221,22 +243,8 @@
     ]
   },
   "known_issues": {
-    "MAIN_PAGE": "K-POP 탐색하기·AI 채팅 카드 글자가 흰 바탕에 흰 글씨(웹은 카드 배경이 있음)",
-    "KRIDE_INTRO1": "둘러보기 화면 제목이 흰 바탕에 흰 글씨(검은 배경 꾸밈이 앱에서 빠짐)",
-    "KRIDE_INTRO2": "제목·아티스트 카드가 흰 바탕에 흰 글씨, 사진 없음",
-    "KRIDE_INTRO3": "제목·지역 칩이 흰 바탕에 흰 글씨",
-    "KRIDE_INTRO4": "제목이 흰 바탕에 흰 글씨",
-    "KRIDE_INTRO5": "제목이 흰 바탕에 흰 글씨",
-    "KRIDE_MY_LIST": "로그인이 필요한 화면인데 앱은 빈 화면(웹은 로그인 화면으로 보냄)",
-    "MY_PAGE": "로그인이 필요한 화면인데 앱은 빈 화면(웹은 로그인 화면으로 보냄)",
-    "KRIDE_FOCUS": "열자마자 앱이 꺼짐: 구글 지도 열쇠(com.google.android.geo.API_KEY)가 앱 설정에 없음",
-    "TOUR_EXPLORE": "웹에만 만든 화면이라 앱은 빈 화면",
-    "ROUTE_PLANNER": "웹에만 만든 화면이라 앱은 빈 화면",
-    "TRIP_LIVE": "웹에만 만든 화면이라 앱은 빈 화면",
-    "TRIP_LOG": "웹에만 만든 화면이라 앱은 빈 화면",
-    "BENEFITS": "웹에만 만든 화면이라 앱은 빈 화면",
+    "MAIN_PAGE": "AI 영어·일본어 채팅 카드 글자가 흰 바탕에 흰 글씨(AI 기능은 이번 수정에서 뺌)",
     "AI 영어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면",
-    "AI 일본어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면",
-    "LOGIN_PAGE": "비밀번호 칸 아래에 흰 바탕 흰 글씨 「보이기」 글자 칸이 있음(눈에 안 보이는 빈 칸)"
+    "AI 일본어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면"
   }
 }
