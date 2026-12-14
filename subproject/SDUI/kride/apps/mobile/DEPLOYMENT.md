@@ -110,7 +110,7 @@ filter로 등록한 진짜 바이너리라서 이 복귀를 받는다. JS는 Exp
   `launchMode: "most-recent"`: 딥링크로 앱이 새로 켜져도 런처 화면에서 멈추지
   않고 마지막 Metro 프로젝트를 바로 연다.
 - `eas.json` `development` 프로필: `developmentClient: true`, internal APK
-  (`:app:assembleDebug`), env는 `preview`와 동일(`yerin.duckdns.org`).
+  (`:app:assembleDebug`), env는 `preview`와 동일(`kmovement.srv1869569.hstgr.cloud`).
 - 생성되는 매니페스트(`expo prebuild`로 확인): MainActivity `singleTask` +
   `<data android:scheme="kride"/>`, `<data android:scheme="exp+kride-mobile"/>`.
 

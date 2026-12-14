@@ -27,7 +27,9 @@ jobs:
     timeout-minutes: 60
     env:
       CI: "true"
-      EXPO_PUBLIC_API_BASE: https://yerin.duckdns.org
+      # 예전 서버(yerin.duckdns.org)는 2026-12-14 확인 때 연결 자체가 되지 않았다.
+      # 웹과 같은 Hostinger 서버를 앱의 기본 API 주소로 쓴다.
+      EXPO_PUBLIC_API_BASE: https://kmovement.srv1869569.hstgr.cloud
       EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.srv1869569.hstgr.cloud
       EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.srv1869569.hstgr.cloud
     steps:
@@ -45,8 +47,10 @@ jobs:
             local base="$1"
             local code
             code="$(curl -sS -o /tmp/main_page.json -w '%{http_code}' --max-time 20 "$base/api/ui/MAIN_PAGE" 2>/tmp/curl.err || true)"
-            echo "$base/api/ui/MAIN_PAGE -> HTTP ${code:-000} $(head -c 200 /tmp/curl.err 2>/dev/null)"
-            [ "$code" = "200" ] && jq -e '(.data // []) | length > 0' /tmp/main_page.json > /dev/null
+            local rows=0
+            [ "$code" = "200" ] && rows="$(jq '(.data // []) | length' /tmp/main_page.json 2>/dev/null || echo 0)"
+            echo "$base/api/ui/MAIN_PAGE -> HTTP ${code:-000}, 화면 조각 ${rows}개 $(head -c 200 /tmp/curl.err 2>/dev/null)"
+            [ "$code" = "200" ] && [ "${rows:-0}" -gt 0 ]
           }
           # 참고용: 다른 후보 서버도 같이 찍어 둔다(실패해도 빌드는 계속).
           for other in https://yerin.duckdns.org https://kmovement.srv1869569.hstgr.cloud; do
@@ -107,4 +111,76 @@ jobs:
           name: kride-android-apk-${{ github.sha }}
           path: ${{ steps.apk.outputs.file }}
           if-no-files-found: error
+          retention-days: 14
+
+  # 같은 코드·같은 서버 주소로 PC용(x86_64) 앱을 만들어 안드로이드 에뮬레이터에서 켜 보고,
+  # 첫 화면(MAIN_PAGE)이 "불러오는 중…"을 지나 실제로 뜨는지 확인한다.
+  main-page-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: "true"
+      EXPO_PUBLIC_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: subproject/SDUI/kride/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install and generate the Android project
+        working-directory: subproject/SDUI/kride
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir apps/mobile exec expo prebuild --platform android --clean --no-install
+
+      - name: Build release APK for the emulator (x86_64)
+        working-directory: subproject/SDUI/kride/apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Open the app and wait for the first screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: >-
+            -no-snapshot-load -no-snapshot-save -no-window
+            -gpu swiftshader_indirect -noaudio -no-boot-anim
+            -camera-back none -camera-front none
+          disable-animations: true
+          script: bash subproject/SDUI/kride/apps/mobile/scripts/verify-main-page-android.sh
+
+      - name: Upload first-screen evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-page-android-${{ github.sha }}
+          path: artifacts/main-page-android
+          if-no-files-found: warn
           retention-days: 14
