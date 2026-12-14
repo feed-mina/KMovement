@@ -275,8 +275,6 @@ def main() -> int:
         screencap(top)
         files = [top.name]
         hidden = invisible_texts(xml, top) if status == "ok" else []
-        if status == "crashed":
-            save_crash(out / f"{i:02d}_{sid}_crash.txt")
         if status == "ok":
             swipe_up(w, h)
             more = out / f"{i:02d}_{sid}_scrolled.png"
@@ -289,6 +287,8 @@ def main() -> int:
         print(f"[화면] {sid:18s} {status:14s} {secs:5.1f}초 글자 {len(texts)}개 안보임 {len(hidden)}개 :: {' | '.join(texts[:8])}")
         if hidden:
             print(f"       안 보이는 글자: {' | '.join(hidden[:8])}")
+        if status == "crashed":
+            save_crash(out / f"{i:02d}_{sid}_crash.txt")
 
     # 2) 첫 화면 버튼 하나씩 누르기 (처음 보이는 곳 + 한 번 내린 곳)
     cold_start()
