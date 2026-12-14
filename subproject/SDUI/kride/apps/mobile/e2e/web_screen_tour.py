@@ -43,6 +43,18 @@ def probe_api(base: str, sid: str) -> dict:
         return {"http": 0, "rows": 0, "error": str(e)[:120]}
 
 
+def close_overlays(page) -> None:
+    """앱에는 없는 통계 동의 창·광고 팝업을 닫고 찍는다(앱 화면과 맞대어 보려고)."""
+    for name in ("거부", "오늘 하루 안 보기", "닫기"):
+        try:
+            btn = page.get_by_role("button", name=name, exact=True)
+            if btn.count() and btn.first.is_visible():
+                btn.first.click(timeout=3000)
+                page.wait_for_timeout(600)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default=os.environ.get("WEB_BASE", "https://kmovement.srv1869569.hstgr.cloud"))
@@ -73,6 +85,7 @@ def main() -> int:
                 except Exception:  # noqa: BLE001
                     pass
                 page.wait_for_timeout(2500)
+                close_overlays(page)
             except Exception as e:  # noqa: BLE001
                 errors.append(f"goto: {str(e)[:200]}")
             top = out / f"{i:02d}_{sid}.jpg"

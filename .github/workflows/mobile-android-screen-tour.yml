@@ -79,10 +79,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # 안 보이는 글자(바탕과 같은 색) 검사에 사진 도구가 필요하다.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==11.0.0
+
       - name: Tour the app screens
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          CHECK_FLAG: ${{ (github.event_name == 'workflow_dispatch' && inputs.check) && '--check' || '' }}
+          CHECK_FLAG: ${{ (github.event_name != 'workflow_dispatch' || inputs.check) && '--check' || '' }}
         with:
           api-level: 35
           target: google_apis

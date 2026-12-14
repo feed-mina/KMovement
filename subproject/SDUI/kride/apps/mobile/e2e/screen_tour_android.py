@@ -158,6 +158,46 @@ def wait_ready(timeout: int = 90) -> tuple[str, str, float]:
     return ("empty" if not texts_of(xml) else "ok"), xml, time.time() - start
 
 
+def is_blank(texts: list[str]) -> bool:
+    """앱 제목(KRIDE) 말고는 아무 글자도 없으면 빈 화면으로 본다."""
+    return all(t.strip() in ("KRIDE", "") for t in texts)
+
+
+def invisible_texts(xml: str, png: Path, min_range: int = 28) -> list[str]:
+    """글자 칸 안의 색이 거의 한 가지뿐이면(바탕과 같은 색) 안 보이는 글자로 본다."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return []
+    root = parse(xml)
+    if root is None or not png.exists() or png.stat().st_size == 0:
+        return []
+    img = Image.open(png).convert("L")
+    out = []
+    for n in root.iter("node"):
+        if n.get("package") != PKG or "TextView" not in (n.get("class") or ""):
+            continue
+        t = (n.get("text") or "").strip()
+        c = bounds_center(n.get("bounds", ""))
+        if not t or not c:
+            continue
+        x1, y1, x2, y2 = c[2]
+        if y1 < 100 or y2 > img.height - 10 or x2 > img.width:
+            continue
+        lo, hi = img.crop((x1, y1, x2, y2)).getextrema()
+        if hi - lo < min_range:
+            out.append(t)
+    return out
+
+
+def save_crash(path: Path) -> None:
+    log = adb("logcat", "-b", "crash", "-d", timeout=30).stdout.decode("utf-8", "replace")
+    path.write_text(log, encoding="utf-8")
+    tail = [l for l in log.splitlines() if "Exception" in l or "Error" in l][:6]
+    for l in tail:
+        print("       앱이 꺼진 이유:", l.strip()[:200])
+
+
 def screencap(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     data = adb("exec-out", "screencap -p", timeout=30).stdout
@@ -229,9 +269,14 @@ def main() -> int:
             main_texts = texts
         elif status == "ok" and texts and texts == main_texts:
             status = "same_as_main"
+        if status == "ok" and is_blank(texts):
+            status = "blank"
         top = out / f"{i:02d}_{sid}.png"
         screencap(top)
         files = [top.name]
+        hidden = invisible_texts(xml, top) if status == "ok" else []
+        if status == "crashed":
+            save_crash(out / f"{i:02d}_{sid}_crash.txt")
         if status == "ok":
             swipe_up(w, h)
             more = out / f"{i:02d}_{sid}_scrolled.png"
@@ -239,9 +284,11 @@ def main() -> int:
             files.append(more.name)
         (out / f"{i:02d}_{sid}.xml").write_text(xml, encoding="utf-8")
         entry = {"index": i, "screen": sid, "desc": desc, "status": status,
-                 "seconds": round(secs, 1), "texts": texts[:60], "files": files}
+                 "seconds": round(secs, 1), "texts": texts[:60], "invisible": hidden, "files": files}
         results["screens"].append(entry)
-        print(f"[화면] {sid:18s} {status:14s} {secs:5.1f}초 글자 {len(texts)}개 :: {' | '.join(texts[:8])}")
+        print(f"[화면] {sid:18s} {status:14s} {secs:5.1f}초 글자 {len(texts)}개 안보임 {len(hidden)}개 :: {' | '.join(texts[:8])}")
+        if hidden:
+            print(f"       안 보이는 글자: {' | '.join(hidden[:8])}")
 
     # 2) 첫 화면 버튼 하나씩 누르기 (처음 보이는 곳 + 한 번 내린 곳)
     cold_start()
@@ -273,8 +320,12 @@ def main() -> int:
         moved = after != before
         if status == "ok" and not moved:
             status = "no_change"
+        if status == "ok" and is_blank(after):
+            status = "blank"
         shot = out / f"tap_{n:02d}.png"
         screencap(shot)
+        if status == "crashed":
+            save_crash(out / f"tap_{n:02d}_crash.txt")
         fg = foreground_pkg()
         entry = {"index": n, "label": t["label"], "page": t["page"], "status": status,
                  "foreground": fg, "seconds": round(secs, 1), "texts": after[:40], "files": [shot.name]}
@@ -293,6 +344,8 @@ def main() -> int:
 def run_checks(results: dict, exp_path: Path) -> int:
     exp = json.loads(exp_path.read_text(encoding="utf-8"))
     failures = []
+    known = exp.get("known_issues", {})
+    warnings = []
     by_sid = {s["screen"]: s for s in results["screens"]}
     for sid, rule in exp.get("screens", {}).items():
         s = by_sid.get(sid)
@@ -301,7 +354,12 @@ def run_checks(results: dict, exp_path: Path) -> int:
             continue
         allowed = rule.get("status", ["ok"])
         if s["status"] not in allowed:
-            failures.append(f"{sid}: 상태 {s['status']} (기대 {allowed})")
+            msg = f"{sid}: 상태 {s['status']} (기대 {allowed})"
+            (warnings if sid in known else failures).append(msg + (f" · 알려진 문제: {known[sid]}" if sid in known else ""))
+        hidden = s.get("invisible", [])
+        if len(hidden) > rule.get("max_invisible", 0):
+            msg = f"{sid}: 바탕과 같은 색이라 안 보이는 글자 {len(hidden)}개 ({' | '.join(hidden[:4])})"
+            (warnings if sid in known else failures).append(msg)
         joined = " ".join(s["texts"])
         for word in rule.get("contains", []):
             if word not in joined:
@@ -313,9 +371,16 @@ def run_checks(results: dict, exp_path: Path) -> int:
     if len(results["taps"]) < min_taps:
         failures.append(f"첫 화면 버튼이 {len(results['taps'])}개만 보임 (기준 {min_taps}개 이상)")
     for t in results["taps"]:
-        if t["status"] in taps_rule.get("forbidden_status", ["crashed", "load_error", "stuck_loading"]):
-            failures.append(f"버튼 '{t['label']}': {t['status']}")
+        if t["status"] in taps_rule.get("forbidden_status", ["crashed", "load_error", "stuck_loading", "blank"]):
+            key = next((k for k in known if k in t["label"]), None)
+            msg = f"버튼 '{t['label']}': {t['status']}"
+            (warnings if key else failures).append(msg + (f" · 알려진 문제: {known[key]}" if key else ""))
     print()
+    if warnings:
+        print(f"알려진 문제 {len(warnings)}건(불합격으로 치지 않음, 고치면 expectations.json 의 known_issues 에서 지운다):")
+        for w in warnings:
+            print(" -", w)
+            print(f"::warning::{w}")
     if failures:
         print(f"자동 화면 테스트 불합격 {len(failures)}건:")
         for f in failures:
