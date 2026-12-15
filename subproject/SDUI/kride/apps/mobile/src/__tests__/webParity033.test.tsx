@@ -5,7 +5,7 @@ import { DynamicEngine, useOnboardingStore } from '@kride/core';
 import type { PrimitiveRegistry } from '@kride/core';
 import { artistImageCandidates, artistImagePath, artistInitials, webOrigin } from '../artistImage';
 import { KrideNextButtonLeaf, REGION_LIMIT, SelectionCardLeaf } from '../composites';
-import { translateClassName } from '../primitives';
+import { rnPrimitives, translateClassName } from '../primitives';
 import { LightSurfaceContext } from '../tone';
 import { LoginRequiredScreen } from '../screens/NoticeScreens';
 import KpopProductsNativeScreen, { fetchPublicProductCandidates } from '../screens/KpopProductsNativeScreen';
@@ -99,6 +99,33 @@ describe('class translation', () => {
     expect(body).toContain('flex-row');
     expect(body).toContain('justify-between');
     expect(body).not.toContain('flex-col');
+  });
+});
+
+describe('home login strip', () => {
+  it('hides the round arrow inside the strip, like the web', () => {
+    const { Box, Txt } = rnPrimitives;
+    render(
+      <Box className="bento-card bento-card-login-banner">
+        <Box className="bento-card-login-banner__body">
+          <Txt className="bento-card-login-banner__title">로그인하면 코스와 저장 목록이 유지돼요</Txt>
+          <Txt className="bento-card-login-banner__link">로그인 하러가기 →</Txt>
+        </Box>
+        <Txt className="bento-card-arrow">→</Txt>
+      </Box>,
+    );
+    expect(screen.getByText('로그인 하러가기 →')).toBeTruthy();
+    expect(screen.queryByText('→')).toBeNull();
+  });
+
+  it('keeps the arrow on the other home cards', () => {
+    const { Box, Txt } = rnPrimitives;
+    render(
+      <Box className="bento-card bento-card-dark">
+        <Txt className="bento-card-arrow">→</Txt>
+      </Box>,
+    );
+    expect(screen.getByText('→')).toBeTruthy();
   });
 });
 

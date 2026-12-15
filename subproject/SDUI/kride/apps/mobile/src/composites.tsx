@@ -42,9 +42,15 @@ export const DurationButtonLeaf: React.FC<SduiLeafProps> = ({ meta, data, onActi
         if (LABEL_TO_DURATION[label]) setDuration(LABEL_TO_DURATION[label]);
         onAction?.(meta, { value });
       }}
-      className={`rounded-full border-2 border-kride px-8 py-4 ${selected ? 'bg-kride' : 'bg-transparent'}`}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      // Web light onboarding: a beige choice with centered red text; chosen one
+      // gets the red outline and pink fill (kride-unified.css aria-pressed).
+      className={`min-h-12 w-full items-center justify-center rounded-xl border px-6 py-3 ${
+        selected ? 'border-kride bg-[#fff0f1]' : 'border-gray-200 bg-[#f5f1ea]'
+      }`}
     >
-      <Text className={`text-lg font-bold ${selected ? 'text-white' : 'text-kride'}`}>{String(label)}</Text>
+      <Text className="text-center text-base font-bold text-kride">{String(label)}</Text>
     </Pressable>
   );
 };

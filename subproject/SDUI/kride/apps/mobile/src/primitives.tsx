@@ -110,6 +110,9 @@ const CLASS_MAP: Record<string, string> = {
   'kride-artist-grid': 'w-full flex-row flex-wrap',
   'kride-region-grid': 'w-full flex-row flex-wrap',
   'grid-item': '',
+  // INTRO1 (web KRIDE.css): a gap under the subtitle, 0.625rem between choices.
+  'kride-intro1-sub': 'mb-6 mt-2 text-base leading-6',
+  'kride-intro1-buttons': 'w-full gap-2.5',
   'grid-item-intro2_artist_grid': 'w-1/3 px-0.5 pb-5',
   'grid-item-intro3_region_grid': 'w-1/4 p-1.5',
 
@@ -198,11 +201,17 @@ const Box: PrimitiveRegistry['Box'] = ({ className, children, onPress, testID })
   );
 };
 
-const Txt: PrimitiveRegistry['Txt'] = ({ className, children, testID }) => (
-  <Text className={useScreenClassName(className)} testID={testID}>
-    {children}
-  </Text>
-);
+const Txt: PrimitiveRegistry['Txt'] = ({ className, children, testID }) => {
+  const resolved = useScreenClassName(className);
+  // V10 turned the card arrows into TEXT, so the strip's arrow arrives here.
+  const hideArrow = useContext(HideCardArrowContext);
+  if (hideArrow && hasClass(className, 'bento-card-arrow')) return null;
+  return (
+    <Text className={resolved} testID={testID}>
+      {children}
+    </Text>
+  );
+};
 
 const Btn: PrimitiveRegistry['Btn'] = ({ className, children, onPress, testID }) => {
   const light = useLightSurface();
