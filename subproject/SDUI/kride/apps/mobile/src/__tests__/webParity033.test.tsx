@@ -129,6 +129,45 @@ describe('home login strip', () => {
   });
 });
 
+describe('home AI chat cards', () => {
+  it('turns the two AI cards into light tiles stacked in one column, like the web', () => {
+    expect(translateClassName('group-main_ai_chat_grid main-ai-chat-grid col-span-3 flex-row-layout')).toBe(
+      'w-full flex-col gap-3',
+    );
+    const en = translateClassName('group-main_bento_tutorial_grp bento-card bento-card-ai bento-card-ai-en flex-col-layout');
+    expect(en).toContain('bg-[#FDFBF7]');
+    expect(en).toContain('border-[#EAE5D9]');
+    expect(translateClassName('bento-card bento-card-ai bento-card-ai-ja')).toContain('bg-[#FFF5F6]');
+  });
+
+  it('writes the title and line in the card colour, with the PREMIUM tag', () => {
+    const { Box, Txt } = rnPrimitives;
+    render(
+      <>
+        <Box className="bento-card bento-card-ai bento-card-ai-en">
+          <Box className="bento-card-body">
+            <Txt className="bento-card-title premium-badge" testID="en-title">AI 영어 채팅</Txt>
+            <Txt className="bento-card-desc" testID="en-desc">AI와 영어 대화 연습을 시작해요.</Txt>
+          </Box>
+        </Box>
+        <Box className="bento-card bento-card-ai bento-card-ai-ja">
+          <Txt className="bento-card-title premium-badge" testID="ja-title">AI 일본어 채팅</Txt>
+        </Box>
+        <Box className="bento-card bento-card-dark">
+          <Txt className="bento-card-title" testID="dark-title">커뮤니티</Txt>
+        </Box>
+      </>,
+    );
+    const cls = (id: string) => String(screen.getByTestId(id).props.className);
+    expect(cls('en-title')).toContain('text-[#0A0A0A]');
+    expect(cls('en-title')).not.toContain('text-white');
+    expect(cls('en-desc')).toContain('text-[#454340]');
+    expect(cls('ja-title')).toContain('text-[#8B0610]');
+    expect(cls('dark-title')).toContain('text-white');
+    expect(screen.getAllByText('PREMIUM')).toHaveLength(2);
+  });
+});
+
 describe('artist photos', () => {
   it('uses the same packaged file names as the web', () => {
     expect(artistImagePath('', 'BTS')).toBe('/artists/BTS.jpg');

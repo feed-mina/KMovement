@@ -79,9 +79,17 @@ describe('DurationButtonLeaf', () => {
 describe('RemoteImageLeaf', () => {
   it('skips web-app relative asset paths that do not exist on device', () => {
     const { toJSON } = render(
-      <RemoteImageLeaf id="intro1_hero" meta={{ component_type: 'IMAGE', label_text: '/images/kride_hero.png' }} />,
+      <RemoteImageLeaf id="other" meta={{ component_type: 'IMAGE', label_text: '/images/not_shipped.png' }} />,
     );
     expect(toJSON()).toBeNull();
+  });
+
+  it('draws the INTRO1 hero from the copy shipped in the app, in the web 16:10 frame', () => {
+    render(
+      <RemoteImageLeaf id="intro1_hero" meta={{ component_type: 'IMAGE', label_text: '/images/kride_hero.png' }} />,
+    );
+    const slot = screen.getByTestId('intro1-hero');
+    expect(slot.props.style).toEqual(expect.objectContaining({ aspectRatio: 16 / 10, borderRadius: 18 }));
   });
 
   it('renders absolute URLs', () => {

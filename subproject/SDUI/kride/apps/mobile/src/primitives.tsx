@@ -137,7 +137,28 @@ const OVERRIDES: Array<[RegExp, string]> = [
   [/^bento-card-login-banner$/, 'w-full flex-row items-center rounded-xl border border-[#f5c2c5] bg-[#fdecee] px-5 py-3.5'],
   // Its body is a COLUMN group in the metadata; the web lays it out as one row.
   [/^bento-card-login-banner__body$/, 'flex-1 flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1'],
+  // Home AI chat cards (V65). Web pages.css draws them as light cream/pink tiles
+  // with a 1.5px beige border; unmapped, the shared bento-card-title stayed
+  // white on the cream page, so both cards read as empty.
+  [/^bento-card-ai-en$/, 'min-h-[130px] w-full justify-center rounded-2xl border-[1.5px] border-[#EAE5D9] bg-[#FDFBF7] p-5'],
+  [/^bento-card-ai-ja$/, 'min-h-[130px] w-full justify-center rounded-2xl border-[1.5px] border-[#EAE5D9] bg-[#FFF5F6] p-5'],
+  // Their ROW grid becomes one column below 1000px on the web.
+  [/^main-ai-chat-grid$/, 'w-full flex-col gap-3'],
 ];
+
+/**
+ * Text colour inside a light AI chat card. On the web the title and the line
+ * under it inherit the card's colour (near-black, or KRIDE dark red); React
+ * Native text doesn't inherit, so the card hands its tone down.
+ */
+type CardTone = 'ai-en' | 'ai-ja';
+const CardToneContext = createContext<CardTone | null>(null);
+const TONE_TEXT: Record<CardTone, { title: string; desc: string }> = {
+  'ai-en': { title: 'text-lg font-bold text-[#0A0A0A]', desc: 'text-[13px] leading-5 text-[#454340]' },
+  'ai-ja': { title: 'text-lg font-bold text-[#8B0610]', desc: 'text-[13px] leading-5 text-[#A8444C]' },
+};
+const cardToneOf = (className?: string): CardTone | null =>
+  hasClass(className, 'bento-card-ai-en') ? 'ai-en' : hasClass(className, 'bento-card-ai-ja') ? 'ai-ja' : null;
 
 /** Web pages.css hides the round arrow inside the login strip; the link already says →. */
 const HideCardArrowContext = createContext(false);
@@ -194,6 +215,8 @@ const Box: PrimitiveRegistry['Box'] = ({ className, children, onPress, testID })
       {children}
     </View>
   );
+  const tone = cardToneOf(className);
+  if (tone) return <CardToneContext.Provider value={tone}>{node}</CardToneContext.Provider>;
   return hasClass(className, 'bento-card-login-banner') ? (
     <HideCardArrowContext.Provider value>{node}</HideCardArrowContext.Provider>
   ) : (
@@ -201,15 +224,33 @@ const Box: PrimitiveRegistry['Box'] = ({ className, children, onPress, testID })
   );
 };
 
+/** Web pages.css `.premium-badge::after`: a small amber PREMIUM tag after the title. */
+const PremiumBadge = () => (
+  <View testID="premium-badge" className="rounded bg-[#E08A0B] px-1.5 py-0.5">
+    <Text className="text-[9px] font-bold tracking-wider text-white">PREMIUM</Text>
+  </View>
+);
+
 const Txt: PrimitiveRegistry['Txt'] = ({ className, children, testID }) => {
   const resolved = useScreenClassName(className);
   // V10 turned the card arrows into TEXT, so the strip's arrow arrives here.
   const hideArrow = useContext(HideCardArrowContext);
+  const tone = useContext(CardToneContext);
   if (hideArrow && hasClass(className, 'bento-card-arrow')) return null;
-  return (
-    <Text className={resolved} testID={testID}>
+  let textClass = resolved;
+  if (tone && hasClass(className, 'bento-card-title')) textClass = TONE_TEXT[tone].title;
+  else if (tone && hasClass(className, 'bento-card-desc')) textClass = TONE_TEXT[tone].desc;
+  const text = (
+    <Text className={textClass} testID={testID}>
       {children}
     </Text>
+  );
+  if (!hasClass(className, 'premium-badge')) return text;
+  return (
+    <View className="mb-1 flex-row flex-wrap items-center gap-1.5">
+      {text}
+      <PremiumBadge />
+    </View>
   );
 };
 
