@@ -45,7 +45,7 @@ export const RemoteImageLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
     return (
       <View
         testID="intro1-hero"
-        className="mt-2 w-full overflow-hidden bg-[#161616]"
+        className="mb-6 mt-2 w-full overflow-hidden bg-[#161616]"
         style={{ aspectRatio: 16 / 10, borderRadius: 18 }}
       >
         <Image source={bundled} className="h-full w-full" resizeMode="cover" accessibilityIgnoresInvertColors />
