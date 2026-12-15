@@ -79,6 +79,26 @@ const DynamicEngine: React.FC<DynamicEngineProps> = (props) => {
           const list = pageData?.[refId!];
           if (!list || !Array.isArray(list)) return null;
 
+          // Same rule as the web renderer (metadata-project renderGridRepeater):
+          // a `grid` / `flex-wrap` class means "lay the items out as a grid",
+          // so the class goes on one wrapper and each item becomes a cell.
+          // Without the wrapper the items stacked one per line (INTRO2/3).
+          if (customClass && /\bgrid\b|\bflex-wrap\b/.test(customClass)) {
+            return (
+              <primitives.Box key={uId} className={combinedClassName}>
+                {list.map((item: any, idx: number) => (
+                  <primitives.Box
+                    key={`${uId}-${idx}`}
+                    className={`grid-item grid-item-${cid}`}
+                    onPress={hasAction ? () => onAction(node, item) : undefined}
+                  >
+                    {renderNodes(node.children, item)}
+                  </primitives.Box>
+                ))}
+              </primitives.Box>
+            );
+          }
+
           return list.map((item: any, idx: number) => {
             const handleClick = hasAction ? () => onAction(node, item) : undefined;
             return (

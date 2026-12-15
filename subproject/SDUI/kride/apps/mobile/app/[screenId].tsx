@@ -12,6 +12,7 @@ import { withKakaoAppState } from '../src/kakaoLogin';
 import { publicApiOrigin, summarizeMobileFailure } from '../src/mobileDiagnostics';
 import LoginNativeScreen from '../src/screens/LoginNativeScreen';
 import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
+import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
 import { LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
 import { LightSurfaceContext } from '../src/tone';
 import {
@@ -166,6 +167,7 @@ export default function MobileScreen() {
     return (
       <LoginRequiredScreen
         title={LOGIN_REQUIRED_SCREENS[sid]}
+        apiBase={apiBase}
         onLogin={() => router.push(`/LOGIN_PAGE?returnTo=${encodeURIComponent(`/${sid}`)}` as never)}
         onHome={goHome}
       />
@@ -186,6 +188,18 @@ export default function MobileScreen() {
 
   if (sid === 'KPOP_EXPLORE') {
     return <KpopExploreNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+
+  // The web draws KPOP_PRODUCTS with its own code (PublicProductCatalogScreen);
+  // the metadata version was a dark box that called a list the server refused.
+  if (sid === 'KPOP_PRODUCTS') {
+    return (
+      <KpopProductsNativeScreen
+        apiBase={apiBase}
+        initial={{ q: q || '', artistId: artistId || '', eventId: eventId || '' }}
+        onNavigate={(path) => goTo(path)}
+      />
+    );
   }
 
   // The focus screen owns a map, an independently scrollable chat thread and a

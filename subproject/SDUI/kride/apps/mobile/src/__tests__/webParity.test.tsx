@@ -81,9 +81,9 @@ describe('notice screens', () => {
   it('asks for login on a login-only page and offers home', () => {
     const onLogin = jest.fn();
     const onHome = jest.fn();
-    render(<LoginRequiredScreen title="내 정보" onLogin={onLogin} onHome={onHome} />);
+    render(<LoginRequiredScreen title="내 정보" apiBase="https://api.example" onLogin={onLogin} onHome={onHome} />);
     expect(screen.getByText('로그인이 필요해요')).toBeTruthy();
-    fireEvent.press(screen.getByText('로그인하기'));
+    fireEvent.press(screen.getByText('이메일로 로그인하기'));
     fireEvent.press(screen.getByText('홈으로'));
     expect(onLogin).toHaveBeenCalled();
     expect(onHome).toHaveBeenCalled();

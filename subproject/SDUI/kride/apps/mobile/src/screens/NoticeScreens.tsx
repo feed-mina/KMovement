@@ -1,4 +1,5 @@
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { kakaoAuthorizeUrl } from './LoginNativeScreen';
 
 /**
  * Two notices that replace pages the app used to show blank (2026-12-14
@@ -15,11 +16,20 @@ export const withTopic = (word: string) => {
 
 type LoginRequiredProps = {
   title: string;
+  /** API address; the Kakao button opens its authorize endpoint when no metadata URL is given. */
+  apiBase: string;
+  /** Kakao authorize URL from the LOGIN_PAGE metadata, when the app already has it. */
+  kakaoUrl?: string;
   onLogin: () => void;
   onHome: () => void;
 };
 
-export function LoginRequiredScreen({ title, onLogin, onHome }: LoginRequiredProps) {
+/**
+ * Shown for login-only pages opened without a session. The web sends these
+ * pages to its login card, where "카카오로 시작하기" comes first; the app used to
+ * offer only the email login, so Kakao users had one more screen to pass.
+ */
+export function LoginRequiredScreen({ title, apiBase, kakaoUrl, onLogin, onHome }: LoginRequiredProps) {
   return (
     <ScrollView className="flex-1 bg-[#fdfbf7]" contentContainerClassName="px-5 pb-32 pt-16">
       <Text className="mb-6 text-2xl font-bold text-kride">KRIDE</Text>
@@ -27,14 +37,23 @@ export function LoginRequiredScreen({ title, onLogin, onHome }: LoginRequiredPro
         <Text className="text-4xl" accessibilityElementsHidden importantForAccessibility="no">🔒</Text>
         <Text accessibilityRole="header" className="text-center text-xl font-bold text-gray-900">로그인이 필요해요</Text>
         <Text className="text-center text-base leading-6 text-gray-600">
-          {`${withTopic(title)} 로그인한 뒤에 볼 수 있어요. 로그인하면 이 화면으로 돌아와요.`}
+          {`${withTopic(title)} 로그인한 뒤에 볼 수 있어요.`}
         </Text>
         <Pressable
+          testID="login-required-kakao"
           accessibilityRole="button"
-          className="mt-3 min-h-12 w-full items-center justify-center rounded-xl bg-kride px-4 py-3"
+          className="mt-3 min-h-14 w-full flex-row items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-4 py-3"
+          onPress={() => void Linking.openURL(kakaoAuthorizeUrl(apiBase, kakaoUrl))}
+        >
+          <Text className="text-lg" accessibilityElementsHidden importantForAccessibility="no">💬</Text>
+          <Text className="text-center text-base font-bold text-gray-950">카카오로 시작하기</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-12 w-full items-center justify-center rounded-xl bg-kride px-4 py-3"
           onPress={onLogin}
         >
-          <Text className="text-center font-bold text-white">로그인하기</Text>
+          <Text className="text-center font-bold text-white">이메일로 로그인하기</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

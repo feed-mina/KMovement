@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { PrimitiveRegistry } from '@kride/core';
 import { lightenClassName, useLightSurface } from './tone';
@@ -80,10 +81,12 @@ const CLASS_MAP: Record<string, string> = {
   'bento-card-tile__title': 'text-lg font-bold text-gray-900',
   'bento-card-tile__desc': 'text-sm leading-5 text-gray-600',
   'bento-card-tile__cta': 'mt-3 min-h-11 self-start rounded-full border border-kride bg-white px-4 py-2',
-  'bento-card-login-banner': 'min-h-0 flex-row items-center gap-3 border border-[#f5d9d2] bg-[#fff0f1] py-4',
-  'bento-card-login-banner__body': 'flex-1 gap-1',
-  'bento-card-login-banner__title': 'text-sm font-semibold text-gray-900',
-  'bento-card-login-banner__link': 'text-sm font-bold text-kride',
+  // Web pages.css: one pink strip (14px 20px padding, 12px corners), the title
+  // and the link side by side, and the round arrow hidden. See OVERRIDES below.
+  'bento-card-login-banner': 'border border-[#f5c2c5] bg-[#fdecee]',
+  'bento-card-login-banner__body': 'w-full flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2',
+  'bento-card-login-banner__title': 'shrink text-[15px] font-bold text-gray-900',
+  'bento-card-login-banner__link': 'text-[15px] font-extrabold text-[#8B0610]',
 
   // LOGIN_PAGE's old metadata password toggle. PasswordLeaf already draws its
   // own 보기/숨기기 control; this stray BUTTON rendered as white text on white.
@@ -102,6 +105,14 @@ const CLASS_MAP: Record<string, string> = {
   'admin-dashboard-metrics': 'w-full gap-3',
   'admin-dashboard-charts': 'w-full gap-3',
 
+  // INTRO2/INTRO3 grids (web KRIDE.css): artists 3 per row, regions 4 per row.
+  // The engine puts the grid class on one wrapper and `grid-item-<id>` on each cell.
+  'kride-artist-grid': 'w-full flex-row flex-wrap',
+  'kride-region-grid': 'w-full flex-row flex-wrap',
+  'grid-item': '',
+  'grid-item-intro2_artist_grid': 'w-1/3 px-0.5 pb-5',
+  'grid-item-intro3_region_grid': 'w-1/4 p-1.5',
+
   'kpop-screen': 'w-full gap-5 bg-[#141414]',
   'kpop-title': 'text-3xl font-extrabold text-white',
   'kpop-subtitle': 'text-sm leading-5 text-neutral-300',
@@ -110,10 +121,32 @@ const CLASS_MAP: Record<string, string> = {
   'kpop-primary-btn': 'mt-2 bg-kride',
 };
 
-const translateClassName = (className?: string) => {
+/**
+ * Classes that must replace, not join, what the metadata brings along. Two
+ * utilities for the same property (min-h-36 + min-h-0, px-6 + p-8) don't
+ * reliably resolve in order under NativeWind, so these groups get one fixed set.
+ */
+const OVERRIDES: Array<[RegExp, string]> = [
+  // Onboarding steps 1~5. Web kride-unified.css draws each step as one card with
+  // roomy inner padding; the old dark metadata adds min-h-screen/bg-black/px-6.
+  [/^group-intro[1-5]_root$/, 'w-full flex-col px-7 pb-8 pt-9'],
+  // Home login strip: bento-card's min-h-36/p-5 made it a tall box.
+  [/^bento-card-login-banner$/, 'w-full flex-row items-center rounded-xl border border-[#f5c2c5] bg-[#fdecee] px-5 py-3.5'],
+  // Its body is a COLUMN group in the metadata; the web lays it out as one row.
+  [/^bento-card-login-banner__body$/, 'flex-1 flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1'],
+];
+
+/** Web pages.css hides the round arrow inside the login strip; the link already says →. */
+const HideCardArrowContext = createContext(false);
+const hasClass = (className: string | undefined, name: string) =>
+  (className || '').split(/\s+/).includes(name);
+
+export const translateClassName = (className?: string) => {
   if (!className) return undefined;
-  const translated = className
-    .split(/\s+/)
+  const names = className.split(/\s+/).filter(Boolean);
+  const override = OVERRIDES.find(([pattern]) => names.some((name) => pattern.test(name)));
+  if (override) return override[1];
+  const translated = names
     .flatMap((name) => (CLASS_MAP[name] || name).split(/\s+/))
     .filter(Boolean);
   return Array.from(new Set(translated)).join(' ');
@@ -149,7 +182,7 @@ const useScreenClassName = (className?: string) => {
 
 const Box: PrimitiveRegistry['Box'] = ({ className, children, onPress, testID }) => {
   const resolved = useScreenClassName(className);
-  return onPress ? (
+  const node = onPress ? (
     <Pressable className={resolved} onPress={onPress} testID={testID}>
       {children}
     </Pressable>
@@ -157,6 +190,11 @@ const Box: PrimitiveRegistry['Box'] = ({ className, children, onPress, testID })
     <View className={resolved} testID={testID}>
       {children}
     </View>
+  );
+  return hasClass(className, 'bento-card-login-banner') ? (
+    <HideCardArrowContext.Provider value>{node}</HideCardArrowContext.Provider>
+  ) : (
+    node
   );
 };
 
@@ -168,9 +206,12 @@ const Txt: PrimitiveRegistry['Txt'] = ({ className, children, testID }) => (
 
 const Btn: PrimitiveRegistry['Btn'] = ({ className, children, onPress, testID }) => {
   const light = useLightSurface();
+  const hideArrow = useContext(HideCardArrowContext);
+  const resolved = useScreenClassName(className);
   const textClass = buttonTextClassName(className);
+  if (hideArrow && hasClass(className, 'bento-card-arrow')) return null;
   return (
-    <Pressable className={useScreenClassName(className)} onPress={onPress} testID={testID}>
+    <Pressable className={resolved} onPress={onPress} testID={testID}>
       <Text className={light ? lightenClassName(textClass) : textClass}>{children}</Text>
     </Pressable>
   );
