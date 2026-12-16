@@ -8,7 +8,8 @@
       "contains": [
         "K-RIDE 시작하기",
         "K-POP 팬 여행",
-        "K-POP"
+        "K-POP",
+        "AI 영어 채팅"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -29,9 +30,9 @@
         "ok"
       ],
       "contains": [
-        "좋아하는 아티스트를 골라주세요",
         "BTS",
-        "여행 준비"
+        "여행 준비",
+        "좋아하는 아티스트를 골라주세요"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -41,8 +42,8 @@
         "ok"
       ],
       "contains": [
-        "어디로 떠나볼까요?",
         "서울",
+        "어디로 떠나볼까요?",
         "여행 준비"
       ],
       "max_seconds": 60,
@@ -76,7 +77,8 @@
         "ok"
       ],
       "contains": [
-        "로그인이 필요해요"
+        "로그인이 필요해요",
+        "카카오로 시작하기"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -125,7 +127,8 @@
         "ok"
       ],
       "contains": [
-        "상품 후보 검색"
+        "사진 속 아이템 찾기",
+        "상품명·브랜드"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -135,7 +138,8 @@
         "ok"
       ],
       "contains": [
-        "로그인이 필요해요"
+        "로그인이 필요해요",
+        "카카오로 시작하기"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -227,7 +231,8 @@
         "ok"
       ],
       "contains": [
-        "로그인이 필요해요"
+        "로그인이 필요해요",
+        "카카오로 시작하기"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -243,7 +248,6 @@
     ]
   },
   "known_issues": {
-    "MAIN_PAGE": "AI 영어·일본어 채팅 카드 글자가 흰 바탕에 흰 글씨(AI 기능은 이번 수정에서 뺌)",
     "AI 영어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면",
     "AI 일본어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면"
   }

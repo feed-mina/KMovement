@@ -1,6 +1,6 @@
 import type React from 'react';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import {
   useOnboardingStore,
@@ -8,7 +8,7 @@ import {
   type TravelDuration,
   type TravelPurpose,
 } from '@kride/core';
-import { CardImageLeaf, CardLabelLeaf, CheckIndicatorLeaf } from './leaves';
+import { artistImageCandidates, artistInitials } from './artistImage';
 import { ArrivalCardLeaf, readTransitCoords } from './arrivalCard';
 import { useLightSurface, useToned } from './tone';
 
@@ -17,6 +17,10 @@ import { useLightSurface, useToned } from './tone';
  * web K-Ride composite components, sharing the core onboarding store.
  * Deferred (need a slider/gesture dependency): RANGE_INPUT, DUAL_RANGE_SLIDER.
  */
+
+/** Same limits as the web SelectionCard (아티스트 최대 5, 지역 최대 2). */
+export const ARTIST_LIMIT = 5;
+export const REGION_LIMIT = 2;
 
 const LABEL_TO_DURATION: Record<string, TravelDuration> = {
   '당일치기': 'day',
@@ -38,9 +42,15 @@ export const DurationButtonLeaf: React.FC<SduiLeafProps> = ({ meta, data, onActi
         if (LABEL_TO_DURATION[label]) setDuration(LABEL_TO_DURATION[label]);
         onAction?.(meta, { value });
       }}
-      className={`rounded-full border-2 border-kride px-8 py-4 ${selected ? 'bg-kride' : 'bg-transparent'}`}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      // Web light onboarding: a beige choice with centered red text; chosen one
+      // gets the red outline and pink fill (kride-unified.css aria-pressed).
+      className={`min-h-12 w-full items-center justify-center rounded-xl border px-6 py-3 ${
+        selected ? 'border-kride bg-[#fff0f1]' : 'border-gray-200 bg-[#f5f1ea]'
+      }`}
     >
-      <Text className={`text-lg font-bold ${selected ? 'text-white' : 'text-kride'}`}>{String(label)}</Text>
+      <Text className="text-center text-base font-bold text-kride">{String(label)}</Text>
     </Pressable>
   );
 };
@@ -75,14 +85,18 @@ export const KrideNextButtonLeaf: React.FC<SduiLeafProps & { formData?: Record<s
     label = '라이와 코스 상담';
   }
 
+  // Web (kride-unified.css .kride-next-bar): a bar under the choices, split off
+  // by a hairline, with one centered red button rather than a full-width one.
   return (
-    <Pressable
-      accessibilityRole="button"
-      className="mt-6 min-h-12 w-full items-center justify-center rounded-xl bg-kride px-4 py-3"
-      onPress={() => onAction?.(meta, {})}
-    >
-      <Text className="text-center font-bold text-white">{label}</Text>
-    </Pressable>
+    <View testID="kride-next-bar" className="mt-6 w-full items-center border-t border-gray-100 pt-4">
+      <Pressable
+        accessibilityRole="button"
+        className="min-h-12 min-w-36 items-center justify-center rounded-xl bg-kride px-6 py-3"
+        onPress={() => onAction?.(meta, {})}
+      >
+        <Text className="text-center font-bold text-white">{label}</Text>
+      </Pressable>
+    </View>
   );
 };
 
@@ -118,29 +132,103 @@ export const PurposeCardLeaf: React.FC<SduiLeafProps> = ({ meta, data, onAction 
   );
 };
 
-export const SelectionCardLeaf: React.FC<SduiLeafProps> = ({ id, meta, data, onAction }) => {
+/** Circle photo with the web's fallbacks: resized photo → original → initials. */
+export const ArtistPhoto: React.FC<{ value: unknown; name: string; apiBase: string }> = ({ value, name, apiBase }) => {
+  const candidates = useMemo(() => artistImageCandidates(value, name, apiBase), [value, name, apiBase]);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => setAttempt(0), [candidates]);
+  const src = candidates[attempt];
+  return (
+    <View className="aspect-square w-full overflow-hidden rounded-full bg-[#fff0f1]">
+      {src ? (
+        <Image
+          testID="artist-photo"
+          source={{ uri: src }}
+          accessibilityLabel={name}
+          className="h-full w-full"
+          resizeMode="cover"
+          onError={() => setAttempt((n) => n + 1)}
+        />
+      ) : (
+        <View
+          testID="artist-initials"
+          accessibilityRole="image"
+          accessibilityLabel={name || '이미지 준비 중'}
+          className="h-full w-full items-center justify-center rounded-full border border-gray-200"
+        >
+          <Text className="text-[22px] font-extrabold text-kride">{artistInitials(name)}</Text>
+        </View>
+      )}
+    </View>
+  );
+};
+
+/**
+ * SELECTION_CARD — INTRO2 artists (`circle`) and INTRO3 regions (`chip`),
+ * drawn like the web on its light onboarding pages: a beige tile with a round
+ * photo and the name, or a beige pill. Chosen ones get a red outline and a pink
+ * fill. Limits match the web: 5 artists, 2 regions.
+ */
+export const SelectionCardLeaf: React.FC<SduiLeafProps & { apiBase?: string }> = ({ meta, data, onAction, apiBase = '' }) => {
   const selectedArtists = useOnboardingStore((s) => s.selectedArtists);
   const selectedRegions = useOnboardingStore((s) => s.selectedRegions);
   const toggleArtist = useOnboardingStore((s) => s.toggleArtist);
   const toggleRegion = useOnboardingStore((s) => s.toggleRegion);
+  const light = useLightSurface();
   const circle = String(meta?.cssClass || meta?.css_class || '').includes('circle');
+  const name = String(data?.name ?? '');
   const selected = circle
     ? selectedArtists.some((a) => a.id === data?.id)
     : selectedRegions.some((r) => r.id === data?.id);
-  const maxReached = circle ? selectedArtists.length >= 5 : selectedRegions.length >= 5;
+  const maxReached = circle ? selectedArtists.length >= ARTIST_LIMIT : selectedRegions.length >= REGION_LIMIT;
   const disabled = maxReached && !selected;
   const onPress = () => {
     if (disabled) return;
     if (circle) toggleArtist(data); else toggleRegion(data);
     onAction?.(meta, data);
   };
+  // Web (kride-unified.css): artist tiles are plain beige with no visible edge;
+  // region chips are beige pills with a hairline. Chosen: red outline, pink fill.
+  const idle = circle ? 'border-transparent bg-[#f5f1ea]' : 'border-gray-200 bg-[#f5f1ea]';
+  const box = light
+    ? selected ? 'border-kride bg-[#fff0f1]' : idle
+    : selected ? 'border-kride bg-red-900' : 'border-gray-600 bg-gray-800';
+  const text = light ? 'text-gray-900' : selected ? 'text-white' : 'text-gray-200';
+
+  if (!circle) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        accessibilityState={{ selected, disabled }}
+        onPress={onPress}
+        disabled={disabled}
+        hitSlop={4}
+        className={`min-h-9 w-full items-center justify-center rounded-full border px-2 py-1.5 ${box} ${disabled ? 'opacity-40' : ''}`}
+      >
+        <Text className={`text-center text-sm ${text}`} numberOfLines={1}>{name}</Text>
+      </Pressable>
+    );
+  }
+
   return (
-    <Pressable onPress={onPress} disabled={disabled} className={`items-center gap-1 ${disabled ? 'opacity-40' : ''}`}>
-      <View className={`h-24 w-24 overflow-hidden ${circle ? 'rounded-full' : 'rounded-lg'}`}>
-        <CardImageLeaf id={id} meta={{ ...meta, cssClass: circle ? 'circle' : 'square' }} data={data} />
-        <CheckIndicatorLeaf id={id} meta={meta} data={{ ...data, selected }} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      accessibilityState={{ selected, disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      className={`w-full items-center gap-1 border-2 pb-2 ${box} ${disabled ? 'opacity-40' : ''}`}
+    >
+      <View className="w-full">
+        <ArtistPhoto value={data?.imageUrl} name={name} apiBase={apiBase} />
+        {selected ? (
+          <View className="absolute right-1 top-1 rounded-full bg-kride px-2 py-1">
+            <Text className="text-xs font-bold text-white">✓</Text>
+          </View>
+        ) : null}
       </View>
-      <CardLabelLeaf id={id} meta={meta} data={data} />
+      <Text className={`w-full text-center text-base font-medium ${text}`} numberOfLines={1}>{name}</Text>
     </Pressable>
   );
 };

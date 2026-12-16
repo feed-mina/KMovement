@@ -21,13 +21,37 @@ export const CardImageLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
 };
 
 /**
- * Generic IMAGE leaf. Only absolute URLs render: relative paths in metadata
- * (e.g. INTRO1's `/images/kride_hero.png`) are web-app public assets that do
- * not exist on the device or the API host.
+ * Web-app images the app ships itself. INTRO1's hero is an SVG on the web
+ * (ImageField maps `/images/kride_hero.png` to `/img/kride/intro1_hero.svg`);
+ * React Native can't draw SVG without a native module, so the same picture is
+ * bundled as a PNG, already cut to the web slot's 16:10 frame.
+ */
+const BUNDLED_IMAGES: Record<string, number> = {
+  '/images/kride_hero.png': require('../assets/kride/intro1_hero.png'),
+  '/img/kride/intro1_hero.svg': require('../assets/kride/intro1_hero.png'),
+};
+
+/**
+ * Generic IMAGE leaf. Absolute URLs render from the network; the few web-app
+ * paths in BUNDLED_IMAGES render from the app. Any other relative path is a web
+ * public asset that does not exist on the device or the API host, so it is skipped.
  */
 export const RemoteImageLeaf: React.FC<SduiLeafProps> = ({ meta, data }) => {
   const raw = (typeof data === 'string' && data) || data?.src || meta?.labelText || meta?.label_text || '';
   const src = String(raw);
+  const bundled = BUNDLED_IMAGES[src];
+  if (bundled) {
+    // Web KRIDE.css .kride-intro1-hero-slot: 16:10, 18px corners, dark fill.
+    return (
+      <View
+        testID="intro1-hero"
+        className="mb-6 mt-2 w-full overflow-hidden bg-[#161616]"
+        style={{ aspectRatio: 16 / 10, borderRadius: 18 }}
+      >
+        <Image source={bundled} className="h-full w-full" resizeMode="cover" accessibilityIgnoresInvertColors />
+      </View>
+    );
+  }
   if (!/^https?:\/\//.test(src)) return null;
   return <Image source={{ uri: src }} className="h-48 w-full rounded-xl" resizeMode="cover" />;
 };
