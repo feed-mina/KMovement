@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSessionStore } from '@kride/core';
-import { withKakaoAppState } from '../kakaoLogin';
+import { appKakaoLoginUrl } from '../kakaoLogin';
 
 const WRONG_LOGIN_MESSAGE = '이메일 또는 비밀번호를 다시 확인해 주세요.';
 
@@ -20,9 +20,11 @@ type Props = {
 export const safeReturnTo = (value?: string) =>
   value && /^\/[A-Z][A-Z0-9_]*(\?.*)?$/.test(value) && !value.startsWith('/LOGIN_PAGE') ? value : '/MAIN_PAGE';
 
-/** Kakao sign-in address for the app: the metadata's URL, else the server's authorize endpoint. */
-export const kakaoAuthorizeUrl = (apiBase: string, kakaoUrl?: string) =>
-  kakaoUrl ? withKakaoAppState(kakaoUrl) : `${apiBase}/api/kakao/authorize?state=app`;
+/**
+ * Kakao sign-in address for the app: always the server's authorize endpoint.
+ * The metadata URL is ignored on purpose (old app key → KOE101, see kakaoLogin.ts).
+ */
+export const kakaoAuthorizeUrl = (apiBase: string, _kakaoUrl?: string) => appKakaoLoginUrl(apiBase);
 
 /**
  * LOGIN_PAGE, drawn like the web's LoginScreen (AuthFlowScreen.tsx, H8):
@@ -61,7 +63,10 @@ export default function LoginNativeScreen({ apiBase, kakaoUrl, returnTo, findAcc
     try {
       const res = await fetch(`${apiBase}/api/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // X-Platform: app makes the server put the tokens in the body. Without it the
+        // server answers like a browser (tokens only in cookies), and the app had
+        // no accessToken to keep, so every email login failed (0.3.2–0.3.4).
+        headers: { 'Content-Type': 'application/json', 'X-Platform': 'app' },
         body: JSON.stringify({ user_email: address, user_pw: password }),
       });
       if (!res.ok) {

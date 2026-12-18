@@ -14,3 +14,18 @@ export const withKakaoAppState = (url: string): string => {
   if (/[?&]state=/.test(url)) return url;
   return `${url}${url.includes('?') ? '&' : '?'}state=app`;
 };
+
+/**
+ * Kakao sign-in address for the app: the server's own authorize endpoint.
+ *
+ * The LOGIN_PAGE metadata row still carries the old seeded URL (V22/V56: an
+ * old app key and the retired yerin.duckdns.org callback). Kakao answers that
+ * key with KOE101, so the 0.3.4 app could not sign in (2026-12-18). The server
+ * endpoint builds the URL from the key and callback it is actually configured
+ * with, so the app no longer depends on what the DB row says.
+ */
+export const appKakaoLoginUrl = (apiBase: string): string => `${apiBase}/api/kakao/authorize?state=app`;
+
+/** External links from metadata: a Kakao authorize URL goes through the server instead. */
+export const toAppExternalUrl = (url: string, apiBase: string): string =>
+  url.startsWith(KAKAO_AUTHORIZE_PREFIX) && apiBase ? appKakaoLoginUrl(apiBase) : withKakaoAppState(url);
