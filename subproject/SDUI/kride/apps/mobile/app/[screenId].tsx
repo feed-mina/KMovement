@@ -8,7 +8,7 @@ import { mobileComponentMap } from '../src/componentMap';
 import AddressSearchModal from '../src/components/AddressSearchModal';
 import KrideFocusNativeScreen from '../src/screens/KrideFocusNativeScreen';
 import CommunityNativeScreen from '../src/screens/CommunityNativeScreen';
-import { withKakaoAppState } from '../src/kakaoLogin';
+import { toAppExternalUrl } from '../src/kakaoLogin';
 import { publicApiOrigin, summarizeMobileFailure } from '../src/mobileDiagnostics';
 import LoginNativeScreen from '../src/screens/LoginNativeScreen';
 import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
@@ -110,16 +110,17 @@ export default function MobileScreen() {
         router.push(normalized as never);
       },
       openExternal: (url: string) => {
-        // Kakao OAuth must round-trip back into the app: state=app makes the
-        // server callback 302 to kride://kakao-callback instead of the web URL.
-        void Linking.openURL(withKakaoAppState(url));
+        // Kakao OAuth must round-trip back into the app: the server's authorize
+        // endpoint (state=app) uses its current key and makes the callback 302 to
+        // kride://kakao-callback instead of the web URL.
+        void Linking.openURL(toAppExternalUrl(url, apiBase));
       },
       notify: (message: string) => Alert.alert(message),
       openPostcode: (onComplete: (result: PostcodeResult) => void) => {
         setPostcodeApply(() => onComplete);
       },
     }),
-    [router],
+    [router, apiBase],
   );
   const routeParams = useMemo(() => ({ screenId, email, code }), [screenId, email, code]);
   const runtime = useMemo(() => ({ apiBase }), [apiBase]);

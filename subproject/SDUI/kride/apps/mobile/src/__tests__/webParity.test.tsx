@@ -112,9 +112,9 @@ describe('LoginNativeScreen', () => {
     expect(safeReturnTo(undefined)).toBe('/MAIN_PAGE');
   });
 
-  it('uses the metadata Kakao URL tagged for the app, else the authorize endpoint', () => {
+  it('always signs in to Kakao through the server authorize endpoint, not the stale metadata URL', () => {
     expect(kakaoAuthorizeUrl(API, 'https://kauth.kakao.com/oauth/authorize?client_id=x')).toBe(
-      'https://kauth.kakao.com/oauth/authorize?client_id=x&state=app',
+      'https://api.example/api/kakao/authorize?state=app',
     );
     expect(kakaoAuthorizeUrl(API)).toBe('https://api.example/api/kakao/authorize?state=app');
   });
@@ -141,7 +141,11 @@ describe('LoginNativeScreen', () => {
     });
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.example/api/auth/login',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ user_email: 'fan@naver.com', user_pw: 'pw1234' }) }),
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'X-Platform': 'app' }),
+        body: JSON.stringify({ user_email: 'fan@naver.com', user_pw: 'pw1234' }),
+      }),
     );
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/MY_PAGE', true));
     expect(useSessionStore.getState().isLoggedIn).toBe(true);
