@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import KrideFocusNativeScreen, { extractChatMarkers } from '../screens/KrideFocusNativeScreen';
+import KrideFocusNativeScreen, { buildNativeItineraryRequest, extractChatMarkers, itineraryFailureText, seoulToday } from '../screens/KrideFocusNativeScreen';
 
 const mockOnboardingState = {
   duration: 'day',
@@ -81,7 +81,7 @@ describe('KrideFocusNativeScreen', () => {
     await waitFor(() => expect(screen.getByText('추천 코스를 준비했어요.')).toBeTruthy());
     expect(screen.getByText('markers:1')).toBeTruthy();
     expect(global.fetch).toHaveBeenCalledWith(
-      'https://example.com/api/v1/kride/chat',
+      'https://example.com/api/kride/chat',
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
@@ -118,8 +118,44 @@ describe('KrideFocusNativeScreen', () => {
     await waitFor(() => expect(screen.getByTestId('kride-focus-map-region')).toBeTruthy());
     expect(screen.getByText('markers:1')).toBeTruthy();
     expect(global.fetch).toHaveBeenCalledWith(
-      'https://example.com/kride-api/recommend/itinerary',
+      'https://example.com/api/kride/recommend/itinerary',
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('builds the same course request as the web', () => {
+    expect(buildNativeItineraryRequest({
+      duration: 'onenight',
+      artists: [{ id: 1, name: 'BTS' }],
+      regions: [{ name: '서울' }],
+      purposes: ['photo'],
+      budget: { min: 30000, max: 2000000 },
+      visitDate: '2026-12-26',
+    })).toEqual({
+      duration: '1박2일',
+      artists: ['BTS'],
+      artistIds: [1],
+      regions: ['서울'],
+      purposes: ['photo'],
+      budget: { min: 30000, max: 2000000 },
+      visitDate: '2026-12-26',
+      responseLocale: 'ko',
+      acknowledgeUnverifiedConditions: false,
+    });
+    expect(seoulToday(new Date('2026-12-20T16:00:00Z'))).toBe('2026-12-21');
+  });
+
+  it('explains a refused course in plain Korean', () => {
+    expect(itineraryFailureText(401)).toContain('로그인');
+    expect(itineraryFailureText(403)).toContain('시험 계정');
+    expect(itineraryFailureText(422, 'unsupported_conditions')).toContain('한 곳');
+  });
+
+  it('tells the user to log in when the chat is refused for login', async () => {
+    (global.fetch as jest.Mock).mockImplementationOnce(async () => ({ ok: false, status: 401, json: async () => ({}) }));
+    const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" autoGenerate={false} />);
+    fireEvent.changeText(screen.getByLabelText('여행봇 메시지'), '서울 코스 추천');
+    fireEvent.press(screen.getByLabelText('메시지 보내기'));
+    await waitFor(() => expect(screen.getByText(/로그인하면 여행봇과 이야기할 수 있어요/)).toBeTruthy());
   });
 });

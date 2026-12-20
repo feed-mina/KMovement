@@ -14,6 +14,7 @@ import LoginNativeScreen from '../src/screens/LoginNativeScreen';
 import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
 import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
+import ProfileNativeScreen from '../src/screens/ProfileNativeScreen';
 import { LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
 import { LightSurfaceContext } from '../src/tone';
 import {
@@ -188,6 +189,12 @@ export default function MobileScreen() {
         onHome={goHome}
       />
     );
+  }
+
+  // MY_PAGE, like the web's ProfileScreen. The old MY_PAGE metadata (V72) is
+  // English and showed {display_name}-style blanks unfilled; the web stopped using it.
+  if (sid === 'MY_PAGE') {
+    return <ProfileNativeScreen apiBase={apiBase} onNavigate={goTo} />;
   }
 
   if (sid === 'LOGIN_PAGE') {

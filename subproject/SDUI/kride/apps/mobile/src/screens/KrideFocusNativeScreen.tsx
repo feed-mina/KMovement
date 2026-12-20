@@ -42,11 +42,51 @@ const durationToDays = (duration: string | null) => (
   duration === 'twonight' ? 3 : duration === 'onenight' ? 2 : 1
 );
 
-const classifyIntent = (message: string) => {
-  if (/일정|코스|여행 계획/.test(message)) return 'itinerary';
-  if (/추천|맛집|관광지|촬영지/.test(message)) return 'recommend';
-  return 'qa';
+// The web's /api/kride/chat accepts only these two; a free question is answered as a recommendation.
+const classifyIntent = (message: string) => (/일정|코스|여행 계획/.test(message) ? 'itinerary' : 'recommend');
+
+const DURATION_LABEL: Record<string, string> = { day: '당일치기', onenight: '1박2일', twonight: '2박3일' };
+
+/** Today in Seoul as YYYY-MM-DD; the course server needs a visit date. */
+export const seoulToday = (now = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+
+/** Same request the web's course screen sends (lib/kride/itineraryRequest.ts). */
+export const buildNativeItineraryRequest = (input: {
+  duration: string | null;
+  artists: Array<{ id: number; name: string }>;
+  regions: Array<{ name: string }>;
+  purposes: string[];
+  budget: { min: number; max: number };
+  visitDate?: string;
+}) => ({
+  duration: DURATION_LABEL[input.duration ?? 'day'] ?? '당일치기',
+  artists: input.artists.map((a) => a.name),
+  artistIds: input.artists.map((a) => a.id).filter((id) => Number.isSafeInteger(id) && id > 0),
+  regions: input.regions.map((r) => r.name),
+  purposes: input.purposes,
+  budget: { min: Math.round(input.budget.min), max: Math.round(input.budget.max) },
+  visitDate: input.visitDate ?? seoulToday(),
+  responseLocale: 'ko' as const,
+  acknowledgeUnverifiedConditions: false,
+});
+
+/** Plain Korean for the course server's refusals, close to the web's itineraryErrorMessage. */
+export const itineraryFailureText = (status: number, code?: string) => {
+  if (status === 401) return '로그인하면 AI 코스를 만들 수 있어요. 마이 탭에서 로그인해 주세요.';
+  if (status === 403) return '지금은 허용된 시험 계정만 AI 코스를 쓸 수 있어요.';
+  if (status === 429) return '오늘 쓸 수 있는 추천 횟수를 다 썼어요. 잠시 후 다시 시도해 주세요.';
+  if (status === 422 && code === 'unsupported_conditions') return '지역은 한 곳만 골라 주세요. 기간은 당일치기·1박2일·2박3일 중에서 골라요.';
+  if (status === 422 && code === 'consent_required') return '조건을 확인한 장소가 부족해요. 웹의 코스 만들기에서 확인 칸에 동의하면 받을 수 있어요.';
+  if (status === 422) return '여행 조건을 다시 골라 주세요.';
+  return '코스를 바로 만들지 못했어요. 여행봇에서 다시 요청할 수 있어요.';
 };
+
+class HttpFailure extends Error {
+  constructor(public status: number, public code?: string) {
+    super(`HTTP ${status}`);
+  }
+}
 
 const normalizeMarker = (value: Record<string, any>, index: number): MarkerData | null => {
   const lat = Number(value.lat ?? value.latitude);
@@ -114,6 +154,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
 
   const requestContext = useMemo(() => ({
     artists: selectedArtists.map((artist) => artist.name),
+    artistIds: selectedArtists.map((artist) => artist.id),
     regions: selectedRegions.map((region) => region.name),
     purposes,
     duration: durationToDays(duration),
@@ -132,24 +173,29 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
       setIsItineraryLoading(true);
       setItineraryError(null);
       try {
-        const response = await fetch(`${apiBase}/kride-api/recommend/itinerary`, {
+        // The web's course address. The old /kride-api/recommend/itinerary is not
+        // served by the Hostinger CPU server (404), so the app never got a course.
+        const response = await fetch(`${apiBase}/api/kride/recommend/itinerary`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            duration: duration === 'twonight' ? '2박 3일' : duration === 'onenight' ? '1박 2일' : '당일치기',
-            artists: requestContext.artists,
-            regions: requestContext.regions,
-            purposes: requestContext.purposes,
+          headers: { 'Content-Type': 'application/json', ...authHeader() },
+          body: JSON.stringify(buildNativeItineraryRequest({
+            duration,
+            artists: selectedArtists,
+            regions: selectedRegions,
+            purposes,
             budget,
-          }),
+          })),
           signal: controller.signal,
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+          const problem = await response.json().catch(() => null);
+          throw new HttpFailure(response.status, problem?.detail?.code);
+        }
 
         const json = await response.json();
         const payload = json?.data ?? json;
         const nextMarkers = extractChatMarkers({
-          pois: payload?.pois,
+          pois: payload?.pois ?? payload?.source_pois,
           itinerary: {
             days: payload?.itinerary,
             mapData: payload?.mapData,
@@ -162,7 +208,9 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
         setItineraryError(
           error instanceof Error && error.name === 'AbortError'
             ? '코스 생성 시간이 길어졌어요. 여행봇에서 다시 요청해 주세요.'
-            : '코스를 바로 만들지 못했어요. 여행봇에서 다시 요청할 수 있어요.',
+            : error instanceof HttpFailure
+              ? itineraryFailureText(error.status, error.code)
+              : '코스를 바로 만들지 못했어요. 여행봇에서 다시 요청할 수 있어요.',
         );
       } finally {
         if (!disposed) setIsItineraryLoading(false);
@@ -177,7 +225,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [apiBase, autoGenerate, budget, duration, hasPreferences, requestContext]);
+  }, [apiBase, autoGenerate, budget, duration, hasPreferences, purposes, selectedArtists, selectedRegions]);
 
   const send = useCallback(async (rawText: string) => {
     const text = rawText.trim();
@@ -194,13 +242,15 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
     const timeout = setTimeout(() => controller.abort(), 30_000);
 
     try {
-      const response = await fetch(`${apiBase}/api/v1/kride/chat`, {
+      // The web's chat address (/api/kride/chat → CPU /api/public/chat). The old
+      // /api/v1/kride/chat proxy forwards cookies only, so the app's login was dropped.
+      const response = await fetch(`${apiBase}/api/kride/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeader() },
         body: JSON.stringify({ message: text, intent: classifyIntent(text), ...requestContext }),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) throw new HttpFailure(response.status);
 
       const json = await response.json();
       const payload: ChatPayload = json?.data ?? json;
@@ -218,7 +268,11 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
         role: 'assistant',
         text: aborted
           ? '응답이 늦어 요청을 멈췄어요. 잠시 후 다시 시도해 주세요.'
-          : '여행봇 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
+          : error instanceof HttpFailure && error.status === 401
+            ? '로그인하면 여행봇과 이야기할 수 있어요. 마이 탭에서 로그인해 주세요.'
+            : error instanceof HttpFailure && error.status === 403
+              ? '지금은 허용된 시험 계정만 여행봇을 쓸 수 있어요.'
+              : '여행봇 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
         error: true,
       }]);
     } finally {
