@@ -12,6 +12,31 @@ export type SduiLeafProps = {
   [key: string]: any;
 };
 
+/**
+ * The record a TEXT row's `{key}` blanks are filled from. A SINGLE data source
+ * arrives as `{ [ref_data_id]: record }`, so look inside it first.
+ */
+const templateRecord = (meta: any, data: any): Record<string, unknown> | null => {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const refId = meta?.refDataId || meta?.ref_data_id;
+  const inner = refId ? data[refId] : undefined;
+  if (inner && typeof inner === "object" && !Array.isArray(inner)) return inner;
+  return data;
+};
+
+/**
+ * Fills `{key}` blanks from the record, like the web TextField. Blanks with no
+ * value are left as they are (same as the web), so nothing silently disappears.
+ */
+export const fillTextTemplate = (text: unknown, record: Record<string, unknown> | null): string => {
+  const value = typeof text === "string" ? text : text == null ? "" : String(text);
+  if (!record) return value;
+  return value.replace(/\{([A-Za-z0-9_]+)\}/g, (match, key: string) => {
+    const v = record[key];
+    return v === undefined || v === null ? match : String(v);
+  });
+};
+
 /** A platform-owned registry mapping `component_type` → leaf component. */
 export type ComponentRegistry = Record<string, React.ComponentType<SduiLeafProps>>;
 
@@ -27,13 +52,14 @@ export function createBaseComponentMap(primitives: PrimitiveRegistry): Component
     (children as React.ReactElement) ?? null;
 
   const TextField: React.FC<SduiLeafProps> = ({ meta, data }) => {
-    const text =
+    const raw =
       typeof data === "string"
         ? data
         : data?.[meta?.componentId || meta?.component_id] ??
           meta?.labelText ??
           meta?.label_text ??
           "";
+    const text = fillTextTemplate(raw, templateRecord(meta, data));
     return <Txt className={`text-field ${meta?.cssClass || meta?.css_class || ""}`.trim()}>{text}</Txt>;
   };
 
