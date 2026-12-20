@@ -76,8 +76,8 @@ export const useOnboardingStore = create<OnboardingState>()(
           if (exists) {
             return { selectedRegions: state.selectedRegions.filter((r) => r.id !== item.id) };
           }
-          // Same limit as the web (SelectionCard: 지역 최대 2개) and INTRO3's copy.
-          if (state.selectedRegions.length >= 2) return state;
+          // Same limit as the web SelectionCard and the course server: one region.
+          if (state.selectedRegions.length >= 1) return state; // one region per course
           return { selectedRegions: [...state.selectedRegions, item] };
         }),
       togglePurpose: (p) =>

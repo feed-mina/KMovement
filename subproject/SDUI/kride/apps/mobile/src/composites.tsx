@@ -18,9 +18,10 @@ import { useLightSurface, useToned } from './tone';
  * Deferred (need a slider/gesture dependency): RANGE_INPUT, DUAL_RANGE_SLIDER.
  */
 
-/** Same limits as the web SelectionCard (아티스트 최대 5, 지역 최대 2). */
+/** Same limits as the web SelectionCard (아티스트 최대 5, 지역 1곳). */
 export const ARTIST_LIMIT = 5;
-export const REGION_LIMIT = 2;
+// The course server plans one region per course (src/api/public_itinerary.py).
+export const REGION_LIMIT = 1;
 
 const LABEL_TO_DURATION: Record<string, TravelDuration> = {
   '당일치기': 'day',

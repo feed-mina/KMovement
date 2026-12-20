@@ -193,12 +193,12 @@ describe('SelectionCardLeaf', () => {
 
   const regionMeta = { componentId: 'region_card', cssClass: 'chip' };
 
-  it('lets at most two regions be chosen, like the web', () => {
-    expect(REGION_LIMIT).toBe(2);
+  it('lets one region be chosen, like the course server', () => {
+    // The course server plans one region per course (unsupported_conditions otherwise).
+    expect(REGION_LIMIT).toBe(1);
     const regions = [
       { id: 1, name: '서울' },
       { id: 2, name: '부산' },
-      { id: 3, name: '제주' },
     ];
     render(
       <LightSurfaceContext.Provider value>
@@ -208,11 +208,10 @@ describe('SelectionCardLeaf', () => {
       </LightSurfaceContext.Provider>,
     );
     fireEvent.press(screen.getByLabelText('서울'));
-    fireEvent.press(screen.getByLabelText('부산'));
-    // The third chip is switched off: it can't be pressed at all.
-    expect(() => fireEvent.press(screen.getByLabelText('제주'))).toThrow();
-    expect(useOnboardingStore.getState().selectedRegions.map((r: { name: string }) => r.name)).toEqual(['서울', '부산']);
-    expect(screen.getByLabelText('제주').props.accessibilityState).toMatchObject({ disabled: true, selected: false });
+    // The second chip is switched off: it can't be pressed at all.
+    expect(() => fireEvent.press(screen.getByLabelText('부산'))).toThrow();
+    expect(useOnboardingStore.getState().selectedRegions.map((r: { name: string }) => r.name)).toEqual(['서울']);
+    expect(screen.getByLabelText('부산').props.accessibilityState).toMatchObject({ disabled: true, selected: false });
   });
 
   it('draws an artist as a round photo tile with the name', () => {
