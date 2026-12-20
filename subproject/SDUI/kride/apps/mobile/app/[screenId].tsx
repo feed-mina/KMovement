@@ -13,9 +13,11 @@ import { publicApiOrigin, summarizeMobileFailure } from '../src/mobileDiagnostic
 import LoginNativeScreen from '../src/screens/LoginNativeScreen';
 import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
+import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
 import { LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
 import { LightSurfaceContext } from '../src/tone';
 import {
+  BLOCK_PREVIEW_SCREEN,
   INTRO_STEPS,
   LOGIN_REQUIRED_SCREENS,
   WEB_ONLY_SCREENS,
@@ -152,7 +154,20 @@ export default function MobileScreen() {
   // Pages the web draws with its own code and the app has no version of yet:
   // say so and offer the web page instead of an empty screen.
   if (WEB_ONLY_SCREENS[sid]) {
-    return <WebOnlyScreen title={WEB_ONLY_SCREENS[sid]} webUrl={webScreenUrl(sid, apiBase)} onHome={goHome} />;
+    return (
+      <WebOnlyScreen
+        title={WEB_ONLY_SCREENS[sid]}
+        webUrl={webScreenUrl(sid, apiBase)}
+        onHome={goHome}
+        // 블록 기념품은 성지에서 받는 것이라, 성지 탐색 안내에서 미리보기로 들어가게 한다.
+        onBlockPreview={sid === 'TOUR_EXPLORE' ? () => router.push('/BLOCK_PREVIEW' as never) : undefined}
+      />
+    );
+  }
+
+  // 블록 기념품 미리보기: 웹은 three.js 로, 앱은 기기의 그리기 기능으로 직접 그린다.
+  if (sid === BLOCK_PREVIEW_SCREEN) {
+    return <BlockPreviewNativeScreen onHome={goHome} />;
   }
 
   // Login-only pages, like the web's AUTH_SCREENS: explain and offer login,

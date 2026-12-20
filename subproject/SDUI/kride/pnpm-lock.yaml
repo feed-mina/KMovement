@@ -92,6 +92,9 @@ importers:
       expo-file-system:
         specifier: ~58.0.15
         version: 58.0.15(expo@58.1.0)(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))
+      expo-gl:
+        specifier: ~58.0.4
+        version: 58.0.4(expo@58.1.0)(react-native-reanimated@4.7.1(react-native-worklets@0.13.0(@babel/core@7.29.7)(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       expo-image-picker:
         specifier: ~58.0.10
         version: 58.0.10(expo@58.1.0)
@@ -2790,6 +2793,23 @@ packages:
       react: '*'
       react-native: 0.88.1
 
+  expo-gl@58.0.4:
+    resolution: {integrity: sha512-iRKMbl0iixYFnzkJku0MzZ4KzC+Mb53UMcN6jDS7kbK/0jM9MSF0naxl8WL9DkkF0m9CEF6l2hM1gHBBuACfWg==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-dom: '*'
+      react-native: 0.88.1
+      react-native-reanimated: '*'
+      react-native-web: '*'
+    peerDependenciesMeta:
+      react-dom:
+        optional: true
+      react-native-reanimated:
+        optional: true
+      react-native-web:
+        optional: true
+
   expo-glass-effect@58.0.6:
     resolution: {integrity: sha512-2lkGh1LucDm9rG6jjXf1ZoqIqfsrVaSBYPyL5PT+MDmyZIp0iFxNb3kt6rxJRH8zsSoOvre2+yHoUbD/hxxAgg==}
     peerDependencies:
@@ -3146,6 +3166,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@6.0.4:
     resolution: {integrity: sha512-MKZeRNyYZAVVVG1oZeLaWie1uweH40m9AZwIwxyPbTSX4hHrVYSzLg0Ro5Z5R7XKkIX+Cc6oD1rqeDJnwsB8/A==}
@@ -8730,6 +8751,15 @@ snapshots:
       expo: 58.1.0(@babel/core@7.29.7)(@expo/metro-runtime@58.0.17)(expo-router@58.0.33)(react-native-worklets@0.13.0(@babel/core@7.29.7)(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
       react: 19.3.0
       react-native: 0.88.1(@types/react@19.3.3)(react@19.3.0)
+
+  expo-gl@58.0.4(expo@58.1.0)(react-native-reanimated@4.7.1(react-native-worklets@0.13.0(@babel/core@7.29.7)(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      expo: 58.1.0(@babel/core@7.29.7)(@expo/metro-runtime@58.0.17)(expo-router@58.0.33)(react-native-worklets@0.13.0(@babel/core@7.29.7)(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
+      invariant: 2.2.4
+      react: 19.3.0
+      react-native: 0.88.1(@types/react@19.3.3)(react@19.3.0)
+    optionalDependencies:
+      react-native-reanimated: 4.7.1(react-native-worklets@0.13.0(@babel/core@7.29.7)(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
 
   expo-glass-effect@58.0.6(expo@58.1.0)(react-native@0.88.1(@types/react@19.3.3)(react@19.3.0))(react@19.3.0):
     dependencies:
