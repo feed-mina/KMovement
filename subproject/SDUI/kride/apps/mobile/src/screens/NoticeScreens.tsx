@@ -71,9 +71,11 @@ type WebOnlyProps = {
   title: string;
   webUrl: string;
   onHome: () => void;
+  /** 주면 '블록 기념품 미리보기' 단추가 생긴다 (성지 탐색 안내에서만 쓴다). */
+  onBlockPreview?: () => void;
 };
 
-export function WebOnlyScreen({ title, webUrl, onHome }: WebOnlyProps) {
+export function WebOnlyScreen({ title, webUrl, onHome, onBlockPreview }: WebOnlyProps) {
   return (
     <ScrollView className="flex-1 bg-[#fdfbf7]" contentContainerClassName="px-5 pb-32 pt-16">
       <Text className="mb-6 text-2xl font-bold text-kride">KRIDE</Text>
@@ -90,6 +92,16 @@ export function WebOnlyScreen({ title, webUrl, onHome }: WebOnlyProps) {
             onPress={() => void Linking.openURL(webUrl)}
           >
             <Text className="text-center font-bold text-white">웹에서 열기</Text>
+          </Pressable>
+        ) : null}
+        {onBlockPreview ? (
+          <Pressable
+            testID="web-only-block-preview"
+            accessibilityRole="button"
+            className="min-h-12 w-full items-center justify-center rounded-xl border border-kride bg-white px-4 py-3"
+            onPress={onBlockPreview}
+          >
+            <Text className="text-center font-bold text-kride">블록 기념품 미리보기</Text>
           </Pressable>
         ) : null}
         <Pressable

@@ -27,6 +27,9 @@ export const WEB_ONLY_SCREENS: Record<string, string> = {
   BENEFITS: '혜택함',
 };
 
+/** 앱이 자기 코드로 그리는 블록 기념품 미리보기 (웹의 /view/BLOCK_PREVIEW 와 같은 이름). */
+export const BLOCK_PREVIEW_SCREEN = 'BLOCK_PREVIEW';
+
 export const INTRO_STEPS = ['KRIDE_INTRO1', 'KRIDE_INTRO2', 'KRIDE_INTRO3', 'KRIDE_INTRO4', 'KRIDE_INTRO5'];
 
 export const isLightSurfaceScreen = (sid: string) => INTRO_STEPS.includes(sid);
