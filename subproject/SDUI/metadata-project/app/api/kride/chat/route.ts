@@ -1,4 +1,5 @@
 import {NextRequest} from 'next/server';
+import {identityHeaders} from '@/lib/kride/identityHeaders';
 // The CPU itinerary validates visitDate, a {min,max} budget and artistIds; the chat UI only knows the message.
 // No budget chosen → omit it: the CPU applies its own default instead of treating it as a user condition.
 const seoulToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -18,7 +19,7 @@ export async function POST(request:NextRequest) {
  if(!base||!auth||!token)return reply({error:'답변 연결을 준비 중입니다.'},503);
  const signal=AbortSignal.any([request.signal,AbortSignal.timeout(110000)]);
  try{
-  const identity=await fetch(`${auth}/api/auth/me`,{headers:{cookie:request.headers.get('cookie')??''},signal:AbortSignal.any([signal,AbortSignal.timeout(8000)]),cache:'no-store'});
+  const identity=await fetch(`${auth}/api/auth/me`,{headers:identityHeaders(request),signal:AbortSignal.any([signal,AbortSignal.timeout(8000)]),cache:'no-store'});
   if(!identity.ok)return reply({error:'로그인을 확인해 주세요.'},identity.status>=500?503:401);
   const user=await identity.json();if(!user.isLoggedIn||!Number.isSafeInteger(user.userSqno)||user.userSqno<=0)return reply({error:'로그인이 필요합니다.'},401);
   const text=await request.text();if(text.length>16000)return reply({error:'입력이 너무 깁니다.'},413);

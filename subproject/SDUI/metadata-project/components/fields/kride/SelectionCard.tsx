@@ -24,7 +24,8 @@ export default function SelectionCard({ id, meta, data, onChange, onAction, form
     : selectedRegions.some((r) => r.id === data?.id);
 
   // 아티스트 최대 5개, 지역 최대 2개
-  const maxReached = isArtist ? selectedArtists.length >= 5 : selectedRegions.length >= 2;
+  // 코스 서버는 지역 한 곳만 받는다 (src/api/public_itinerary.py unsupported_conditions).
+  const maxReached = isArtist ? selectedArtists.length >= 5 : selectedRegions.length >= 1;
   const disabled = maxReached && !selected;
 
   const reduced = useKrideReducedMotion();

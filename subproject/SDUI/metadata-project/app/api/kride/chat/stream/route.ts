@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import {identityHeaders} from '@/lib/kride/identityHeaders';
 
 export const runtime = 'nodejs';
 
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
   let handedOff = false;
   try {
     const identity = await fetch(`${auth}/api/auth/me`, {
-      headers: { cookie: request.headers.get('cookie') ?? '' },
+      headers: identityHeaders(request),
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), cache: 'no-store',
     });
     if (!identity.ok) return reply(identity.status >= 500 ? 503 : 401);
