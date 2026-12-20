@@ -280,7 +280,7 @@ export default function KrideFocusScreen({ screenId, refId }: ScreenControllerPr
             />
 
             <section aria-label="이 코스에 질문하기" style={{margin:'24px auto',maxWidth:1100}}>
-                <h2>이 코스에 질문하기 · Ask about this course</h2>
+                <h2>이 코스에 질문하기</h2>
                 <KrideChatComponent meta={{labelText:'이 코스에 질문하기'}} data={{courseContext:krideItinerary.data?.courseContext,responseLocale,contextOverride:s.formData}} />
             </section>
 

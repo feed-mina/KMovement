@@ -48,3 +48,13 @@ def test_explicit_consent_reaches_admission_with_conditions_intact(monkeypatch):
     with pytest.raises(Admitted):
         module.itinerary(request, 'fixture', '7').send(None)
     assert request.model_dump() == {**body, 'purposes': []}
+
+
+@pytest.mark.parametrize('text', ['themeMatch가 true이며, 아침에 무료로 관람합니다.', '조건이 true이며 무료예요', 'poiId poi:1 을 골랐습니다', 'sceneNote 기준'])
+def test_ai_explanation_with_field_names_is_dropped(text):
+    # Shown to travellers as "AI 설명"; the rule-based reason still explains the pick.
+    assert module._ai_text(text, 80) is None
+
+
+def test_ai_explanation_in_plain_korean_is_kept():
+    assert module._ai_text('아침 일찍 무료로 볼 수 있는 박물관이에요.', 80) == '아침 일찍 무료로 볼 수 있는 박물관이에요.'

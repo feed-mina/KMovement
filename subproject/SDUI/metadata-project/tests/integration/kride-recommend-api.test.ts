@@ -21,6 +21,18 @@ describe('authenticated public itinerary proxy',()=>{
     expect(global.fetch).toHaveBeenNthCalledWith(2,'http://fast:8000/api/public/itinerary',expect.objectContaining({headers:{'Content-Type':'application/json','X-Kride-Token':'fixture','X-Kride-User':'7'}}));
     expect(result.status).toBe(200);
   });
+  it('passes the Android app login (Bearer) to the identity check',async()=>{
+    (global.fetch as jest.Mock).mockResolvedValueOnce(response({isLoggedIn:true,userSqno:7})).mockResolvedValueOnce(response({itinerary:[],status:'empty_candidates'}));
+    const appRequest={headers:new Headers({authorization:'Bearer app.token-1'}),text:async()=>JSON.stringify({duration:'당일치기'})};
+    expect((await POST(appRequest as any)).status).toBe(200);
+    expect(global.fetch).toHaveBeenNthCalledWith(1,'http://spring:8080/api/auth/me',expect.objectContaining({headers:{cookie:'',authorization:'Bearer app.token-1'}}));
+  });
+  it('drops a malformed authorization header',async()=>{
+    (global.fetch as jest.Mock).mockResolvedValue(response({isLoggedIn:false}));
+    const odd={headers:new Headers({authorization:'Basic abc'}),text:async()=>'{}'};
+    expect((await POST(odd as any)).status).toBe(401);
+    expect(global.fetch).toHaveBeenCalledWith('http://spring:8080/api/auth/me',expect.objectContaining({headers:{cookie:''}}));
+  });
   it('does not invoke the provider route for a guest',async()=>{
     (global.fetch as jest.Mock).mockResolvedValue(response({isLoggedIn:false}));
     expect((await POST(request({}) as any)).status).toBe(401);
