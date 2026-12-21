@@ -1,56 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, PanResponder, Pressable, Text, View } from 'react-native';
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import { Image, PanResponder, Pressable, Text, View } from 'react-native';
 import { frontProjection, type BlockModel } from '../blocks/blockModel';
 import { buildBlockMesh } from '../blocks/blockMesh';
-import { AUTO_SPIN, START_PITCH, START_YAW, clampPitch, viewMatrix } from '../blocks/blockCamera';
+import { START_PITCH, START_YAW, clampPitch, viewMatrix } from '../blocks/blockCamera';
+import { renderBlockPng } from '../blocks/blockRaster';
 
 type Phase = 'loading' | 'ready' | 'unsupported';
 
 type Props = {
   model: BlockModel;
-  /** 처음에 천천히 돌릴지. 기기의 '움직임 줄이기'가 켜져 있으면 돌리지 않는다. */
-  autoRotate?: boolean;
+  /** 그림 한 장의 가로·세로 칸 수. 클수록 또렷하지만 돌릴 때 느려진다. */
+  resolution?: number;
 };
 
 const HINT: Record<Phase, string> = {
-  loading: '블록을 불러오는 중…',
+  loading: '블록을 그리는 중…',
   ready: '끌어서 돌려 보세요',
   unsupported: '이 기기에서는 3D로 볼 수 없어 앞모습만 보여 드려요',
 };
 
-/** 바탕색 (흰 카드). 투명 바탕은 기기마다 달라서 쓰지 않는다. */
-const BG: [number, number, number] = [1, 1, 1];
-
-// 빛: 위에서 오는 은은한 빛 + 비스듬한 해. 웹(반구 빛 + 해)과 비슷한 밝기 차이가 나게 맞춘 값.
-const VERTEX_SHADER = `
-attribute vec3 aPos;
-attribute vec3 aNormal;
-attribute vec3 aColor;
-uniform mat4 uMvp;
-varying vec3 vColor;
-void main() {
-  vec3 sun = normalize(vec3(0.5, 0.8, 0.6));
-  float direct = max(dot(aNormal, sun), 0.0);
-  float sky = 0.5 + 0.5 * aNormal.y;
-  vColor = aColor * (0.42 + 0.23 * sky + 0.45 * direct);
-  gl_Position = uMvp * vec4(aPos, 1.0);
-}`;
-const FRAGMENT_SHADER = `
-precision mediump float;
-varying vec3 vColor;
-void main() {
-  gl_FragColor = vec4(min(vColor, vec3(1.0)), 1.0);
-}`;
-
-function compile(gl: ExpoWebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) throw new Error('shader');
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error('shader compile');
-  return shader;
-}
+/** ◀ ▶ 한 번에 도는 양 (라디안) */
+export const ROTATE_STEP = 0.3;
 
 /** 3D를 못 그릴 때의 앞모습 그림 (웹 BlockFlatPreview 와 같은 그림) */
 export function BlockFlatPreviewNative({ model }: { model: BlockModel }) {
@@ -70,37 +40,85 @@ export function BlockFlatPreviewNative({ model }: { model: BlockModel }) {
 
 /**
  * 블록 한 개를 3D로 돌려 보는 화면 조각 (앱용).
- * 웹은 three.js 로 그리지만 앱은 기기의 그리기 기능(OpenGL)에 직접 그린다 — 넣는 부품을 expo-gl 하나로 줄이려고.
- * 끌면 돌아가고, ◀ ▶ 로도 돌린다. 3D를 못 쓰는 기기에서는 앞모습 그림으로 대신한다.
+ *
+ * 예전에는 기기의 3D 그리기 기능(OpenGL, expo-gl)에 직접 그렸는데, 휴대폰에서 이 화면을 열면
+ * 화면이 회색이 되며 앱 전체가 멈췄다. 그래서 이제는 숫자 계산만으로 그림(PNG)을 만들어 보여 준다.
+ * 기기 부품을 쓰지 않으니 어느 휴대폰에서나 같은 그림이 나오고, 앱이 멈출 일이 없다.
+ *
+ * 끌면 돌아가고, ◀ ▶ 로도 돌린다. 그림은 두 장을 겹쳐 두고, 새 그림이 다 뜬 뒤에 앞으로 바꿔서 깜빡이지 않게 한다.
+ * 그림을 만들다 실패하면 앞모습 그림으로 대신한다.
  */
-export default function BlockViewerNative({ model, autoRotate = true }: Props) {
+export default function BlockViewerNative({ model, resolution = 300 }: Props) {
   const [phase, setPhase] = useState<Phase>('loading');
   const mesh = useMemo(() => buildBlockMesh(model), [model]);
-  // 그리는 쪽(매 프레임)이 읽는 값. 화면을 다시 그리게 하지 않으려고 state 가 아니라 ref 에 둔다.
-  const view = useRef({ yaw: START_YAW, pitch: START_PITCH, spin: autoRotate, dirty: true, alive: true, frame: 0 });
+  // 두 겹 그림: front 가 보이는 쪽, 다른 쪽에 다음 그림을 미리 띄운다.
+  const [layers, setLayers] = useState<[string | null, string | null]>([null, null]);
+  const [front, setFront] = useState<0 | 1>(0);
+  // 그리는 쪽이 읽는 값. 끌 때마다 화면을 다시 그리지 않으려고 ref 에 둔다.
+  const view = useRef({ yaw: START_YAW, pitch: START_PITCH, alive: true, busy: false, dirty: false, front: 0 as 0 | 1, first: true });
   const drag = useRef({ yaw: 0, pitch: 0 });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const draw = useCallback(() => {
+    const state = view.current;
+    if (!state.alive) return;
+    let uri: string;
+    try {
+      uri = renderBlockPng(mesh, viewMatrix(state.yaw, state.pitch, mesh.radius, mesh.height, 1), resolution);
+    } catch {
+      setPhase('unsupported');
+      return;
+    }
+    state.busy = true;
+    state.dirty = false;
+    // 처음 한 장은 앞쪽에, 그 뒤로는 뒤쪽에 띄웠다가 다 뜨면 바꾼다.
+    const slot: 0 | 1 = state.first ? state.front : state.front === 0 ? 1 : 0;
+    setLayers((prev) => {
+      const next: [string | null, string | null] = [prev[0], prev[1]];
+      next[slot] = uri;
+      return next;
+    });
+  }, [mesh, resolution]);
+
+  /** 다시 그려 달라고 한다. 앞 그림이 아직 뜨는 중이면 다 뜬 뒤에 한 번만 다시 그린다 (끌 때 밀리지 않게). */
+  const request = useCallback(() => {
+    const state = view.current;
+    if (state.busy) { state.dirty = true; return; }
+    if (timer.current) return;
+    timer.current = setTimeout(() => { timer.current = null; draw(); }, 0);
+  }, [draw]);
 
   useEffect(() => {
     const state = view.current;
     state.alive = true;
-    let cancelled = false;
-    // '움직임 줄이기'를 켠 기기에서는 저절로 돌리지 않는다
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((calm) => { if (!cancelled && calm) state.spin = false; })
-      .catch(() => {});
+    // 화면이 먼저 뜨게 한 박자 늦게 첫 그림을 만든다.
+    request();
     return () => {
-      cancelled = true;
       state.alive = false;
-      if (state.frame) cancelAnimationFrame(state.frame);
+      if (timer.current) { clearTimeout(timer.current); timer.current = null; }
     };
+  }, [request]);
+
+  const onLayerLoad = useCallback((slot: 0 | 1) => {
+    const state = view.current;
+    if (!state.alive) return;
+    state.busy = false;
+    state.first = false;
+    state.front = slot;
+    setFront(slot);
+    setPhase((p) => (p === 'unsupported' ? p : 'ready'));
+    if (state.dirty) request();
+  }, [request]);
+
+  const onLayerError = useCallback(() => {
+    view.current.busy = false;
+    setPhase('unsupported');
   }, []);
 
   const rotate = useCallback((delta: number) => {
-    const state = view.current;
-    state.spin = false;
-    state.yaw += delta;
-    state.dirty = true;
-  }, []);
+    view.current.yaw += delta;
+    request();
+  }, [request]);
 
   const responder = useMemo(
     () =>
@@ -108,78 +126,15 @@ export default function BlockViewerNative({ model, autoRotate = true }: Props) {
         onMoveShouldSetPanResponder: (_event, g) => Math.abs(g.dx) > 6 || Math.abs(g.dy) > 6,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
-          const state = view.current;
-          state.spin = false;
-          drag.current = { yaw: state.yaw, pitch: state.pitch };
+          drag.current = { yaw: view.current.yaw, pitch: view.current.pitch };
         },
         onPanResponderMove: (_event, g) => {
-          const state = view.current;
-          state.yaw = drag.current.yaw - g.dx * 0.01;
-          state.pitch = clampPitch(drag.current.pitch + g.dy * 0.008);
-          state.dirty = true;
+          view.current.yaw = drag.current.yaw - g.dx * 0.01;
+          view.current.pitch = clampPitch(drag.current.pitch + g.dy * 0.008);
+          request();
         },
       }),
-    [],
-  );
-
-  const onContextCreate = useCallback(
-    (gl: ExpoWebGLRenderingContext) => {
-      const state = view.current;
-      try {
-        const program = gl.createProgram();
-        if (!program) throw new Error('program');
-        gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER));
-        gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
-        gl.linkProgram(program);
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('link');
-        gl.useProgram(program);
-
-        const bind = (name: string, data: Float32Array) => {
-          const buffer = gl.createBuffer();
-          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-          gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-          const at = gl.getAttribLocation(program, name);
-          gl.enableVertexAttribArray(at);
-          gl.vertexAttribPointer(at, 3, gl.FLOAT, false, 0, 0);
-        };
-        bind('aPos', mesh.positions);
-        bind('aNormal', mesh.normals);
-        bind('aColor', mesh.colors);
-        const uMvp = gl.getUniformLocation(program, 'uMvp');
-
-        const width = gl.drawingBufferWidth;
-        const height = gl.drawingBufferHeight;
-        gl.viewport(0, 0, width, height);
-        gl.enable(gl.DEPTH_TEST);
-        gl.enable(gl.CULL_FACE);
-        gl.clearColor(BG[0], BG[1], BG[2], 1);
-        const aspect = height > 0 ? width / height : 1;
-
-        let last = 0;
-        const tick = (time: number) => {
-          state.frame = 0;
-          if (!state.alive) return;
-          const dt = last ? Math.min(0.1, (time - last) / 1000) : 0;
-          last = time;
-          if (state.spin) { state.yaw += AUTO_SPIN * dt; state.dirty = true; }
-          // 바뀐 것이 있을 때만 다시 그린다 (가만히 있을 때 배터리를 쓰지 않는다)
-          if (state.dirty) {
-            state.dirty = false;
-            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-            gl.uniformMatrix4fv(uMvp, false, viewMatrix(state.yaw, state.pitch, mesh.radius, mesh.height, aspect));
-            gl.drawArrays(gl.TRIANGLES, 0, mesh.vertexCount);
-            gl.endFrameEXP();
-          }
-          state.frame = requestAnimationFrame(tick);
-        };
-        state.dirty = true;
-        state.frame = requestAnimationFrame(tick);
-        setPhase('ready');
-      } catch {
-        setPhase('unsupported');
-      }
-    },
-    [mesh],
+    [request],
   );
 
   return (
@@ -194,7 +149,20 @@ export default function BlockViewerNative({ model, autoRotate = true }: Props) {
         {phase === 'unsupported' ? (
           <BlockFlatPreviewNative model={model} />
         ) : (
-          <GLView testID="block-gl" style={{ width: '100%', height: '100%' }} onContextCreate={onContextCreate} />
+          ([0, 1] as const).map((slot) =>
+            layers[slot] ? (
+              <Image
+                key={slot}
+                testID={`block-image-${slot}`}
+                source={{ uri: layers[slot] as string }}
+                fadeDuration={0}
+                resizeMode="contain"
+                onLoad={() => onLayerLoad(slot)}
+                onError={onLayerError}
+                style={{ position: 'absolute', width: '100%', height: '100%', opacity: slot === front ? 1 : 0, zIndex: slot === front ? 1 : 0 }}
+              />
+            ) : null,
+          )
         )}
       </View>
       <View className="mt-3 flex-row items-center justify-between gap-3">
@@ -204,7 +172,7 @@ export default function BlockViewerNative({ model, autoRotate = true }: Props) {
           accessibilityLabel="왼쪽으로 돌리기"
           disabled={phase !== 'ready'}
           className="min-h-12 min-w-12 items-center justify-center rounded-xl border border-gray-300 bg-white"
-          onPress={() => rotate(-0.3)}
+          onPress={() => rotate(-ROTATE_STEP)}
         >
           <Text className="text-lg text-gray-800">◀</Text>
         </Pressable>
@@ -217,7 +185,7 @@ export default function BlockViewerNative({ model, autoRotate = true }: Props) {
           accessibilityLabel="오른쪽으로 돌리기"
           disabled={phase !== 'ready'}
           className="min-h-12 min-w-12 items-center justify-center rounded-xl border border-gray-300 bg-white"
-          onPress={() => rotate(0.3)}
+          onPress={() => rotate(ROTATE_STEP)}
         >
           <Text className="text-lg text-gray-800">▶</Text>
         </Pressable>
