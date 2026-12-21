@@ -157,6 +157,17 @@
       "max_seconds": 60,
       "max_invisible": 0
     },
+    "BLOCK_PREVIEW": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "블록 기념품 · 미리보기",
+        "끌어서 돌려 보세요"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
     "ROUTE_PLANNER": {
       "status": [
         "ok"

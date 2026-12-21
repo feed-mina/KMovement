@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { inflateSync } from 'zlib';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { parseBlockModel, type BlockModel } from '../blocks/blockModel';
 import { SAMPLE_GATE } from '../blocks/sampleBlocks';
 import { buildBlockMesh } from '../blocks/blockMesh';
@@ -8,50 +9,25 @@ import {
   AUTO_SPIN, FOV_DEG, MAX_PITCH, MIN_PITCH, START_PITCH, START_YAW,
   cameraDistance, clampPitch, lookAt, multiply, orbitEye, perspective, project, viewMatrix,
 } from '../blocks/blockCamera';
+import { encodePng, rasterize, renderBlockPng, shade, toBase64 } from '../blocks/blockRaster';
 import BlockViewerNative from '../components/BlockViewerNative';
 import BlockPreviewNativeScreen from '../screens/BlockPreviewNativeScreen';
 import { WebOnlyScreen } from '../screens/NoticeScreens';
 import { BLOCK_PREVIEW_SCREEN, WEB_ONLY_SCREENS } from '../screenPolicy';
 
-// 시험에서는 진짜 그리기 화면이 없다. 가짜 GLView 가 onContextCreate 를 불러 주고, 부른 그리기 명령을 적어 둔다.
-const mockGl = { calls: [] as Array<[string, ...unknown[]]>, fail: false, frames: [] as Array<(t: number) => void> };
-jest.mock('expo-gl', () => {
-  const React = require('react');
-  return {
-    GLView: ({ onContextCreate }: { onContextCreate: (gl: unknown) => void }) => {
-      React.useEffect(() => {
-        const names = ['attachShader', 'linkProgram', 'useProgram', 'shaderSource', 'compileShader', 'bindBuffer', 'bufferData',
-          'enableVertexAttribArray', 'vertexAttribPointer', 'viewport', 'enable', 'clearColor', 'clear', 'uniformMatrix4fv',
-          'drawArrays', 'endFrameEXP'];
-        const gl: Record<string, unknown> = {
-          VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4, ARRAY_BUFFER: 5, STATIC_DRAW: 6, FLOAT: 7,
-          DEPTH_TEST: 8, CULL_FACE: 9, COLOR_BUFFER_BIT: 16, DEPTH_BUFFER_BIT: 32, TRIANGLES: 10,
-          drawingBufferWidth: 600, drawingBufferHeight: 600,
-          createShader: () => (mockGl.fail ? null : {}),
-          createProgram: () => ({}), createBuffer: () => ({}),
-          getShaderParameter: () => true, getProgramParameter: () => true,
-          getAttribLocation: () => 0, getUniformLocation: () => ({}),
-        };
-        for (const name of names) gl[name] = (...args: unknown[]) => { mockGl.calls.push([name, ...args]); };
-        onContextCreate(gl);
-      }, []);
-      return null;   // 그림 자체는 시험하지 않는다. 불린 그리기 명령만 본다.
-    },
-  };
-});
-
 const one: BlockModel = { id: 'one', name: '한 칸', size: [1, 1, 1], palette: ['#ff0000'], voxels: [[0, 0, 0, 0]] };
 const two: BlockModel = { id: 'two', name: '두 칸', size: [2, 1, 1], palette: ['#ff0000', '#0000ff'], voxels: [[0, 0, 0, 0], [1, 0, 0, 1]] };
 
-beforeEach(() => {
-  mockGl.calls = []; mockGl.fail = false; mockGl.frames = [];
-  jest.spyOn(global, 'requestAnimationFrame').mockImplementation((cb) => { mockGl.frames.push(cb as (t: number) => void); return mockGl.frames.length; });
-  jest.spyOn(global, 'cancelAnimationFrame').mockImplementation(() => {});
+// 그림 만들기 함수는 진짜를 쓰되, 몇 번 불렸는지 세고 실패도 흉내 낼 수 있게 감싼다.
+jest.mock('../blocks/blockRaster', () => {
+  const actual = jest.requireActual('../blocks/blockRaster');
+  return { ...actual, renderBlockPng: jest.fn(actual.renderBlockPng) };
 });
+const realRender = jest.requireActual('../blocks/blockRaster').renderBlockPng as typeof renderBlockPng;
+const renderMock = renderBlockPng as unknown as jest.Mock;
+
+beforeEach(() => { renderMock.mockReset(); renderMock.mockImplementation(realRender); });
 afterEach(() => jest.restoreAllMocks());
-const runFrame = (time: number) => { const cb = mockGl.frames.shift(); if (cb) cb(time); };
-const draws = () => mockGl.calls.filter(([name]) => name === 'drawArrays');
-const lastMatrix = () => Array.from(mockGl.calls.filter(([name]) => name === 'uniformMatrix4fv').pop()![3] as Float32Array);
 
 describe('블록 자료 (웹과 같은 규칙)', () => {
   const web = join(__dirname, '../../../../../metadata-project/lib/blocks');
@@ -151,55 +127,169 @@ describe('카메라 계산', () => {
   });
 });
 
+describe('그림으로 그리기 (기기 3D 기능 없이)', () => {
+  const startView = (mesh: ReturnType<typeof buildBlockMesh>, yaw = START_YAW) =>
+    viewMatrix(yaw, START_PITCH, mesh.radius, mesh.height, 1);
+  it('한 칸은 처음 각도에서 면 3개(위·앞·옆)가 서로 다른 밝기로 보인다', () => {
+    const mesh = buildBlockMesh(one);
+    const image = rasterize(mesh, startView(mesh), 64, 64);
+    const used = new Set(image.pixels);
+    expect(used.has(0)).toBe(true);           // 바탕
+    expect(used.size).toBe(4);                // 바탕 + 보이는 면 3개 (뒤쪽 면은 안 칠함)
+    expect(image.palette[0]).toEqual([255, 255, 255]);
+    expect(image.pixels[32 * 64 + 32]).not.toBe(0);   // 한가운데는 블록
+  });
+  it('위를 향한 면이 옆면보다 밝다 (웹과 같은 빛)', () => {
+    const top = shade([1, 0, 0], [0, 1, 0]);
+    const side = shade([1, 0, 0], [0, 0, -1]);
+    expect(top[0]).toBeGreaterThan(side[0]);
+    expect(shade([1, 1, 1], [0, 1, 0]).every((v) => v <= 255)).toBe(true);
+  });
+  it('가까운 칸이 먼 칸을 가린다 (깊이 비교)', () => {
+    // 같은 색 번호의 두 칸이 앞뒤로 있을 때, 앞에서 보면 앞 칸 색만 보인다
+    const front: BlockModel = { id: 'f', name: 'f', size: [1, 1, 3], palette: ['#ff0000', '#0000ff'], voxels: [[0, 0, 0, 1], [0, 0, 2, 0]] };
+    const mesh = buildBlockMesh(front);
+    const image = rasterize(mesh, viewMatrix(0, 0.08, mesh.radius, mesh.height, 1), 64, 64);
+    const center = image.palette[image.pixels[32 * 64 + 32]];
+    expect(center[0]).toBeGreaterThan(center[2]);   // 카메라 쪽(z 큰 쪽) 빨간 칸
+  });
+  it('전통 대문은 어느 쪽에서 봐도 그림 안에 다 들어온다 (가장자리는 바탕)', () => {
+    const mesh = buildBlockMesh(SAMPLE_GATE);
+    for (let k = 0; k < 8; k++) {
+      const size = 96;
+      const image = rasterize(mesh, startView(mesh, START_YAW + k * (Math.PI / 4)), size, size);
+      for (let i = 0; i < size; i++) {
+        expect(image.pixels[i]).toBe(0);
+        expect(image.pixels[(size - 1) * size + i]).toBe(0);
+        expect(image.pixels[i * size]).toBe(0);
+        expect(image.pixels[i * size + size - 1]).toBe(0);
+      }
+      expect(Array.from(image.pixels).filter((p) => p !== 0).length).toBeGreaterThan(size * size * 0.15);
+    }
+  });
+  it('PNG 파일 모양이 맞고, 풀면 칠한 칸이 그대로 나온다', () => {
+    const mesh = buildBlockMesh(two);
+    const image = rasterize(mesh, startView(mesh), 40, 30);
+    const png = encodePng(image);
+    expect(Array.from(png.slice(0, 8))).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const view = new DataView(png.buffer);
+    expect(view.getUint32(16)).toBe(40);
+    expect(view.getUint32(20)).toBe(30);
+    // 덩어리를 차례로 읽어 IDAT 를 푼다
+    let p = 8; const idat: number[] = []; const types: string[] = [];
+    while (p < png.length) {
+      const len = view.getUint32(p);
+      const type = String.fromCharCode(...png.slice(p + 4, p + 8));
+      types.push(type);
+      if (type === 'IDAT') idat.push(...png.slice(p + 8, p + 8 + len));
+      p += 12 + len;
+    }
+    expect(types).toEqual(['IHDR', 'PLTE', 'IDAT', 'IEND']);
+    const raw = inflateSync(Buffer.from(idat));
+    expect(raw.length).toBe(41 * 30);
+    for (let y = 0; y < 30; y++) {
+      expect(raw[y * 41]).toBe(0);
+      expect(Array.from(raw.subarray(y * 41 + 1, (y + 1) * 41))).toEqual(Array.from(image.pixels.subarray(y * 40, (y + 1) * 40)));
+    }
+  });
+  it('64KB 가 넘는 그림도 여러 덩어리로 나눠 담는다', () => {
+    const mesh = buildBlockMesh(SAMPLE_GATE);
+    const image = rasterize(mesh, startView(mesh), 360, 360);
+    const png = encodePng(image);
+    const view = new DataView(png.buffer);
+    let p = 8;
+    while (p < png.length) {
+      const len = view.getUint32(p);
+      if (String.fromCharCode(...png.slice(p + 4, p + 8)) === 'IDAT') {
+        expect(inflateSync(Buffer.from(png.slice(p + 8, p + 8 + len))).length).toBe(361 * 360);
+      }
+      p += 12 + len;
+    }
+  });
+  it('base64 글자는 표준과 같다', () => {
+    for (const bytes of [[], [1], [1, 2], [1, 2, 3], [255, 0, 128, 7], Array.from({ length: 20000 }, (_, i) => (i * 37) & 255)]) {
+      expect(toBase64(Uint8Array.from(bytes))).toBe(Buffer.from(bytes).toString('base64'));
+    }
+  });
+  it('그림 주소는 data:image/png 이다', () => {
+    const mesh = buildBlockMesh(one);
+    expect(renderBlockPng(mesh, startView(mesh), 16)).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
+  });
+});
+
 describe('3D 보기 부품', () => {
-  it('그리기가 준비되면 "끌어서 돌려 보세요"가 뜨고 꼭짓점 수만큼 그린다', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const tick = () => act(() => { jest.runOnlyPendingTimers(); });
+  const uriOf = (slot: 0 | 1) => screen.getByTestId(`block-image-${slot}`).props.source.uri as string;
+  const opacityOf = (slot: 0 | 1) => screen.getByTestId(`block-image-${slot}`).props.style.opacity;
+  const load = (slot: 0 | 1) => fireEvent(screen.getByTestId(`block-image-${slot}`), 'load');
+
+  it('기기 3D 부품(expo-gl)을 쓰지 않는다', () => {
+    const source = readFileSync(join(__dirname, '../components/BlockViewerNative.tsx'), 'utf8');
+    expect(source).not.toMatch(/from 'expo-gl'/);
+  });
+  it('처음에는 "그리는 중", 그림이 뜨면 "끌어서 돌려 보세요"가 된다', () => {
     render(<BlockViewerNative model={SAMPLE_GATE} />);
+    expect(screen.getByTestId('block-hint').props.children).toBe('블록을 그리는 중…');
+    expect(screen.getByTestId('block-rotate-left').props.accessibilityState?.disabled).toBe(true);
+    tick();
+    expect(uriOf(0)).toMatch(/^data:image\/png;base64,/);
+    load(0);
     expect(screen.getByTestId('block-hint').props.children).toBe('끌어서 돌려 보세요');
-    runFrame(16);
-    expect(draws()).toHaveLength(1);
-    expect(draws()[0][3]).toBe(buildBlockMesh(SAMPLE_GATE).vertexCount);
-    expect(mockGl.calls.some(([name]) => name === 'endFrameEXP')).toBe(true);
-    expect(lastMatrix().every(Number.isFinite)).toBe(true);
+    expect(screen.getByTestId('block-rotate-left').props.accessibilityState?.disabled).toBe(false);
   });
-  it('저절로 돌 때는 매번 다시 그리고, 멈춰 있으면 다시 그리지 않는다', () => {
-    render(<BlockViewerNative model={one} autoRotate={false} />);
-    runFrame(16); runFrame(32); runFrame(48);
-    expect(draws()).toHaveLength(1);                       // 가만히 있으면 한 번만
-    mockGl.calls = []; mockGl.frames = [];
+  it('▶ 를 누르면 새 그림을 뒤에 띄우고, 다 뜬 뒤에 앞으로 바꾼다 (깜빡임 없음)', () => {
     render(<BlockViewerNative model={one} />);
-    runFrame(16); const first = lastMatrix();
-    runFrame(1016); runFrame(2016);
-    expect(draws()).toHaveLength(3);
-    expect(lastMatrix()).not.toEqual(first);
-  });
-  it('▶ 를 누르면 방향이 바뀌어 다시 그리고, 저절로 도는 것은 멈춘다', () => {
-    render(<BlockViewerNative model={one} />);
-    runFrame(16); const before = lastMatrix();
+    tick(); load(0);
+    const first = uriOf(0);
     fireEvent.press(screen.getByTestId('block-rotate-right'));
-    runFrame(32);
-    expect(draws()).toHaveLength(2);
-    expect(lastMatrix()).not.toEqual(before);
-    runFrame(1032); runFrame(2032);
-    expect(draws()).toHaveLength(2);
+    tick();
+    expect(uriOf(1)).not.toBe(first);
+    expect(opacityOf(0)).toBe(1);        // 새 그림이 뜨기 전에는 앞 그림 그대로
+    expect(opacityOf(1)).toBe(0);
+    load(1);
+    expect(opacityOf(1)).toBe(1);
+    expect(opacityOf(0)).toBe(0);
     fireEvent.press(screen.getByTestId('block-rotate-left'));
-    runFrame(3032);
-    lastMatrix().forEach((value, i) => expect(value).toBeCloseTo(before[i], 5));   // 왼쪽으로 한 번이면 제자리
+    tick();
+    expect(uriOf(0)).toBe(first);        // 왼쪽으로 한 번이면 제자리 그림
   });
-  it('3D를 못 쓰는 기기에서는 앞모습 그림으로 바꾸고 단추를 끈다', () => {
-    mockGl.fail = true;
+  it('그림이 뜨는 중에 여러 번 눌러도 한 번만 더 그린다 (밀리지 않음)', () => {
+    const spy = renderMock;
+    render(<BlockViewerNative model={one} />);
+    tick(); load(0);
+    fireEvent.press(screen.getByTestId('block-rotate-right'));
+    tick();
+    expect(spy).toHaveBeenCalledTimes(2);
+    fireEvent.press(screen.getByTestId('block-rotate-right'));
+    fireEvent.press(screen.getByTestId('block-rotate-right'));
+    tick();
+    expect(spy).toHaveBeenCalledTimes(2);   // 아직 뜨는 중
+    load(1);
+    tick();
+    expect(spy).toHaveBeenCalledTimes(3);   // 모아서 한 번
+  });
+  it('그림을 못 만들면 앞모습 그림으로 바꾸고 단추를 끈다', () => {
+    renderMock.mockImplementation(() => { throw new Error('no memory'); });
     render(<BlockViewerNative model={SAMPLE_GATE} />);
+    tick();
     expect(screen.getByTestId('block-hint').props.children).toBe('이 기기에서는 3D로 볼 수 없어 앞모습만 보여 드려요');
     expect(screen.getByTestId('block-flat')).toBeTruthy();
-    expect(draws()).toHaveLength(0);
     expect(screen.getByTestId('block-rotate-left').props.accessibilityState?.disabled).toBe(true);
   });
-  it('화면을 나가면 그리기를 멈춘다', () => {
+  it('그림을 못 띄우면(이미지 오류) 앞모습 그림으로 바꾼다', () => {
+    render(<BlockViewerNative model={one} />);
+    tick();
+    fireEvent(screen.getByTestId('block-image-0'), 'error');
+    expect(screen.getByTestId('block-flat')).toBeTruthy();
+  });
+  it('화면을 나가면 더 그리지 않는다', () => {
+    const spy = renderMock;
     const view = render(<BlockViewerNative model={one} />);
-    runFrame(16);
     view.unmount();
-    runFrame(32);
-    expect(draws()).toHaveLength(1);
-    expect(global.cancelAnimationFrame).toHaveBeenCalled();
+    tick();
+    expect(spy).not.toHaveBeenCalled();
   });
 });
 

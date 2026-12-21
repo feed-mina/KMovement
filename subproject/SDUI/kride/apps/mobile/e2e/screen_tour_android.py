@@ -335,6 +335,10 @@ def main() -> int:
             print(f"       안 보이는 글자: {' | '.join(hidden[:8])}")
         if status == "crashed":
             save_crash(out / f"{i:02d}_{sid}_crash.txt")
+        if status != "ok":
+            # 멈춤·빈 화면 원인을 보려고 그때의 기기 기록을 남긴다.
+            log = adb("logcat", "-d", "-t", "1500", timeout=30).stdout.decode("utf-8", "replace")
+            (out / f"{i:02d}_{sid}_logcat.txt").write_text(log, encoding="utf-8")
 
     # 2) 첫 화면 버튼 하나씩 누르기 (처음 보이는 곳 + 한 번 내린 곳)
     cold_start()
