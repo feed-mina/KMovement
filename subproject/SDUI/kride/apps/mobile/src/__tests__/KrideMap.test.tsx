@@ -9,14 +9,14 @@ describe('KrideMap', () => {
     jest.unmock('expo-constants');
   });
 
-  it('renders a fallback instead of crashing when the native map module is unavailable', () => {
+  it('draws the key-free tile map instead of crashing when the native map module is unavailable', () => {
     jest.doMock('react-native-maps', () => {
       throw new Error('native module missing');
     });
 
     const KrideMap = require('../components/KrideMap').default;
 
-    expect(render(<KrideMap />).getByText('지도를 불러오지 못했어요')).toBeTruthy();
+    expect(render(<KrideMap />).getByTestId('kride-tile-map')).toBeTruthy();
   });
 
   it('renders the real map (not the fallback) inside Expo Go now that SDK 58 bundles react-native-maps', () => {
@@ -59,7 +59,7 @@ describe('KrideMap', () => {
     // must load even when expo-constants cannot be required.
     const KrideMap = require('../components/KrideMap').default;
 
-    expect(render(<KrideMap />).getByText('지도를 불러오지 못했어요')).toBeTruthy();
+    expect(render(<KrideMap />).getByTestId('kride-tile-map')).toBeTruthy();
   });
 
   describe('on Android', () => {
@@ -83,12 +83,13 @@ describe('KrideMap', () => {
       delete process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
     });
 
-    it('shows the notice instead of mounting Google Maps when the build has no Maps key', () => {
+    it('draws the tile map instead of mounting Google Maps when the build has no Maps key', () => {
       delete process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
       jest.doMock('react-native-maps', mapsMock);
       const KrideMap = require('../components/KrideMap').default;
       const screen = render(<KrideMap />);
-      expect(screen.getByText('지도를 불러오지 못했어요')).toBeTruthy();
+      expect(screen.getByTestId('kride-tile-map')).toBeTruthy();
+      expect(screen.queryByText('지도를 불러오지 못했어요')).toBeNull();
       expect(screen.queryByTestId('mock-map-view')).toBeNull();
     });
 

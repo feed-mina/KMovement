@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -18,12 +19,32 @@ import NativeItineraryLoadingPanel from '../components/NativeItineraryLoadingPan
 import { ArrivalCardLeaf } from '../arrivalCard';
 
 type MarkerData = { id?: string; lat: number; lng: number; name?: string };
-type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; error?: boolean };
+export type CoursePlace = {
+  name: string;
+  label: string;
+  reason?: string;
+  lat?: number;
+  lng?: number;
+};
+type ChatMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  error?: boolean;
+  /** Course stops (or recommended places) drawn as a numbered list under the answer, like the web's ItineraryCard. */
+  places?: CoursePlace[];
+  /** The server's caution line, shown small under the list. */
+  notice?: string;
+  /** The server needs the user's OK to fall back to general places; resend this message with consent. */
+  consentFor?: string;
+};
 type ChatPayload = {
+  intent?: string;
   reply?: string;
   recommendationText?: string;
   pois?: Array<Record<string, unknown>>;
   itinerary?: Record<string, any>;
+  status?: string;
 };
 
 type Props = {
@@ -37,10 +58,6 @@ const SUGGESTIONS = [
   '강남 데이트 코스 짜줘',
   '사진 명소 중심으로 추천해줘',
 ];
-
-const durationToDays = (duration: string | null) => (
-  duration === 'twonight' ? 3 : duration === 'onenight' ? 2 : 1
-);
 
 // The web's /api/kride/chat accepts only these two; a free question is answered as a recommendation.
 const classifyIntent = (message: string) => (/일정|코스|여행 계획/.test(message) ? 'itinerary' : 'recommend');
@@ -83,7 +100,7 @@ export const itineraryFailureText = (status: number, code?: string) => {
 };
 
 class HttpFailure extends Error {
-  constructor(public status: number, public code?: string) {
+  constructor(public status: number, public code?: string, public problem?: unknown) {
     super(`HTTP ${status}`);
   }
 }
@@ -126,6 +143,139 @@ export const extractChatMarkers = (payload: ChatPayload): MarkerData[] => {
   return places.map(normalizeMarker).filter((marker: MarkerData | null): marker is MarkerData => Boolean(marker));
 };
 
+const SLOT_LABEL: Record<string, string> = { morning: '오전', afternoon: '오후', evening: '저녁' };
+const MESSAGE_PURPOSES = ['데이트', '맛집', '카페', '야경', '힐링', '자연', '문화', '역사', '쇼핑', '촬영지', '관광지', '사진'];
+const EMPTY_REASON: Record<string, string> = {
+  budget_no_combination: '예산 안에서 맞는 장소 조합이 없었어요.',
+  no_open_slot: '오늘 문을 여는 확인된 장소가 부족했어요.',
+  no_verified_candidates: '조건에 맞는 확인된 장소가 아직 부족해요.',
+  catalog_changed: '장소 정보가 바뀌어 코스를 다시 만들어야 해요.',
+};
+
+const daysOf = (itinerary: Record<string, any> | undefined): any[] => {
+  if (!itinerary) return [];
+  if (Array.isArray(itinerary.days)) return itinerary.days;
+  if (Array.isArray(itinerary.itinerary)) return itinerary.itinerary;
+  return [];
+};
+
+const placeText = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+const placeCoord = (value: unknown) => {
+  const number = Number(value);
+  return value !== null && value !== undefined && value !== '' && Number.isFinite(number) ? number : undefined;
+};
+
+/** Course stops in visiting order: day, then 오전·오후·저녁 (the CPU course shape). */
+export const extractCoursePlaces = (itinerary: Record<string, any> | undefined): CoursePlace[] => {
+  const days = daysOf(itinerary);
+  return days.flatMap((day: any, dayIndex: number) => (['morning', 'afternoon', 'evening'] as const).flatMap((slot) => (
+    (Array.isArray(day?.[slot]?.places) ? day[slot].places : []).map((place: any) => {
+      const time = placeText(place?.visitTime);
+      const prefix = days.length > 1 ? `${day?.day ?? dayIndex + 1}일차 ` : '';
+      return {
+        name: placeText(place?.name) ?? placeText(place?.title) ?? '코스 장소',
+        label: `${prefix}${SLOT_LABEL[slot]}${time ? ` ${time}` : ''}`,
+        reason: placeText(place?.aiReason) ?? placeText(place?.selectionReason)
+          ?? (typeof place?.reason === 'string' ? placeText(place.reason) : undefined),
+        lat: placeCoord(place?.lat ?? place?.latitude),
+        lng: placeCoord(place?.lng ?? place?.lon ?? place?.longitude),
+      };
+    })
+  ))).concat(days.flatMap((day: any) => (Array.isArray(day?.places) ? day.places : []).map((place: any) => ({
+    name: placeText(place?.name) ?? '코스 장소',
+    label: '',
+    lat: placeCoord(place?.lat),
+    lng: placeCoord(place?.lng ?? place?.lon),
+  }))));
+};
+
+/**
+ * What the travel bot says back. The CPU puts only its caution line in reply; the
+ * course itself is in itinerary, so the app shows the stops (as the web's ItineraryCard does)
+ * instead of the caution line alone.
+ */
+export const chatAnswer = (payload: ChatPayload): Omit<ChatMessage, 'id' | 'role'> => {
+  const itinerary = payload.itinerary;
+  const reply = placeText(payload.reply) ?? placeText(payload.recommendationText);
+  const course = extractCoursePlaces(itinerary);
+  if (course.length > 0) {
+    return {
+      text: placeText(itinerary?.aiSummary)
+        ?? `코스를 만들었어요. ${course.length}곳을 지도에 번호로 표시하고 아래에 순서대로 적었어요.`,
+      places: course,
+      notice: placeText(itinerary?.scopeNotice) ?? reply,
+    };
+  }
+  const pois = Array.isArray(payload.pois) ? payload.pois : [];
+  if (pois.length > 0) {
+    return {
+      text: `추천 장소 ${pois.length}곳을 찾았어요. 지도에 번호로 표시했어요.`,
+      places: pois.map((poi: any) => ({
+        name: placeText(poi?.name) ?? placeText(poi?.title) ?? '추천 장소',
+        label: placeText(poi?.address) ?? '',
+        lat: placeCoord(poi?.lat ?? poi?.latitude),
+        lng: placeCoord(poi?.lng ?? poi?.lon ?? poi?.longitude),
+      })),
+      notice: reply,
+    };
+  }
+  if (itinerary || payload.intent === 'itinerary') {
+    const why = EMPTY_REASON[String(itinerary?.reasonCode ?? '')];
+    return { text: `코스를 못 찾았어요. ${why ? `${why} ` : ''}조건을 바꿔 다시 물어봐 주세요.`, error: true };
+  }
+  return { text: reply ?? '추천 결과를 지도에 반영했어요.' };
+};
+
+/**
+ * The chat server answers only for 서울 당일치기 (anything else is refused with 422),
+ * so the chat always asks within that scope, as the suggestion chips do.
+ * Purposes named in the message are added, as the web's chat does.
+ */
+export const buildChatRequest = (
+  text: string,
+  context: {
+    artists: string[];
+    artistIds: number[];
+    purposes: string[];
+    budget: [number, number];
+  },
+  acknowledgeUnverifiedConditions = false,
+) => {
+  const artistIds = context.artistIds.filter((id) => Number.isSafeInteger(id) && id > 0);
+  return {
+    message: text,
+    intent: classifyIntent(text),
+    // The course server checks names against ids one by one, so send names only when every id is usable.
+    artists: artistIds.length === context.artists.length ? context.artists : [],
+    artistIds: artistIds.length === context.artists.length ? artistIds : [],
+    regions: ['서울'],
+    duration: 1,
+    purposes: Array.from(new Set([...MESSAGE_PURPOSES.filter((word) => text.includes(word)), ...context.purposes])),
+    budget: [Math.round(context.budget[0]), Math.round(context.budget[1])],
+    visitDate: seoulToday(),
+    acknowledgeUnverifiedConditions,
+  };
+};
+
+/** Plain Korean for a refused chat question. */
+export const chatFailureText = (status: number, problem?: any) => {
+  if (status === 401) return '로그인하면 여행봇과 이야기할 수 있어요. 마이 탭에서 로그인해 주세요.';
+  if (status === 403) return '지금은 허용된 시험 계정만 여행봇을 쓸 수 있어요.';
+  if (status === 429) return '오늘 쓸 수 있는 추천 횟수를 다 썼어요. 잠시 후 다시 시도해 주세요.';
+  if (status === 504) return '응답이 늦어 요청을 멈췄어요. 잠시 후 다시 시도해 주세요.';
+  const detail = problem?.detail;
+  const serverText = placeText(detail?.message) ?? placeText(detail) ?? placeText(problem?.error);
+  if (status === 422 && serverText) return serverText;
+  return '여행봇 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.';
+};
+
+/** Opens the place in Kakao Map (the web's "지도 열기" link). */
+export const placeMapUrl = (place: CoursePlace) => (
+  place.lat !== undefined && place.lng !== undefined
+    ? `https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.lat},${place.lng}`
+    : `https://map.kakao.com/link/search/${encodeURIComponent(place.name)}`
+);
+
 const messageId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate = true }: Props) {
@@ -155,11 +305,9 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
   const requestContext = useMemo(() => ({
     artists: selectedArtists.map((artist) => artist.name),
     artistIds: selectedArtists.map((artist) => artist.id),
-    regions: selectedRegions.map((region) => region.name),
     purposes,
-    duration: durationToDays(duration),
-    budget: [budget.min, budget.max],
-  }), [budget.max, budget.min, duration, purposes, selectedArtists, selectedRegions]);
+    budget: [budget.min, budget.max] as [number, number],
+  }), [budget.max, budget.min, purposes, selectedArtists]);
 
   useEffect(() => {
     if (!autoGenerate || !hasPreferences) return;
@@ -227,19 +375,20 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
     };
   }, [apiBase, autoGenerate, budget, duration, hasPreferences, purposes, selectedArtists, selectedRegions]);
 
-  const send = useCallback(async (rawText: string) => {
+  const send = useCallback(async (rawText: string, consent = false) => {
     const text = rawText.trim();
     if (!text || isSending) return;
 
-    const userMessage: ChatMessage = { id: messageId(), role: 'user', text };
     const pendingId = messageId();
-    setMessages((current) => [...current, userMessage]);
+    // A consent resend repeats the earlier question, so it adds no second user bubble.
+    if (!consent) setMessages((current) => [...current, { id: messageId(), role: 'user', text }]);
     setInput('');
     setIsSending(true);
 
     const controller = new AbortController();
     chatAbortRef.current = controller;
-    const timeout = setTimeout(() => controller.abort(), 30_000);
+    // A course answer runs the same course builder as the web (up to ~105 s on the server); the web waits 120 s.
+    const timeout = setTimeout(() => controller.abort(), 120_000);
 
     try {
       // The web's chat address (/api/kride/chat → CPU /api/public/chat). The old
@@ -247,20 +396,28 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
       const response = await fetch(`${apiBase}/api/kride/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeader() },
-        body: JSON.stringify({ message: text, intent: classifyIntent(text), ...requestContext }),
+        body: JSON.stringify(buildChatRequest(text, requestContext, consent)),
         signal: controller.signal,
       });
-      if (!response.ok) throw new HttpFailure(response.status);
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null);
+        if (response.status === 422 && problem?.detail?.code === 'consent_required') {
+          setMessages((current) => [...current, {
+            id: pendingId,
+            role: 'assistant',
+            text: '고른 아티스트와 확인된 관련 장소가 아직 없어요. 아래 버튼을 누르면 일반 장소로 코스를 만들어 드려요.',
+            consentFor: text,
+          }]);
+          return;
+        }
+        throw new HttpFailure(response.status, undefined, problem);
+      }
 
       const json = await response.json();
       const payload: ChatPayload = json?.data ?? json;
       const nextMarkers = extractChatMarkers(payload);
       if (nextMarkers.length > 0) setMarkers(nextMarkers);
-      setMessages((current) => [...current, {
-        id: pendingId,
-        role: 'assistant',
-        text: payload.reply || payload.recommendationText || '추천 결과를 지도에 반영했어요.',
-      }]);
+      setMessages((current) => [...current, { id: pendingId, role: 'assistant', ...chatAnswer(payload) }]);
     } catch (error) {
       const aborted = error instanceof Error && error.name === 'AbortError';
       setMessages((current) => [...current, {
@@ -268,11 +425,9 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
         role: 'assistant',
         text: aborted
           ? '응답이 늦어 요청을 멈췄어요. 잠시 후 다시 시도해 주세요.'
-          : error instanceof HttpFailure && error.status === 401
-            ? '로그인하면 여행봇과 이야기할 수 있어요. 마이 탭에서 로그인해 주세요.'
-            : error instanceof HttpFailure && error.status === 403
-              ? '지금은 허용된 시험 계정만 여행봇을 쓸 수 있어요.'
-              : '여행봇 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
+          : error instanceof HttpFailure
+            ? chatFailureText(error.status, error.problem)
+            : '여행봇 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
         error: true,
       }]);
     } finally {
@@ -339,14 +494,47 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
             <View testID="kride-focus-chat-region" style={styles.chatRegion}>
               <FlatList
                 data={messages}
+                extraData={isSending}
                 keyExtractor={(item) => item.id}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.thread}
                 renderItem={({ item }) => (
-                  <View style={[styles.message, item.role === 'user' ? styles.userMessage : styles.assistantMessage]}>
+                  <View style={[styles.message, item.role === 'user' ? styles.userMessage : styles.assistantMessage, item.places && styles.courseMessage]}>
                     <Text style={[styles.messageText, item.role === 'user' && styles.userMessageText, item.error && styles.errorText]}>
                       {item.text}
                     </Text>
+                    {item.places?.length ? (
+                      <View testID="kride-chat-course" style={styles.course}>
+                        {item.places.map((place, index) => (
+                          <View key={`${place.name}-${index}`} style={styles.coursePlace}>
+                            <View style={styles.courseNumber}><Text style={styles.courseNumberText}>{index + 1}</Text></View>
+                            <View style={styles.courseCopy}>
+                              {place.label ? <Text style={styles.courseLabel}>{place.label}</Text> : null}
+                              <Text style={styles.courseName}>{place.name}</Text>
+                              {place.reason ? <Text style={styles.courseReason}>{place.reason}</Text> : null}
+                              <Pressable
+                                accessibilityRole="link"
+                                accessibilityLabel={`${place.name} 지도에서 보기`}
+                                onPress={() => { void Linking.openURL(placeMapUrl(place)).catch(() => undefined); }}
+                              >
+                                <Text style={styles.courseLink}>지도에서 보기</Text>
+                              </Pressable>
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                    {item.notice ? <Text style={styles.courseNotice}>{item.notice}</Text> : null}
+                    {item.consentFor ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={isSending}
+                        onPress={() => void send(item.consentFor ?? '', true)}
+                        style={styles.consentButton}
+                      >
+                        <Text style={styles.consentButtonText}>일반 장소로 코스 받기</Text>
+                      </Pressable>
+                    ) : null}
                   </View>
                 )}
                 ListEmptyComponent={(
@@ -468,6 +656,34 @@ const styles = StyleSheet.create({
   messageText: { color: '#f4f4f5', fontSize: 13, lineHeight: 19 },
   userMessageText: { color: '#ffffff' },
   errorText: { color: '#fecaca' },
+  courseMessage: { maxWidth: '94%' },
+  course: { gap: 10, marginTop: 10 },
+  coursePlace: { flexDirection: 'row', gap: 9 },
+  courseNumber: {
+    alignItems: 'center',
+    backgroundColor: '#e50914',
+    borderRadius: 11,
+    height: 22,
+    justifyContent: 'center',
+    marginTop: 1,
+    width: 22,
+  },
+  courseNumberText: { color: '#ffffff', fontSize: 11, fontWeight: '800' },
+  courseCopy: { flex: 1 },
+  courseLabel: { color: '#a1a1aa', fontSize: 11 },
+  courseName: { color: '#ffffff', fontSize: 14, fontWeight: '700', lineHeight: 19 },
+  courseReason: { color: '#d4d4d8', fontSize: 12, lineHeight: 17, marginTop: 1 },
+  courseLink: { color: '#fca5a5', fontSize: 12, fontWeight: '700', marginTop: 3 },
+  courseNotice: { color: '#a1a1aa', fontSize: 11, lineHeight: 16, marginTop: 10 },
+  consentButton: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#e50914',
+    borderRadius: 999,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  consentButtonText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
   sending: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 8 },
   sendingText: { color: '#a1a1aa', fontSize: 12 },
   suggestions: { flexDirection: 'row', gap: 7, paddingHorizontal: 12, paddingVertical: 8 },
