@@ -87,7 +87,10 @@
       "status": [
         "ok"
       ],
-      "contains": [],
+      "contains": [
+        "OpenStreetMap",
+        "서울 하루 코스 추천"
+      ],
       "max_seconds": 60,
       "max_invisible": 0
     },

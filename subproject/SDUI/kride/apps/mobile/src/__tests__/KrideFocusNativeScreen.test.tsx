@@ -1,6 +1,8 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import KrideFocusNativeScreen, { buildNativeItineraryRequest, extractChatMarkers, itineraryFailureText, seoulToday } from '../screens/KrideFocusNativeScreen';
+import KrideFocusNativeScreen, {
+  buildChatRequest, buildNativeItineraryRequest, chatAnswer, extractChatMarkers, extractCoursePlaces, itineraryFailureText, seoulToday,
+} from '../screens/KrideFocusNativeScreen';
 
 const mockOnboardingState = {
   duration: 'day',
@@ -157,5 +159,81 @@ describe('KrideFocusNativeScreen', () => {
     fireEvent.changeText(screen.getByLabelText('여행봇 메시지'), '서울 코스 추천');
     fireEvent.press(screen.getByLabelText('메시지 보내기'));
     await waitFor(() => expect(screen.getByText(/로그인하면 여행봇과 이야기할 수 있어요/)).toBeTruthy());
+  });
+
+  // The CPU chat's real course answer (2026-12-21 screenshot): reply holds only the caution line,
+  // the stops are in itinerary.days. The app used to print the caution line alone.
+  const courseAnswer = {
+    intent: 'itinerary',
+    reply: '서울 당일치기 일반 장소입니다. 아티스트 연관·영업시간·가격·예약 가능 여부는 검증하지 않았습니다. 방문 전 출처를 확인하세요.',
+    status: 'ok',
+    itinerary: {
+      aiSummary: '고궁과 한옥 골목, 저녁 쇼핑으로 이어지는 하루예요.',
+      scopeNotice: '휴무일·영업시간과 1인 장소 방문비 합계를 확인했습니다.',
+      days: [{
+        day: 1,
+        morning: { places: [{ poiId: 'p1', name: '경복궁', lat: 37.5796, lon: 126.977, visitTime: '10:00–12:00', selectionReason: '오전에 문을 여는 곳' }] },
+        afternoon: { places: [{ poiId: 'p2', name: '북촌한옥마을', lat: 37.5826, lon: 126.9836, aiReason: '경복궁에서 걸어갈 수 있어요' }] },
+        evening: { places: [{ poiId: 'p3', name: '명동', lat: 37.5637, lon: 126.9827 }] },
+      }],
+      mapData: { markers: [
+        { id: 'p1', name: '경복궁', lat: 37.5796, lng: 126.977 },
+        { id: 'p2', name: '북촌한옥마을', lat: 37.5826, lng: 126.9836 },
+        { id: 'p3', name: '명동', lat: 37.5637, lng: 126.9827 },
+      ] },
+    },
+  };
+
+  it('turns the course answer into numbered stops instead of the caution line alone', () => {
+    const places = extractCoursePlaces(courseAnswer.itinerary);
+    expect(places.map((p) => p.name)).toEqual(['경복궁', '북촌한옥마을', '명동']);
+    expect(places[0]).toEqual(expect.objectContaining({ label: '오전 10:00–12:00', reason: '오전에 문을 여는 곳', lat: 37.5796, lng: 126.977 }));
+    expect(places[1].reason).toBe('경복궁에서 걸어갈 수 있어요');
+    const answer = chatAnswer(courseAnswer);
+    expect(answer.text).toBe('고궁과 한옥 골목, 저녁 쇼핑으로 이어지는 하루예요.');
+    expect(answer.notice).toContain('휴무일');
+  });
+
+  it('says plainly when the course came back empty', () => {
+    const answer = chatAnswer({ intent: 'itinerary', reply: 'notice', itinerary: { days: [], reasonCode: 'budget_no_combination' } });
+    expect(answer.text).toContain('코스를 못 찾았어요');
+    expect(answer.text).toContain('예산');
+    expect(answer.error).toBe(true);
+  });
+
+  it('asks the chat within the only scope the server answers (서울 당일치기)', () => {
+    const request = buildChatRequest('강남 데이트 코스 짜줘', {
+      artists: ['BTS'], artistIds: [1], purposes: ['kculture'], budget: [30000.4, 200000],
+    });
+    expect(request).toEqual(expect.objectContaining({
+      intent: 'itinerary', regions: ['서울'], duration: 1, artists: ['BTS'], artistIds: [1],
+      purposes: ['데이트', 'kculture'], budget: [30000, 200000], acknowledgeUnverifiedConditions: false,
+    }));
+    expect(buildChatRequest('서울 하루 코스 추천', { artists: ['X'], artistIds: [0], purposes: [], budget: [0, 1] }))
+      .toEqual(expect.objectContaining({ artists: [], artistIds: [] }));
+  });
+
+  it('shows the course stops and the map pins after tapping 서울 하루 코스 추천', async () => {
+    (global.fetch as jest.Mock).mockImplementationOnce(async () => ({ ok: true, json: async () => courseAnswer }));
+    const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" autoGenerate={false} />);
+    fireEvent.press(screen.getByText('서울 하루 코스 추천'));
+    await waitFor(() => expect(screen.getByTestId('kride-chat-course')).toBeTruthy());
+    expect(screen.getByText('북촌한옥마을')).toBeTruthy();
+    expect(screen.getByText('markers:3')).toBeTruthy();
+    expect(screen.queryByText(/검증하지 않았습니다/)).toBeNull();
+  });
+
+  it('offers a general-places course when the server asks for consent, and resends with it', async () => {
+    (global.fetch as jest.Mock)
+      .mockImplementationOnce(async () => ({ ok: false, status: 422, json: async () => ({ detail: { code: 'consent_required' } }) }))
+      .mockImplementationOnce(async () => ({ ok: true, json: async () => courseAnswer }));
+    const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" autoGenerate={false} />);
+    fireEvent.press(screen.getByText('서울 하루 코스 추천'));
+    const button = await screen.findByText('일반 장소로 코스 받기');
+    fireEvent.press(button);
+    await waitFor(() => expect(screen.getByTestId('kride-chat-course')).toBeTruthy());
+    const second = JSON.parse((global.fetch as jest.Mock).mock.calls[1][1].body);
+    expect(second.acknowledgeUnverifiedConditions).toBe(true);
+    expect(screen.getAllByText('서울 하루 코스 추천')).toHaveLength(1);
   });
 });

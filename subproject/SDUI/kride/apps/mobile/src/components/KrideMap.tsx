@@ -1,4 +1,5 @@
-import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import KrideTileMap from './KrideTileMap';
 
 type MarkerData = { id?: string; lat: number; lng: number; name?: string };
 type Props = {
@@ -19,7 +20,7 @@ let cachedMapsModule: MapsModule | null | undefined;
 //
 // No Expo Go check any more: Expo Go for SDK 58 bundles react-native-maps
 // (inExpoGo: true), so the map renders there too. If the module still cannot
-// be required (custom build without the native module) we fall back to a notice.
+// be required (custom build without the native module) we fall back to the key-free tile map.
 const getMapsModule = (): MapsModule | null => {
   if (cachedMapsModule !== undefined) return cachedMapsModule;
 
@@ -54,16 +55,9 @@ export default function KrideMap({
   const Maps = hasNativeMapKey() ? getMapsModule() : null;
 
   if (!Maps) {
-    return (
-      <View
-        testID="kride-map-fallback"
-        accessibilityRole="text"
-        style={[styles.container, !style && styles.defaultSize, style, styles.fallback]}
-      >
-        <Text className="text-center text-base font-semibold text-neutral-700">지도를 불러오지 못했어요</Text>
-        <Text className="mt-1 text-center text-sm text-neutral-500">아래 순서대로 이동해 주세요.</Text>
-      </View>
-    );
+    // No Google key in this build (the usual case for the GitHub-built APK), or no
+    // native module: draw OpenStreetMap tiles with the course pins instead of a notice.
+    return <KrideTileMap center={center} markers={markers} style={[!style && styles.defaultSize, style]} />;
   }
 
   const MapView = Maps.default;
@@ -103,11 +97,5 @@ const styles = StyleSheet.create({
   },
   defaultSize: {
     height: 256,
-  },
-  fallback: {
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
   },
 });

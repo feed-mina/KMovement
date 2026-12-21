@@ -119,6 +119,37 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # 앱 코드의 단위 시험(jest)과 타입 검사. 릴리즈를 막지는 않지만, 실패하면 PR 검사에 빨간불이 켜진다.
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: subproject/SDUI/kride/pnpm-lock.yaml
+
+      - name: Install
+        working-directory: subproject/SDUI/kride
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit tests (jest)
+        working-directory: subproject/SDUI/kride/apps/mobile
+        run: pnpm exec jest --ci
+
+      - name: Type check (tsc)
+        working-directory: subproject/SDUI/kride/apps/mobile
+        run: pnpm exec tsc --noEmit
+
   # 같은 코드·같은 서버 주소로 PC용(x86_64) 앱을 만들어 안드로이드 에뮬레이터에서 켜 보고,
   # 첫 화면(MAIN_PAGE)이 "불러오는 중…"을 지나 실제로 뜨는지 확인한다.
   main-page-emulator:
