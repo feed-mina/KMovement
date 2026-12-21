@@ -1,6 +1,16 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
 
+// KrideTileMap uses hooks; these tests reset the module registry, which would give it a
+// second copy of React. Its own behaviour is covered in KrideTileMap.test.tsx.
+jest.mock('../components/KrideTileMap', () => ({
+  __esModule: true,
+  default: () => {
+    const { View } = require('react-native');
+    return <View testID="kride-tile-map" />;
+  },
+}));
+
 describe('KrideMap', () => {
   afterEach(() => {
     jest.resetModules();
