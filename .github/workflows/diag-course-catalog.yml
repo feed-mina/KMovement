@@ -1,0 +1,28 @@
+name: Diagnose course catalog (temporary)
+"on":
+  push:
+    branches: [claude/diag-course-catalog]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q fastapi pydantic
+      - name: Read the catalogs the course server uses
+        run: |
+          set -u
+          H=https://kmovement.srv1869569.hstgr.cloud
+          for p in /api/kride/catalog /api/v1/tour/recommendation-catalog /api/v1/tour/recommendation-catalog/pending /api/v1/tour/holy; do
+            f="/tmp/$(echo "$p" | tr '/' '_').json"
+            code=$(curl -sS -m 30 -o "$f" -w '%{http_code}' "$H$p" || echo 000)
+            echo "$p -> HTTP $code, $(wc -c < "$f" 2>/dev/null || echo 0) bytes"
+          done
+          python3 .github/diag_course_catalog.py
