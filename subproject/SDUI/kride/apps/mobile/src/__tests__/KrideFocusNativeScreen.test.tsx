@@ -225,7 +225,7 @@ describe('KrideFocusNativeScreen', () => {
 
   it('offers a general-places course when the server asks for consent, and resends with it', async () => {
     (global.fetch as jest.Mock)
-      .mockImplementationOnce(async () => ({ ok: false, status: 422, json: async () => ({ detail: { code: 'consent_required' } }) }))
+      .mockImplementationOnce(async () => ({ ok: false, status: 422, json: async () => ({ detail: { code: 'consent_required', message: '선택한 아티스트의 검증된 후보가 없습니다. 일반 코스 전환은 직접 동의해 주세요.' } }) }))
       .mockImplementationOnce(async () => ({ ok: true, json: async () => courseAnswer }));
     const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" autoGenerate={false} />);
     fireEvent.press(screen.getByText('서울 하루 코스 추천'));
@@ -235,5 +235,43 @@ describe('KrideFocusNativeScreen', () => {
     const second = JSON.parse((global.fetch as jest.Mock).mock.calls[1][1].body);
     expect(second.acknowledgeUnverifiedConditions).toBe(true);
     expect(screen.getAllByText('서울 하루 코스 추천')).toHaveLength(1);
+  });
+
+  // 2026-12-21 phone test: the server had no place with confirmed hours and prices, answered
+  // an empty course (no_verified_candidates), and the app could only say "코스를 못 찾았어요".
+  const emptyVerified = { intent: 'itinerary', reply: 'notice', status: 'empty_candidates', itinerary: { days: [], reasonCode: 'no_verified_candidates' } };
+
+  it('offers the public-data-hours places when no confirmed place exists, once', () => {
+    const first = chatAnswer(emptyVerified, { text: '서울 하루 코스 추천', consented: false });
+    expect(first.consentFor).toBe('서울 하루 코스 추천');
+    expect(first.consentLabel).toBe('확인 필요 장소로 코스 받기');
+    expect(first.text).toContain('공공데이터 영업시간');
+    const afterConsent = chatAnswer(emptyVerified, { text: '서울 하루 코스 추천', consented: true });
+    expect(afterConsent.consentFor).toBeUndefined();
+    expect(afterConsent.text).toContain('코스를 못 찾았어요');
+  });
+
+  it('gets a course with the user\'s consent after an empty verified answer', async () => {
+    (global.fetch as jest.Mock)
+      .mockImplementationOnce(async () => ({ ok: true, json: async () => emptyVerified }))
+      .mockImplementationOnce(async () => ({ ok: true, json: async () => courseAnswer }));
+    const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" autoGenerate={false} />);
+    fireEvent.press(screen.getByText('서울 하루 코스 추천'));
+    fireEvent.press(await screen.findByText('확인 필요 장소로 코스 받기'));
+    await waitFor(() => expect(screen.getByTestId('kride-chat-course')).toBeTruthy());
+    const bodies = (global.fetch as jest.Mock).mock.calls.map((call) => JSON.parse(call[1].body));
+    expect(bodies[0].acknowledgeUnverifiedConditions).toBe(false);
+    expect(bodies[1].acknowledgeUnverifiedConditions).toBe(true);
+    expect(screen.getByText('3개 장소')).toBeTruthy();
+  });
+
+  it('does not leave the map badge on 추천 동선 준비 중 after an empty first course', async () => {
+    (global.fetch as jest.Mock).mockImplementationOnce(async () => ({
+      ok: true,
+      json: async () => ({ itinerary: [], mapData: { markers: [] }, status: 'empty_candidates', reasonCode: 'no_verified_candidates' }),
+    }));
+    const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" />);
+    await waitFor(() => expect(screen.getByText('확인된 장소 부족 · 여행봇에 물어보세요')).toBeTruthy());
+    expect(screen.queryByText('추천 동선 준비 중')).toBeNull();
   });
 });
