@@ -60,3 +60,24 @@ for k, p in catalog.items():
     if not rp.open_slots(p, today): reasons['closed in all 3 slots today'] += 1; continue
     reasons['eligible'] += 1
 print('seoul place filter:', dict(reasons))
+
+# --- With the consent the server asks for: does a Seoul day course come out of the PENDING places?
+pend = load('_api_v1_tour_recommendation-catalog_pending')
+pending = {p['id']: {**p, 'artist': '', 'poi_id': p['id']} for p in (pend or {}).get('data', []) if isinstance(p, dict) and p.get('id')}
+from fastapi import HTTPException
+for label, artist_ids in (('no artist', []), ('artist id 1', [1])):
+    for ack in (False, True):
+        req = Req(artistIds=artist_ids); req.acknowledgeUnverifiedConditions = ack
+        try:
+            allowed, general, unverified = rp.select_scope(req, pending, need=3)
+            ranked = sorted(allowed.values(), key=lambda p: p['id'])
+            course = rp.find_feasible_course(ranked, req.budget)
+            stops = []
+            if course:
+                for day in course.get('itinerary', []):
+                    for slot in ('morning', 'afternoon', 'evening'):
+                        for pl in day.get(slot, {}).get('places', []):
+                            stops.append((slot, allowed[pl['poiId']]['name']))
+            print(f'{label} ack={ack}: scope={len(allowed)} general={general} unverified={unverified} course={stops}')
+        except HTTPException as e:
+            print(f'{label} ack={ack}: HTTP {e.status_code} {e.detail}')
