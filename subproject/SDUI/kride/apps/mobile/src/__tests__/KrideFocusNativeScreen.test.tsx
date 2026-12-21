@@ -259,7 +259,10 @@ describe('KrideFocusNativeScreen', () => {
     fireEvent.press(screen.getByText('서울 하루 코스 추천'));
     fireEvent.press(await screen.findByText('확인 필요 장소로 코스 받기'));
     await waitFor(() => expect(screen.getByTestId('kride-chat-course')).toBeTruthy());
-    const bodies = (global.fetch as jest.Mock).mock.calls.map((call) => JSON.parse(call[1].body));
+    // Only the chat requests: the course's arrival cards make their own GET calls afterwards.
+    const bodies = (global.fetch as jest.Mock).mock.calls
+      .filter((call) => String(call[0]).endsWith('/api/kride/chat'))
+      .map((call) => JSON.parse(call[1].body));
     expect(bodies[0].acknowledgeUnverifiedConditions).toBe(false);
     expect(bodies[1].acknowledgeUnverifiedConditions).toBe(true);
     expect(screen.getByText('3개 장소')).toBeTruthy();
