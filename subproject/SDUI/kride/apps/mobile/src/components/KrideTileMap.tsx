@@ -176,7 +176,11 @@ const styles = StyleSheet.create({
   },
   pinText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
   fallback: {
-    ...StyleSheet.absoluteFillObject,
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
     alignItems: 'center',
     backgroundColor: '#f5f5f5',
     justifyContent: 'center',
