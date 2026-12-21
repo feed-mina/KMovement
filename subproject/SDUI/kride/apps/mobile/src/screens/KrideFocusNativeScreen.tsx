@@ -37,6 +37,8 @@ type ChatMessage = {
   notice?: string;
   /** The server needs the user's OK to fall back to general places; resend this message with consent. */
   consentFor?: string;
+  /** Words on that consent button. */
+  consentLabel?: string;
 };
 type ChatPayload = {
   intent?: string;
@@ -152,6 +154,12 @@ const EMPTY_REASON: Record<string, string> = {
   catalog_changed: '장소 정보가 바뀌어 코스를 다시 만들어야 해요.',
 };
 
+// Empty because only places with confirmed hours and prices count. The server also holds thousands
+// of places with public-data hours (not yet confirmed); it uses them only after the user agrees,
+// the same 확인 칸 the web's course page has. These reasons are the ones that agreement can fix.
+const CONSENT_CAN_HELP = new Set(['no_verified_candidates', 'no_open_slot']);
+export const UNVERIFIED_CONSENT_LABEL = '확인 필요 장소로 코스 받기';
+
 const daysOf = (itinerary: Record<string, any> | undefined): any[] => {
   if (!itinerary) return [];
   if (Array.isArray(itinerary.days)) return itinerary.days;
@@ -194,7 +202,10 @@ export const extractCoursePlaces = (itinerary: Record<string, any> | undefined):
  * course itself is in itinerary, so the app shows the stops (as the web's ItineraryCard does)
  * instead of the caution line alone.
  */
-export const chatAnswer = (payload: ChatPayload): Omit<ChatMessage, 'id' | 'role'> => {
+export const chatAnswer = (
+  payload: ChatPayload,
+  ask?: { text: string; consented: boolean },
+): Omit<ChatMessage, 'id' | 'role'> => {
   const itinerary = payload.itinerary;
   const reply = placeText(payload.reply) ?? placeText(payload.recommendationText);
   const course = extractCoursePlaces(itinerary);
@@ -220,7 +231,15 @@ export const chatAnswer = (payload: ChatPayload): Omit<ChatMessage, 'id' | 'role
     };
   }
   if (itinerary || payload.intent === 'itinerary') {
-    const why = EMPTY_REASON[String(itinerary?.reasonCode ?? '')];
+    const reason = String(itinerary?.reasonCode ?? '');
+    if (ask && !ask.consented && CONSENT_CAN_HELP.has(reason)) {
+      return {
+        text: '영업시간과 방문비를 확인한 장소가 아직 없어서 코스를 못 만들었어요. 공공데이터 영업시간을 기준으로 한 장소로는 코스를 받을 수 있어요. 받은 뒤 방문 전에 영업 여부를 꼭 확인해 주세요.',
+        consentFor: ask.text,
+        consentLabel: UNVERIFIED_CONSENT_LABEL,
+      };
+    }
+    const why = EMPTY_REASON[reason];
     return { text: `코스를 못 찾았어요. ${why ? `${why} ` : ''}조건을 바꿔 다시 물어봐 주세요.`, error: true };
   }
   return { text: reply ?? '추천 결과를 지도에 반영했어요.' };
@@ -294,6 +313,8 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
   const [isSending, setIsSending] = useState(false);
   const [isItineraryLoading, setIsItineraryLoading] = useState(autoGenerate && hasPreferences);
   const [itineraryError, setItineraryError] = useState<string | null>(null);
+  // What the map badge says after a chat answer that drew nothing.
+  const [mapNote, setMapNote] = useState<string | null>(null);
   const chatAbortRef = useRef<AbortController | null>(null);
   const itineraryAbortRef = useRef<AbortController | null>(null);
 
@@ -351,6 +372,14 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
           },
         });
         if (!disposed && nextMarkers.length > 0) setMarkers(nextMarkers);
+        // An empty course used to leave the badge on "추천 동선 준비 중" for good.
+        if (!disposed && nextMarkers.length === 0) {
+          setItineraryError(
+            CONSENT_CAN_HELP.has(String(payload?.reasonCode ?? ''))
+              ? '확인된 장소 부족 · 여행봇에 물어보세요'
+              : '코스를 못 찾았어요 · 여행봇에 물어보세요',
+          );
+        }
       } catch (error) {
         if (disposed) return;
         setItineraryError(
@@ -402,11 +431,17 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
       if (!response.ok) {
         const problem = await response.json().catch(() => null);
         if (response.status === 422 && problem?.detail?.code === 'consent_required') {
+          // The server says why (no artist-linked place, or only places with unconfirmed hours).
+          const serverText = placeText(problem?.detail?.message);
+          const artistCase = serverText?.includes('아티스트') ?? false;
           setMessages((current) => [...current, {
             id: pendingId,
             role: 'assistant',
-            text: '고른 아티스트와 확인된 관련 장소가 아직 없어요. 아래 버튼을 누르면 일반 장소로 코스를 만들어 드려요.',
+            text: serverText
+              ? `${serverText} 아래 버튼을 누르면 코스를 만들어 드려요.`
+              : '확인된 장소가 아직 부족해요. 아래 버튼을 누르면 확인 필요 장소까지 넣어 코스를 만들어 드려요.',
             consentFor: text,
+            consentLabel: artistCase ? '일반 장소로 코스 받기' : UNVERIFIED_CONSENT_LABEL,
           }]);
           return;
         }
@@ -417,7 +452,9 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
       const payload: ChatPayload = json?.data ?? json;
       const nextMarkers = extractChatMarkers(payload);
       if (nextMarkers.length > 0) setMarkers(nextMarkers);
-      setMessages((current) => [...current, { id: pendingId, role: 'assistant', ...chatAnswer(payload) }]);
+      const answer = chatAnswer(payload, { text, consented: consent });
+      setMapNote(nextMarkers.length > 0 ? null : answer.consentFor ? '확인된 장소 부족' : answer.error ? '코스를 못 찾았어요' : null);
+      setMessages((current) => [...current, { id: pendingId, role: 'assistant', ...answer }]);
     } catch (error) {
       const aborted = error instanceof Error && error.name === 'AbortError';
       setMessages((current) => [...current, {
@@ -473,7 +510,9 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
             <KrideMap markers={markers} style={styles.map} />
             <View pointerEvents="none" style={styles.mapBadge}>
               <Text style={styles.mapBadgeText}>
-                {markers.length > 0 ? `${markers.length}개 장소` : itineraryError ?? '추천 동선 준비 중'}
+                {markers.length > 0
+                  ? `${markers.length}개 장소`
+                  : mapNote ?? itineraryError ?? (hasPreferences && autoGenerate ? '추천 동선 준비 중' : '여행봇에게 코스를 물어보세요')}
               </Text>
             </View>
           </View>
@@ -532,7 +571,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
                         onPress={() => void send(item.consentFor ?? '', true)}
                         style={styles.consentButton}
                       >
-                        <Text style={styles.consentButtonText}>일반 장소로 코스 받기</Text>
+                        <Text style={styles.consentButtonText}>{item.consentLabel ?? '일반 장소로 코스 받기'}</Text>
                       </Pressable>
                     ) : null}
                   </View>
