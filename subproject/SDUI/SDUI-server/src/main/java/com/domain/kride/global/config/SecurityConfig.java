@@ -172,7 +172,7 @@ public class SecurityConfig {
     /** 브라우저 요청을 받을 출처. WebSocket(STOMP)도 같은 목록을 쓴다. 옛 EC2(http) 주소는 2026-11-15 제거. */
     public static final List<String> ALLOWED_ORIGINS = List.of(
             "https://yerin.duckdns.org",
-            "https://kmovement.srv1869569.hstgr.cloud",
+            "https://kmovement.feedmina.tech",
             "http://localhost:3000",
             "http://localhost:8080");
 

@@ -127,7 +127,7 @@ jobs:
       - name: Configure pinned SSH
         shell: bash
         env:
-          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.srv1869569.hstgr.cloud' }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.feedmina.tech' }}
           SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT || '22' }}
           SSH_USER: ${{ vars.HOSTINGER_SSH_USER || 'root' }}
           SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
@@ -156,7 +156,7 @@ jobs:
             BatchMode yes
             ConnectTimeout 15
           EOF
-          ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger 'test "$(hostname)" = srv1869569'
+          ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger 'test "$(hostname)" = srv2260120'
 
       - name: Write secret files and the override on the server
         shell: bash
@@ -194,7 +194,7 @@ jobs:
         run: |
           set -euo pipefail
           ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger 'bash -s' < deploy/hostinger/apply_transit_override.sh
-          health="$(curl --silent --show-error --max-time 15 https://kmovement.srv1869569.hstgr.cloud/api/transit/health || true)"
+          health="$(curl --silent --show-error --max-time 15 https://kmovement.feedmina.tech/api/transit/health || true)"
           echo "transit health: $health"
           echo "$health" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("real:", d["real"])' \
             || echo "::warning::/api/transit/health 를 읽지 못했어요. 도착 카드가 든 Spring 이미지가 아직 운영에 없을 수 있어요."

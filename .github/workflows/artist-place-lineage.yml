@@ -52,7 +52,7 @@ jobs:
       - name: Read approved artist master and aggregate counts without changing DB
         shell: bash
         env:
-          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.srv1869569.hstgr.cloud' }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.feedmina.tech' }}
           SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT || '22' }}
           SSH_USER: ${{ vars.HOSTINGER_SSH_USER || 'root' }}
           SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}

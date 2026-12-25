@@ -216,7 +216,7 @@ else:
 def main():
     if len(sys.argv) != 4:
         raise DeployError("Usage: deploy_media.py <sha> <image> <compose>")
-    if socket.gethostname() != "srv1869569":
+    if socket.gethostname() != "srv2260120":
         raise DeployError("Unexpected server; no service changed.")
     os.umask(0o077)
     ROOT.mkdir(parents=True, exist_ok=True)

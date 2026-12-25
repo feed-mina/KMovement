@@ -121,7 +121,7 @@ jobs:
       - name: Configure pinned SSH and check Hostinger connection
         shell: bash
         env:
-          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.srv1869569.hstgr.cloud' }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.feedmina.tech' }}
           SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT || '22' }}
           SSH_USER: ${{ vars.HOSTINGER_SSH_USER || 'root' }}
           SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
@@ -157,7 +157,7 @@ jobs:
             ServerAliveCountMax 3
           EOF
           ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger \
-            'test "$(hostname)" = srv1869569 && docker compose version >/dev/null && python3 --version'
+            'test "$(hostname)" = srv2260120 && docker compose version >/dev/null && python3 --version'
 
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -179,7 +179,7 @@ jobs:
             org.opencontainers.image.source=https://github.com/feed-mina/KMovement
             org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
           build-args: |
-            NEXT_PUBLIC_SITE_URL=https://kmovement.srv1869569.hstgr.cloud
+            NEXT_PUBLIC_SITE_URL=https://kmovement.feedmina.tech
             NEXT_PUBLIC_BACKEND_URL=http://spring:8080
             FASTAPI_URL=http://fastapi:8000
             NEXT_PUBLIC_KAKAO_MAP_APP_KEY=${{ secrets.NEXT_PUBLIC_KAKAO_MAP_APP_KEY }}
@@ -202,7 +202,7 @@ jobs:
             echo "- source SHA: $RELEASE_SHA"
             echo "- image: $IMAGE"
             echo "- pages: home, explore, route planner"
-            echo "- public revision: https://kmovement.srv1869569.hstgr.cloud/health/release"
+            echo "- public revision: https://kmovement.feedmina.tech/health/release"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report incomplete deployment

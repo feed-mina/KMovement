@@ -12,8 +12,8 @@ artifacts:
   redisImage: "redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
 
 target:
-  vmId: srv1869569
-  hostname: kmovement.srv1869569.hstgr.cloud
+  vmId: srv2260120
+  hostname: kmovement.feedmina.tech
   profile: spring-postgres-redis-f2-f4-f5-public-reads
   publishedApplicationPorts: []
   publicPaths:

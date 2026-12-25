@@ -67,7 +67,7 @@ jobs:
             org.opencontainers.image.source=https://github.com/feed-mina/KMovement
             org.opencontainers.image.revision=${{ inputs.expected_main_sha }}
           build-args: |
-            NEXT_PUBLIC_SITE_URL=https://kmovement.srv1869569.hstgr.cloud
+            NEXT_PUBLIC_SITE_URL=https://kmovement.feedmina.tech
             NEXT_PUBLIC_BACKEND_URL=http://spring:8080
             FASTAPI_URL=http://fastapi:8000
             NEXT_PUBLIC_KAKAO_MAP_APP_KEY=${{ secrets.NEXT_PUBLIC_KAKAO_MAP_APP_KEY }}
@@ -88,6 +88,6 @@ jobs:
             echo
             echo "- release SHA: \`$EXPECTED_MAIN_SHA\`"
             echo "- immutable image: \`$image\`"
-            echo "- target: \`kmovement.srv1869569.hstgr.cloud\`"
+            echo "- target: \`kmovement.feedmina.tech\`"
             echo "- deployment: not performed by this workflow"
           } >> "$GITHUB_STEP_SUMMARY"

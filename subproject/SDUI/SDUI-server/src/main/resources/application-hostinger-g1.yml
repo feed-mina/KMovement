@@ -48,12 +48,12 @@ app:
   auth:
     cookie-secure: true
   url:
-    web: https://kmovement.srv1869569.hstgr.cloud
-    mobile: https://kmovement.srv1869569.hstgr.cloud
+    web: https://kmovement.feedmina.tech
+    mobile: https://kmovement.feedmina.tech
 
 kakao:
   token-admin: disabled-g1
-  redirect-uri: https://kmovement.srv1869569.hstgr.cloud/api/kakao/callback
+  redirect-uri: https://kmovement.feedmina.tech/api/kakao/callback
   local:
     address-url: https://dapi.kakao.com/v2/local/search/address.json
     timeout: 3s

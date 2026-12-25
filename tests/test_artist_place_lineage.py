@@ -179,7 +179,7 @@ class LiveSnapshotTests(unittest.TestCase):
         from unittest.mock import Mock
         payload={"snapshotOrigin":"hostinger_postgresql_read_only","data":{"items":[],"totalCount":0}}
         run=Mock(return_value=Mock(returncode=0,stdout=json.dumps(payload)))
-        self.assertEqual(snapshot(run,lambda:"srv1869569"),payload)
+        self.assertEqual(snapshot(run,lambda:"srv2260120"),payload)
         self.assertIn("REPEATABLE READ READ ONLY",SQL)
         self.assertIn("ROLLBACK",SQL)
         self.assertIn("WHERE approved_yn = 'Y'",SQL)
@@ -194,7 +194,7 @@ class LiveSnapshotTests(unittest.TestCase):
             snapshot(run,lambda:"other")
         run.assert_not_called()
         with self.assertRaisesRegex(RuntimeError,"snapshot_failed"):
-            snapshot(run,lambda:"srv1869569")
+            snapshot(run,lambda:"srv2260120")
 
 if __name__ == "__main__":
     unittest.main()

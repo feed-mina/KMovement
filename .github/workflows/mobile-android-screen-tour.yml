@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+  APP_API_BASE: https://kmovement.feedmina.tech
 
 jobs:
   app-tour:
@@ -39,9 +39,9 @@ jobs:
     timeout-minutes: 75
     env:
       CI: "true"
-      EXPO_PUBLIC_API_BASE: https://kmovement.srv1869569.hstgr.cloud
-      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.srv1869569.hstgr.cloud
-      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_API_BASE: https://kmovement.feedmina.tech
+      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.feedmina.tech
+      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.feedmina.tech
     steps:
       - uses: actions/checkout@v5
         with:

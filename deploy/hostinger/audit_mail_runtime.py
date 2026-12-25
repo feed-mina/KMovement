@@ -18,8 +18,8 @@ def configured(value):
 
 
 def main():
-    if socket.gethostname() != "srv1869569":
-        raise RuntimeError("Run this on the KMovement Hostinger VPS srv1869569.")
+    if socket.gethostname() != "srv2260120":
+        raise RuntimeError("Run this on the KMovement Hostinger VPS srv2260120.")
     ids = docker("ps", "-q", "--filter", "label=com.docker.compose.project=kmovement-g1",
                  "--filter", "label=com.docker.compose.service=spring").split()
     if len(ids) != 1:

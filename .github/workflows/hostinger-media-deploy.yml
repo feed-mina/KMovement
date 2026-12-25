@@ -141,7 +141,7 @@ jobs:
       - name: Configure pinned SSH and check Hostinger connection
         shell: bash
         env:
-          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.srv1869569.hstgr.cloud' }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.feedmina.tech' }}
           SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT || '22' }}
           SSH_USER: ${{ vars.HOSTINGER_SSH_USER || 'root' }}
           SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
@@ -175,7 +175,7 @@ jobs:
             ServerAliveCountMax 3
           EOF
           ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger \
-            'test "$(hostname)" = srv1869569 && docker compose version >/dev/null && python3 --version'
+            'test "$(hostname)" = srv2260120 && docker compose version >/dev/null && python3 --version'
 
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
