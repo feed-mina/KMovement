@@ -208,6 +208,83 @@
       "max_seconds": 60,
       "max_invisible": 0
     },
+    "BLOCK_BOOK": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "내 성지 도감은 앱에서 준비 중이에요",
+        "웹에서 열기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "BLOCK_PHOTO": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "사진으로 블록 만들기는 앱에서 준비 중이에요",
+        "웹에서 열기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "AI_ENGLISH_CHAT_PAGE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "AI 영어 채팅은 앱에서 준비 중이에요",
+        "웹에서 열기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "AI_JAPANESE_CHAT_PAGE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "AI 일본어 채팅은 앱에서 준비 중이에요",
+        "웹에서 열기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "AI_KOREAN_CHAT_PAGE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "AI 한국어 채팅은 앱에서 준비 중이에요",
+        "웹에서 열기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "KRIDE_CHAT": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "K-RIDE 여행봇",
+        "서울 하루 코스 추천"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "TUTORIAL_PAGE": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "아직 볼 수 없는 화면이에요",
+        "홈으로"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
     "COMMUNITY_LIST": {
       "status": [
         "ok"
@@ -261,8 +338,5 @@
       "blank"
     ]
   },
-  "known_issues": {
-    "AI 영어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면",
-    "AI 일본어 채팅": "AI 채팅 화면이 앱에 없어 빈 화면"
-  }
+  "known_issues": {}
 }
