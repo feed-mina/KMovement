@@ -104,7 +104,7 @@ jobs:
           script: |
             sleep 25
             adb shell input keyevent KEYCODE_HOME || true
-            python3 subproject/SDUI/kride/apps/mobile/e2e/screen_tour_android.py --apk subproject/SDUI/kride/apps/mobile/android/app/build/outputs/apk/release/app-release.apk --out artifacts/screen-tour/app $CHECK_FLAG
+            python3 subproject/SDUI/kride/apps/mobile/e2e/ui_guide_app.py --apk subproject/SDUI/kride/apps/mobile/android/app/build/outputs/apk/release/app-release.apk --base "$APP_API_BASE" --out artifacts/screen-tour/app
 
       - name: Upload app tour
         if: always()
@@ -135,7 +135,7 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Tour the same screens on the website
-        run: python subproject/SDUI/kride/apps/mobile/e2e/web_screen_tour.py --base "$APP_API_BASE" --out artifacts/screen-tour/web
+        run: python subproject/SDUI/kride/apps/mobile/e2e/ui_guide_web.py --base "$APP_API_BASE" --out artifacts/screen-tour/web
 
       - name: Upload web tour
         if: always()
@@ -158,7 +158,7 @@ jobs:
           pattern: screen-tour-*-${{ github.sha }}
           path: dl
 
-      - name: Push photos to the screen-tour/results branch
+      - name: Push photos to the screen-tour/ui-guide-20261227 branch
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -175,9 +175,45 @@ jobs:
             echo "- 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo "- 앱 작업: ${{ needs.app-tour.result }}, 웹 작업: ${{ needs.web-tour.result }}"
           } > README.md
-          git init -q -b screen-tour/results
+          git init -q -b screen-tour/ui-guide-20261227
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -qm "화면 투어 결과 ${GITHUB_SHA::7} (run ${GITHUB_RUN_ID})"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screen-tour/results
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screen-tour/ui-guide-20261227
+
+  publish-web:
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: [web-tour]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-tour-*-${{ github.sha }}
+          path: dl
+
+      - name: Push photos to the screen-tour/ui-guide-20261227-web branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          [ -d "dl/screen-tour-app-${GITHUB_SHA}" ] && cp -r "dl/screen-tour-app-${GITHUB_SHA}" site/app || true
+          [ -d "dl/screen-tour-web-${GITHUB_SHA}" ] && cp -r "dl/screen-tour-web-${GITHUB_SHA}" site/web || true
+          cd site
+          {
+            echo "# 화면 투어 결과"
+            echo
+            echo "- 소스 커밋: ${GITHUB_SHA}"
+            echo "- 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- 웹 작업: ${{ needs.web-tour.result }}"
+          } > README.md
+          git init -q -b screen-tour/ui-guide-20261227-web
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "화면 투어 결과 ${GITHUB_SHA::7} (run ${GITHUB_RUN_ID})"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screen-tour/ui-guide-20261227-web
