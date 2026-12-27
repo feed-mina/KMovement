@@ -41,6 +41,8 @@ def main():
       CONTENT_LIST CONTENT_WRITE CONTENT_DETAIL CONTENT_MODIFY USER_LIST ADMIN_DASHBOARD THEME_SETTINGS""".split()]
     P += [("ADMIN_" + s.upper().replace("-", "_"), "/admin/" + s) for s in ("ads", "community", "goal-dashboard", "holy-review", "sdui")]
     P += [("PARTNER_DASHBOARD", "/partner/dashboard"), ("NOT_FOUND", "/no-such-page")]
+    EXTRA = {"LOGIN_EMAIL": "이메일로 로그인", "TOUR_EXPLORE_MAP": "지도 보기", "KPOP_PRODUCTS_TEXT": "상품명·브랜드"}
+    P += [("LOGIN_EMAIL", "/view/LOGIN_PAGE"), ("TOUR_EXPLORE_MAP", "/view/TOUR_EXPLORE"), ("KPOP_PRODUCTS_TEXT", "/view/KPOP_PRODUCTS")]
     res = []
     with sync_playwright() as p:
         b = p.chromium.launch(); dev = dict(p.devices["Pixel 5"]); dev["viewport"] = {"width": 393, "height": 851}
@@ -61,6 +63,8 @@ def main():
                             q = page.get_by_role("button", name=n, exact=True)
                             if q.count() and q.first.is_visible(): q.first.click(timeout=2500); page.wait_for_timeout(500)
                         except Exception: pass
+                if sid in EXTRA:
+                    page.get_by_role("button", name=EXTRA[sid], exact=True).first.click(timeout=5000); page.wait_for_timeout(4000)
                 if sid == "HOME_MORE":
                     page.locator("details.kride-more > summary").click(); page.wait_for_timeout(700)
             except Exception as e: errs.append("goto: " + str(e)[:200])  # noqa: BLE001
@@ -69,9 +73,11 @@ def main():
                 page.screenshot(path=str(out / f"{sid}.jpg"), type="jpeg", quality=80); files.append(f"{sid}.jpg")
                 if not sid.startswith("HOME_"):
                     h = page.evaluate("document.documentElement.scrollHeight"); y = 0
-                    while y < min(h, 9000): page.evaluate(f"window.scrollTo(0,{y})"); page.wait_for_timeout(180); y += 600
-                    page.evaluate("window.scrollTo(0,0)"); page.wait_for_timeout(500)
-                    if h > 900: page.screenshot(path=str(out / f"{sid}_full.jpg"), type="jpeg", quality=62, full_page=True); files.append(f"{sid}_full.jpg")
+                    while y < min(h, 12000): page.evaluate(f"window.scrollTo(0,{y})"); page.wait_for_timeout(450); y += 500
+                    page.evaluate("window.scrollTo(0,0)"); page.wait_for_timeout(800)
+                    if h > 900:
+                        page.set_viewport_size({"width": 393, "height": int(min(h, 12000))}); page.wait_for_timeout(2500)
+                        page.screenshot(path=str(out / f"{sid}_full.jpg"), type="jpeg", quality=70); files.append(f"{sid}_full.jpg")
             except Exception as e: errs.append("shot: " + str(e)[:200])  # noqa: BLE001
             try: t = " ".join(page.inner_text("body", timeout=5000).split())[:1200]
             except Exception: t = ""
