@@ -57,7 +57,7 @@ jobs:
           jq -e '
             (.services.spring.labels["traefik.enable"] == "true") and
             (.services.spring.labels["traefik.http.routers.kmovement-g1-health.rule"]
-              == "Host(`kmovement.srv1869569.hstgr.cloud`) && Path(`/api/platform/health`)") and
+              == "Host(`kmovement.feedmina.tech`) && Path(`/api/platform/health`)") and
             (.services.spring.labels["traefik.http.routers.kmovement-g1-health.priority"] == "200") and
             (.services.spring.labels["traefik.http.routers.kmovement-g1-health.service"]
               == "kmovement-g1-health") and
@@ -66,17 +66,17 @@ jobs:
             (.services.spring.labels["traefik.http.services.kmovement-g1-health.loadbalancer.server.port"]
               == "8080") and
             (.services.spring.labels["traefik.http.routers.kmovement-f2-address.rule"]
-              == "Host(`kmovement.srv1869569.hstgr.cloud`) && Path(`/api/v1/address/search`) && Method(`GET`)") and
+              == "Host(`kmovement.feedmina.tech`) && Path(`/api/v1/address/search`) && Method(`GET`)") and
             (.services.spring.labels["traefik.http.routers.kmovement-f2-address.priority"] == "300") and
             (.services.spring.labels["traefik.http.services.kmovement-f2-address.loadbalancer.server.port"]
               == "8080") and
             (.services.spring.labels["traefik.http.routers.kmovement-f4-f5-tour.rule"]
-              == "Host(`kmovement.srv1869569.hstgr.cloud`) && (Path(`/api/v1/tour/areas`) || Path(`/api/v1/tour/poi`) || Path(`/api/v1/tour/restaurants`) || Path(`/api/v1/tour/holy`) || Path(`/api/v1/tour/holy/contents`)) && Method(`GET`)") and
+              == "Host(`kmovement.feedmina.tech`) && (Path(`/api/v1/tour/areas`) || Path(`/api/v1/tour/poi`) || Path(`/api/v1/tour/restaurants`) || Path(`/api/v1/tour/holy`) || Path(`/api/v1/tour/holy/contents`)) && Method(`GET`)") and
             (.services.spring.labels["traefik.http.routers.kmovement-f4-f5-tour.priority"] == "300") and
             (.services.spring.labels["traefik.http.services.kmovement-f4-f5-tour.loadbalancer.server.port"]
               == "8080") and
             (.services.spring.labels["traefik.http.routers.kmovement-f7-auth.rule"]
-              == "Host(`kmovement.srv1869569.hstgr.cloud`) && (Path(`/api/auth/login`) || Path(`/api/auth/me`) || Path(`/api/auth/refresh`) || Path(`/api/auth/logout`) || Path(`/api/kakao/authorize`) || Path(`/api/kakao/callback`) || Path(`/api/kakao/logout`))") and
+              == "Host(`kmovement.feedmina.tech`) && (Path(`/api/auth/login`) || Path(`/api/auth/me`) || Path(`/api/auth/refresh`) || Path(`/api/auth/logout`) || Path(`/api/kakao/authorize`) || Path(`/api/kakao/callback`) || Path(`/api/kakao/logout`))") and
             (.services.spring.labels["traefik.http.routers.kmovement-f7-auth.priority"] == "320") and
             (.services.spring.labels["traefik.http.services.kmovement-f7-auth.loadbalancer.server.port"]
               == "8080") and
@@ -110,8 +110,8 @@ jobs:
         working-directory: subproject/SDUI/kride
         run: |
           jq -e '
-            .build.preview.env.EXPO_PUBLIC_ADDRESS_API_BASE == "https://kmovement.srv1869569.hstgr.cloud" and
-            .build.production.env.EXPO_PUBLIC_ADDRESS_API_BASE == "https://kmovement.srv1869569.hstgr.cloud"
+            .build.preview.env.EXPO_PUBLIC_ADDRESS_API_BASE == "https://kmovement.feedmina.tech" and
+            .build.production.env.EXPO_PUBLIC_ADDRESS_API_BASE == "https://kmovement.feedmina.tech"
           ' apps/mobile/eas.json > /dev/null
           bash -n apps/mobile/scripts/verify-f2-android.sh
           ./node_modules/.bin/tsc --noEmit -p apps/mobile/tsconfig.json
@@ -180,7 +180,7 @@ jobs:
       - name: Start isolated Postgres, Redis, and Spring
         shell: bash
         env:
-          KMOVEMENT_SITE_HOST: kmovement.srv1869569.hstgr.cloud
+          KMOVEMENT_SITE_HOST: kmovement.feedmina.tech
           KMOVEMENT_SPRING_IMAGE: kmovement-spring:g1-validate
           KMOVEMENT_G1_SECRETS_DIR: ./g1.secrets.example
         run: |
@@ -190,7 +190,7 @@ jobs:
       - name: Wait for the platform gate
         shell: bash
         env:
-          KMOVEMENT_SITE_HOST: kmovement.srv1869569.hstgr.cloud
+          KMOVEMENT_SITE_HOST: kmovement.feedmina.tech
           KMOVEMENT_SPRING_IMAGE: kmovement-spring:g1-validate
           KMOVEMENT_G1_SECRETS_DIR: ./g1.secrets.example
         run: |
@@ -214,7 +214,7 @@ jobs:
       - name: Record migration, table, Redis, and restart evidence
         shell: bash
         env:
-          KMOVEMENT_SITE_HOST: kmovement.srv1869569.hstgr.cloud
+          KMOVEMENT_SITE_HOST: kmovement.feedmina.tech
           KMOVEMENT_SPRING_IMAGE: kmovement-spring:g1-validate
           KMOVEMENT_G1_SECRETS_DIR: ./g1.secrets.example
         run: |
@@ -247,7 +247,7 @@ jobs:
       - name: Show logs on failure
         if: failure()
         env:
-          KMOVEMENT_SITE_HOST: kmovement.srv1869569.hstgr.cloud
+          KMOVEMENT_SITE_HOST: kmovement.feedmina.tech
           KMOVEMENT_SPRING_IMAGE: kmovement-spring:g1-validate
           KMOVEMENT_G1_SECRETS_DIR: ./g1.secrets.example
         run: docker compose -f deploy/hostinger/g1.compose.yml logs --no-color
@@ -255,7 +255,7 @@ jobs:
       - name: Remove the ephemeral validation stack
         if: always()
         env:
-          KMOVEMENT_SITE_HOST: kmovement.srv1869569.hstgr.cloud
+          KMOVEMENT_SITE_HOST: kmovement.feedmina.tech
           KMOVEMENT_SPRING_IMAGE: kmovement-spring:g1-validate
           KMOVEMENT_G1_SECRETS_DIR: ./g1.secrets.example
         run: docker compose -f deploy/hostinger/g1.compose.yml down --volumes

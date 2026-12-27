@@ -25,7 +25,7 @@ ROLLBACK;
 
 
 def snapshot(run=subprocess.run, hostname=socket.gethostname):
-    if hostname() != "srv1869569":
+    if hostname() != "srv2260120":
         raise RuntimeError("unexpected_host")
     command = ["docker", "exec", "-i", "kmovement-g1-postgres-1", "sh", "-lc",
                'exec psql -X -q -t -A -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']

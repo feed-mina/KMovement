@@ -22,8 +22,8 @@ import uuid
 
 INTERRUPTS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGHUP", "SIGINT") if hasattr(signal, name))
 PROJECT = "kmovement-web"
-HOST = "kmovement.srv1869569.hstgr.cloud"
-HOSTNAME = "srv1869569"
+HOST = "kmovement.feedmina.tech"
+HOSTNAME = "srv2260120"
 RELEASE_ROOT = Path("/docker/kmovement-web/releases")
 PAGES = ("/", "/view/TOUR_EXPLORE", "/view/ROUTE_PLANNER")
 SHA = re.compile(r"[0-9a-f]{40}")

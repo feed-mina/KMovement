@@ -4,7 +4,7 @@
 # 열쇠 값은 읽거나 찍지 않는다.
 set -euo pipefail
 cd /docker/kmovement-g1
-test "$(hostname)" = srv1869569
+test "$(hostname)" = srv2260120
 T="$PWD/g1-transit.override.yml"
 test -s "$T"
 C=$(docker ps --filter label=com.docker.compose.project=kmovement-g1 --filter label=com.docker.compose.service=spring --format '{{.Names}}' | head -1)

@@ -57,7 +57,7 @@ def close_overlays(page) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default=os.environ.get("WEB_BASE", "https://kmovement.srv1869569.hstgr.cloud"))
+    ap.add_argument("--base", default=os.environ.get("WEB_BASE", "https://kmovement.feedmina.tech"))
     ap.add_argument("--out", default=os.environ.get("OUT_DIR", "artifacts/screen-tour/web"))
     ap.add_argument("--screens", default=str(HERE / "screens.txt"))
     args = ap.parse_args()

@@ -35,9 +35,9 @@ jobs:
       CI: "true"
       # 예전 서버(yerin.duckdns.org)는 2026-12-14 확인 때 연결 자체가 되지 않았다.
       # 웹과 같은 Hostinger 서버를 앱의 기본 API 주소로 쓴다.
-      EXPO_PUBLIC_API_BASE: https://kmovement.srv1869569.hstgr.cloud
-      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.srv1869569.hstgr.cloud
-      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_API_BASE: https://kmovement.feedmina.tech
+      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.feedmina.tech
+      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.feedmina.tech
     steps:
       - uses: actions/checkout@v5
         with:
@@ -59,7 +59,7 @@ jobs:
             [ "$code" = "200" ] && [ "${rows:-0}" -gt 0 ]
           }
           # 참고용: 다른 후보 서버도 같이 찍어 둔다(실패해도 빌드는 계속).
-          for other in https://yerin.duckdns.org https://kmovement.srv1869569.hstgr.cloud; do
+          for other in https://yerin.duckdns.org https://kmovement.feedmina.tech; do
             [ "$other" = "$EXPO_PUBLIC_API_BASE" ] || check "$other" || true
           done
           if ! check "$EXPO_PUBLIC_API_BASE"; then
@@ -157,9 +157,9 @@ jobs:
     timeout-minutes: 60
     env:
       CI: "true"
-      EXPO_PUBLIC_API_BASE: https://kmovement.srv1869569.hstgr.cloud
-      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.srv1869569.hstgr.cloud
-      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_API_BASE: https://kmovement.feedmina.tech
+      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.feedmina.tech
+      EXPO_PUBLIC_TRANSIT_API_BASE: https://kmovement.feedmina.tech
     steps:
       - uses: actions/checkout@v5
         with:

@@ -21,8 +21,8 @@ jobs:
     timeout-minutes: 45
     env:
       CI: "true"
-      EXPO_PUBLIC_API_BASE: https://kmovement.srv1869569.hstgr.cloud
-      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.srv1869569.hstgr.cloud
+      EXPO_PUBLIC_API_BASE: https://kmovement.feedmina.tech
+      EXPO_PUBLIC_ADDRESS_API_BASE: https://kmovement.feedmina.tech
       EXPO_PUBLIC_F2_CHECK: "true"
       EXPO_PUBLIC_F2_TEST_QUERY: 테헤란로 152
     steps:

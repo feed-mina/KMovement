@@ -116,7 +116,7 @@ jobs:
               | test("^ghcr\\.io/feed-mina/kmovement-web@sha256:[0-9a-f]{64}$")) and
             (.services.web.labels["traefik.enable"] == "true") and
             (.services.web.labels["traefik.http.routers.kmovement-web.rule"]
-              == "Host(`kmovement.srv1869569.hstgr.cloud`)") and
+              == "Host(`kmovement.feedmina.tech`)") and
             (.services.web.labels["traefik.http.routers.kmovement-web.entrypoints"]
               == "websecure") and
             (.services.web.labels["traefik.http.routers.kmovement-web.tls"]
