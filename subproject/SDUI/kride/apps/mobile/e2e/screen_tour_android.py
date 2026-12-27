@@ -27,6 +27,11 @@ LOADING = "불러오는 중"
 LOAD_ERROR = "화면을 불러오지 못했습니다"
 HERE = Path(__file__).resolve().parent
 
+# 주소에 값이 있어야 열리는 상세 화면(앱만). (화면ID, 주소 값, 설명, 자료가 오면 보이는 글자)
+DETAIL_SCREENS = [
+    ("KPOP_ARTIST_DETAIL", "artistId=bts", "아티스트 상세", "공식 채널"),
+]
+
 
 def adb(*args: str, timeout: int = 30, check: bool = False) -> subprocess.CompletedProcess:
     try:
@@ -295,10 +300,11 @@ def main() -> int:
         return 1 if args.check else 0
 
     # 1) 화면 하나씩 열기
-    screens = load_screens(Path(args.screens))
+    screens = [(sid, desc, "", "") for sid, desc in load_screens(Path(args.screens))]
+    screens += [(sid, desc, query, word) for sid, query, desc, word in DETAIL_SCREENS]
     main_texts: list[str] = []
-    for i, (sid, desc) in enumerate(screens, 1):
-        uri = None if sid == "MAIN_PAGE" else f"kride://{sid}"
+    for i, (sid, desc, query, word) in enumerate(screens, 1):
+        uri = None if sid == "MAIN_PAGE" else f"kride://{sid}" + (f"?{query}" if query else "")
         cold_start(uri)
         status, xml, secs = wait_ready()
         retried = False
@@ -310,6 +316,11 @@ def main() -> int:
             cold_start(uri)
             status, xml, secs = wait_ready()
             retried = True
+        # 상세 화면은 틀이 먼저 뜨고 자료가 나중에 온다: 자료 글자가 보일 때까지 잠깐 더 기다린다.
+        deadline = time.time() + 30
+        while word and status == "ok" and word not in xml and time.time() < deadline:
+            time.sleep(2)
+            xml = dump_xml() or xml
         texts = texts_of(xml)
         if sid == "MAIN_PAGE":
             main_texts = texts
@@ -420,6 +431,9 @@ def run_checks(results: dict, exp_path: Path) -> int:
         for word in rule.get("contains", []):
             if word not in joined:
                 failures.append(f"{sid}: '{word}' 글자가 안 보임")
+        for word in rule.get("not_contains", []):
+            if word in joined:
+                failures.append(f"{sid}: '{word}' 글자가 보이면 안 됨")
         if s["seconds"] > rule.get("max_seconds", 90):
             failures.append(f"{sid}: {s['seconds']}초 걸림 (기준 {rule.get('max_seconds')}초)")
     taps_rule = exp.get("taps", {})
