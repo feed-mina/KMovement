@@ -1,0 +1,1163 @@
+[
+ {
+  "id": "HOME_FIRST",
+  "path": "/",
+  "http": 200,
+  "final": "/",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   4110,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 AI K-컬처 여행 플래너 좋아하는 K-컬처를 따라전국을 여행하세요. 17개 시·도의 성지와 맛집을 탐색하고, 취향·지역·체류 시간에 맞는 이동 동선을 한 번에 만듭니다. 어디로 떠날까요? → 서울 부산 제주 강원 경기 +12개 지역 조건만 고르고 코스 받기 KRIDE 추천 ♥ ♥ 저장한 장소로 하루 코스 만들기 탐색에서 하트를 누른 곳을 가까운 순서로 잇고, 영업시간과 부딪히면 알려 드려요. 장소 고르러 가기 → 무엇부터 찾아볼까요? 🎤 성지 촬영지 · 공연장 · 팝업 🍜 맛집 17개 시·도 가이드 💜 아티스트 48팀 📅 팬 일정 다가오는 31건 인기 지역 17개 시·도 전체 → 서울 시장과 골목을 한 코스로 권역 3 · 맛집 5 · 성지 2 부산 항구 시장에서 시작하는 하루 권역 3 · 맛집 5 · 성지 2 제주 동서로 갈리는 하루 코스 권역 3 · 맛집 5 · 성지 2 강원 동해안 시장과 산자락 향토음식 권역 3 · 맛집 5 · 성지 2 어떤 여행을 찾고 있나요? K-POP 성지 코스 서울, 부산, 강원 등 공연장과 촬영지가 모인 지역의 탐색 동선을 준비합니다. K-POP 여행 가이드 보기 → 전국 맛집 코스 17개 시·도의 시장과 골목, 카페를 이동 부담이 적은 하루 코스로 연결합니다. 전국 맛집 가이드 보기 → 나만의 AI 동선 지역, 여행 목적, 기간을 선택하고 맞춤형 방문 순서를 추천받습니다. AI 코스 만들기 → 여행 중에도 함께해요 ♥ 저장한 장소로 코스 가까운 순서 · 영업시간 확인 🧭 여행 중 모드 비 · 웨이팅 · 임시 휴무 대체 📒 내 여행 기록 갔다 · 건너뜀 · 메모 🎁 혜택함 쿠폰 · 샘플 KRIDE 추천 🧭 새 기능 · 여행 중 모드 여행 당일 다음 장소와 비·웨이팅·임시 휴무 대체 장소를 한 화면에서 볼 수 있어요. 2026-12-01 ~ 2026-12-31 오늘 하루 안 보기 자세히 보기 ✕ © KRIDE · AI K-컬처 여행 플래너 서비스 개선을 위한 통계 수집 동의하면 Google Analytics와 Microsoft Clarity로 익명 이용 흐름을 확인합니다. 로그인 정보, 이메일, 전화번호, 주소, 채팅 내용은 보내지 않습니다. 필수 기능은 동의하지 않아도 사용할 수 있습니다. 거부 통계 수집 동의",
+  "files": [
+   "HOME_FIRST.jpg"
+  ]
+ },
+ {
+  "id": "HOME",
+  "path": "/",
+  "http": 200,
+  "final": "/",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   4110,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 AI K-컬처 여행 플래너 좋아하는 K-컬처를 따라전국을 여행하세요. 17개 시·도의 성지와 맛집을 탐색하고, 취향·지역·체류 시간에 맞는 이동 동선을 한 번에 만듭니다. 어디로 떠날까요? → 서울 부산 제주 강원 경기 +12개 지역 조건만 고르고 코스 받기 KRIDE 추천 ♥ ♥ 저장한 장소로 하루 코스 만들기 탐색에서 하트를 누른 곳을 가까운 순서로 잇고, 영업시간과 부딪히면 알려 드려요. 장소 고르러 가기 → 무엇부터 찾아볼까요? 🎤 성지 촬영지 · 공연장 · 팝업 🍜 맛집 17개 시·도 가이드 💜 아티스트 48팀 📅 팬 일정 다가오는 31건 인기 지역 17개 시·도 전체 → 서울 시장과 골목을 한 코스로 권역 3 · 맛집 5 · 성지 2 부산 항구 시장에서 시작하는 하루 권역 3 · 맛집 5 · 성지 2 제주 동서로 갈리는 하루 코스 권역 3 · 맛집 5 · 성지 2 강원 동해안 시장과 산자락 향토음식 권역 3 · 맛집 5 · 성지 2 어떤 여행을 찾고 있나요? K-POP 성지 코스 서울, 부산, 강원 등 공연장과 촬영지가 모인 지역의 탐색 동선을 준비합니다. K-POP 여행 가이드 보기 → 전국 맛집 코스 17개 시·도의 시장과 골목, 카페를 이동 부담이 적은 하루 코스로 연결합니다. 전국 맛집 가이드 보기 → 나만의 AI 동선 지역, 여행 목적, 기간을 선택하고 맞춤형 방문 순서를 추천받습니다. AI 코스 만들기 → 여행 중에도 함께해요 ♥ 저장한 장소로 코스 가까운 순서 · 영업시간 확인 🧭 여행 중 모드 비 · 웨이팅 · 임시 휴무 대체 📒 내 여행 기록 갔다 · 건너뜀 · 메모 🎁 혜택함 쿠폰 · 샘플 © KRIDE · AI K-컬처 여행 플래너",
+  "files": [
+   "HOME.jpg",
+   "HOME_full.jpg"
+  ]
+ },
+ {
+  "id": "HOME_MORE",
+  "path": "/",
+  "http": 200,
+  "final": "/",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   4110,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 아티스트 코스 만들기 (5단계) 여행봇 언어 채팅 전국 맛집 AI K-컬처 여행 플래너 좋아하는 K-컬처를 따라전국을 여행하세요. 17개 시·도의 성지와 맛집을 탐색하고, 취향·지역·체류 시간에 맞는 이동 동선을 한 번에 만듭니다. 어디로 떠날까요? → 서울 부산 제주 강원 경기 +12개 지역 조건만 고르고 코스 받기 KRIDE 추천 ♥ ♥ 저장한 장소로 하루 코스 만들기 탐색에서 하트를 누른 곳을 가까운 순서로 잇고, 영업시간과 부딪히면 알려 드려요. 장소 고르러 가기 → 무엇부터 찾아볼까요? 🎤 성지 촬영지 · 공연장 · 팝업 🍜 맛집 17개 시·도 가이드 💜 아티스트 48팀 📅 팬 일정 다가오는 31건 인기 지역 17개 시·도 전체 → 서울 시장과 골목을 한 코스로 권역 3 · 맛집 5 · 성지 2 부산 항구 시장에서 시작하는 하루 권역 3 · 맛집 5 · 성지 2 제주 동서로 갈리는 하루 코스 권역 3 · 맛집 5 · 성지 2 강원 동해안 시장과 산자락 향토음식 권역 3 · 맛집 5 · 성지 2 어떤 여행을 찾고 있나요? K-POP 성지 코스 서울, 부산, 강원 등 공연장과 촬영지가 모인 지역의 탐색 동선을 준비합니다. K-POP 여행 가이드 보기 → 전국 맛집 코스 17개 시·도의 시장과 골목, 카페를 이동 부담이 적은 하루 코스로 연결합니다. 전국 맛집 가이드 보기 → 나만의 AI 동선 지역, 여행 목적, 기간을 선택하고 맞춤형 방문 순서를 추천받습니다. AI 코스 만들기 → 여행 중에도 함께해요 ♥ 저장한 장소로 코스 가까운 순서 · 영업시간 확인 🧭 여행 중 모드 비 · 웨이팅 · 임시 휴무 대체 📒 내 여행 기록 갔다 · 건너뜀 · 메모 🎁 혜택함 쿠폰 · 샘플 © KRIDE · AI K-컬처 여행 플래너",
+  "files": [
+   "HOME_MORE.jpg"
+  ]
+ },
+ {
+  "id": "TRAVEL_KPOP",
+  "path": "/travel/kpop",
+  "http": 200,
+  "final": "/travel/kpop",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   2429,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 K-POP 여행 가이드 K-POP 성지, 공연장이 있는 도시부터 서울·경기·인천·부산·강원·대구의 K-POP 권역과 성지를 지역별로 정리했습니다. 무료로 여행 동선 만들기 성지 탐색하기 지역 고르기 6개 지역 아레나와 대형 공연장이 있는 도시를 중심으로 먼저 정리했습니다. 성지 데이터가 쌓이는 지역부터 순차적으로 추가합니다. 서울 K-POP 하루 동선으로 가볍게 권역 3 · 성지 3 경기 K-POP 대형 공연장이 모인 수도권 외곽 권역 3 · 성지 2 인천 K-POP 아레나와 공항이 가까운 도시 권역 3 · 성지 2 부산 K-POP 바다와 공연장을 한 동선으로 권역 3 · 성지 2 강원 K-POP 앨범 재킷 속 바다 권역 3 · 성지 2 대구 K-POP 음악 거리와 스타디움 권역 3 · 성지 2 아직 페이지가 없는 지역의 성지는 탐색 화면에서 시·도별로 볼 수 있습니다. 출발 전 체크리스트 공연·팝업 일정과 예매 조건을 공식 채널에서 확인 입장 대기와 굿즈 판매 시작 시간을 별도로 확보 한 권역당 핵심 장소 2~3곳으로 압축 공연 종료 시간과 대중교통 막차 대조 촬영지 방문 시 주변 주민·상점에 폐를 끼치지 않기 공연 일정과 체류 시간에 맞춰 코스를 만들어 보세요. KRIDE 시작하기 © KRIDE · AI K-컬처 여행 플래너",
+  "files": [
+   "TRAVEL_KPOP.jpg",
+   "TRAVEL_KPOP_full.jpg"
+  ]
+ },
+ {
+  "id": "TRAVEL_KPOP_AREA",
+  "path": "/travel/kpop/seoul",
+  "http": 200,
+  "final": "/travel/kpop/seoul",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   7399,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 K-POP 여행 › 서울 서울특별시 K-POP 여행 가이드 서울 K-POP 성지, 하루 동선으로 가볍게 홍대, 성수, 잠실 등 서울의 K-POP 여행 권역을 이동 시간까지 고려해 묶어 보세요. 무료로 여행 동선 만들기 서울 성지 탐색하기 권역별 동선 처음부터 장소를 많이 담기보다 같은 권역을 중심으로 공연, 팝업, 카페를 연결하면 이동 시간을 줄일 수 있습니다. 1 홍대·연남 권역 버스킹과 음반·굿즈 탐색을 함께 즐기기 좋은 지역입니다. 도보 이동을 중심으로 2~3곳을 묶어 보세요. 2 성수 권역 브랜드와 아티스트 팝업이 열리는 공간을 탐색하기 좋은 지역입니다. 방문 전 공식 채널에서 운영 일정을 확인하세요. 3 잠실 권역 대형 공연 관람 전후 식사와 산책 동선을 만들기 좋은 지역입니다. 공연 종료 시간과 막차 시간을 먼저 반영하세요. 서울 성지 성지 DB 연동 · 9곳 뚝 BTS·aespa 광진구 뚝섬한강공원 한강뷰 인증샷 명당, 근처 카페 동선과 묶기 좋아요. 🚇 가까운 역 · 자양역 걸어서 3분 · 건대입구역 걸어서 15분 이미지: Bgag · CC0 1.0 IVE·NewJeans 종로구 북촌 한옥마을 한복 대여 후 촬영하기 좋은 골목, 경복궁과 도보 코스. 🚇 가까운 역 · 안국역 걸어서 10분 · 종로3가역 걸어서 18분 이미지: JeongAhn · Public Domain aespa 성동구 서울숲 산책 동선이 좋고 성수 카페거리와 이어져요. 🚇 가까운 역 · 서울숲역 걸어서 10분 · 응봉역 걸어서 10분 남 다수 용산구 남산서울타워 서울 전경 야경 명소, 사랑의 자물쇠 인증. 🚇 가까운 역 · 명동역 걸어서 16분 · 회현역 걸어서 18분 반 다수 서초구 반포한강공원 무지개분수 저녁 분수쇼 시간대 방문 추천, 치맥 성지. 🚇 가까운 역 · 신반포역 걸어서 11분 · 고속터미널역 걸어서 12분 성 NewJeans 성동구 성수동 카페거리 아이돌 팝업스토어가 자주 열리는 핫플, 감성 카페 밀집. 🚇 가까운 역 · 성수역 걸어서 1분 · 뚝섬역 걸어서 12분 이미지: Nestor Lacle · CC BY 2.0 다수 중구 DDP 동대문디자인플라자 미래적 건축 배경 촬영, 야간 조명 인증샷. 🚇 가까운 역 · 동대문역사문화공원 걸어서 2분 · 동대문역 걸어서 7분 이미지: Arturbraun · CC BY-SA 4.0 다수 송파구 서울스카이 (롯데월드타",
+  "files": [
+   "TRAVEL_KPOP_AREA.jpg",
+   "TRAVEL_KPOP_AREA_full.jpg"
+  ]
+ },
+ {
+  "id": "TRAVEL_FOOD",
+  "path": "/travel/food",
+  "http": 200,
+  "final": "/travel/food",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   3351,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 전국 맛집 여행 가이드 전국 맛집, 시·도부터 고르고 구·군으로 좁히기 17개 시·도의 권역별 먹거리 동선과 성지 맛집을 지역별로 정리했습니다. 무료로 여행 동선 만들기 여행지 탐색하기 지역 고르기 17개 시·도 지역을 먼저 고르면 이동 시간을 계산하기 쉬워집니다. 각 지역 페이지에서 권역별 동선, 대표 맛집, 작품·아티스트와 이어지는 성지 맛집을 한 번에 확인할 수 있습니다. 서울 맛집 시장과 골목을 한 코스로 권역 3 · 맛집 5 · 성지 2 인천 맛집 개항장과 포구를 잇는 미식 동선 권역 3 · 맛집 5 · 성지 2 경기 맛집 수원에서 파주까지, 당일 미식 반경 권역 3 · 맛집 5 · 성지 2 강원 맛집 동해안 시장과 산자락 향토음식 권역 3 · 맛집 5 · 성지 2 충남 맛집 백제 도읍과 서해안 제철 밥상 권역 3 · 맛집 5 · 성지 2 세종 맛집 신도시 상권과 조치원 구도심 권역 3 · 맛집 5 · 성지 2 충북 맛집 내륙의 시장과 약초 밥상 권역 3 · 맛집 5 · 성지 2 대전 맛집 역세권에서 끝나는 미식 동선 권역 3 · 맛집 5 · 성지 2 경북 맛집 천년 고도와 동해안 대게 권역 3 · 맛집 5 · 성지 2 대구 맛집 골목마다 한 가지 메뉴 권역 3 · 맛집 5 · 성지 2 전북 맛집 한식의 기준이 되는 상차림 권역 3 · 맛집 5 · 성지 2 전남 맛집 남해와 서해가 함께 차리는 밥상 권역 3 · 맛집 5 · 성지 2 광주 맛집 한 상 차림과 골목 카페 권역 3 · 맛집 5 · 성지 2 경남 맛집 항구 도시의 아침 밥상 권역 3 · 맛집 5 · 성지 2 부산 맛집 항구 시장에서 시작하는 하루 권역 3 · 맛집 5 · 성지 2 울산 맛집 고래와 한우가 나뉘는 두 방향 권역 3 · 맛집 5 · 성지 2 제주 맛집 동서로 갈리는 하루 코스 권역 3 · 맛집 5 · 성지 2 출발 전 체크리스트 영업시간과 휴무일 확인 (전통시장은 격주 휴무가 잦습니다) 브레이크타임과 재료 소진 시간 확인 대기 시간을 포함해 한 끼당 90분으로 계획 알레르기·식단 조건 미리 확인 대중교통 막차와 귀가 경로 확보 가고 싶은 지역과 체류 시간에 맞춰 코스를 만들어 보세요. KRIDE 시작하기 © KRIDE · AI K-컬처 여행 플래너",
+  "files": [
+   "TRAVEL_FOOD.jpg",
+   "TRAVEL_FOOD_full.jpg"
+  ]
+ },
+ {
+  "id": "TRAVEL_FOOD_AREA",
+  "path": "/travel/food/seoul",
+  "http": 200,
+  "final": "/travel/food/seoul",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   9929,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 전국 맛집 › 서울 서울특별시 맛집 여행 가이드 서울 맛집, 시장과 골목을 한 코스로 광장시장, 망원, 을지로 등 서울 먹거리 권역을 시장과 카페까지 이어지는 여행 동선으로 계획해 보세요. 무료로 여행 동선 만들기 서울 탐색하기 권역별 동선 메뉴만 고르기보다 시장, 산책, 카페처럼 경험을 섞고 식사 사이에 충분한 이동 시간을 두는 것이 좋습니다. 광장시장·종로 권역 전통시장 먹거리와 도심 산책을 함께 구성하기 좋은 지역입니다. 혼잡 시간을 피해 여러 메뉴를 나눠 맛보세요. 망원·합정 권역 시장, 골목 식당, 카페를 도보로 연결하기 좋은 지역입니다. 시장 휴무와 재료 소진 시간을 확인하세요. 을지로 권역 오래된 골목과 새로운 식문화를 한 번에 경험하기 좋은 지역입니다. 저녁에는 대기 시간을 일정에 넉넉히 반영하세요. 서울 대표 맛집 TourAPI 실시간 · 9곳 가 맛집 강북구 가문 서울특별시 강북구 노해로 13 🚇 가까운 역 · 수유역 걸어서 4분 · 화계역 걸어서 8분 맛집 강동구 강동반상 서울특별시 강동구 상일로6길 39 강동타워 🚇 가까운 역 · 강일역 걸어서 13분 · 상일동역 걸어서 17분 맛집 강동구 강동해물찜해천탕 서울특별시 강동구 양재대로 1416 🚇 가까운 역 · 둔촌동역 걸어서 8분 · 길동역 걸어서 9분 개 맛집 종로구 개성만두 궁 서울특별시 종로구 인사동10길 11-3 (관훈동) 🚇 가까운 역 · 안국역 걸어서 4분 · 종로3가역 걸어서 7분 맛집 성북구 고른햇살 서울특별시 성북구 개운사길 14 🚇 가까운 역 · 안암역 걸어서 1분 · 고려대역 걸어서 11분 맛집 성북구 공푸 서울특별시 성북구 삼선교로24길 29 🚇 가까운 역 · 성신여대입구역 걸어서 6분 · 보문역 걸어서 8분 맛집 성북구 그레도제빵사 서울특별시 성북구 화랑로 304 진성38 빌딩 🚇 가까운 역 · 석계역 걸어서 5분 · 돌곶이역 걸어서 9분 맛집 중구 금성관나주곰탕 서울특별시 중구 남대문로 29 🚇 가까운 역 · 회현역 걸어서 5분 · 시청역 걸어서 6분 맛집 강동구 꿀꿀진순대 강동본점 서울특별시 강동구 양재대로103길 70 강동아너스빌 🚇 가까운 역 · 강동역 걸어서 4분 · 길동역 걸어서 10분 한국관광공사 TourAPI 음식점 정보를 한 시간 주기로 갱신합니다. 영업시간과 휴무일은 방문 전 공식 채널에서 확인하세요. 서울 성지 맛집 TourAPI 실시간 · 작",
+  "files": [
+   "TRAVEL_FOOD_AREA.jpg",
+   "TRAVEL_FOOD_AREA_full.jpg"
+  ]
+ },
+ {
+  "id": "TRAVEL_VIDEO",
+  "path": "/travel/video",
+  "http": 200,
+  "final": "/travel/video?view=create",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 내 영상 마이페이지 내 목록 내 영상 이전 화면으로 돌아가기 · 여행 코스로 돌아가기 내 영상은 로그인 후 볼 수 있습니다. 로그인하고 돌아오기",
+  "files": [
+   "TRAVEL_VIDEO.jpg"
+  ]
+ },
+ {
+  "id": "HOLY_SUBMIT",
+  "path": "/holy/submit",
+  "http": 200,
+  "final": "/holy/submit",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   2766,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE HOLY PLACE 팬 성지 제보 공개된 사실 정보와 출처만 등록해 주세요. 사진·기사 본문·팬 창작물은 받지 않으며, 운영자가 출처를 확인한 뒤 공개합니다. 제출하려면 로그인이 필요합니다. 입력과 지도 미리보기는 가능합니다. 장소명 아티스트/채널 (국내 상위 후보) 아티스트를 선택하세요 BTS BLACKPINK SEVENTEEN IVE aespa NewJeans TWICE Stray Kids EXO NCT ATEEZ LE SSERAFIM 아이유(IU) 태연(Taeyeon) 임영웅 지코(ZICO) 악뮤(AKMU) DAY6 (여자)아이들 RIIZE BOYNEXTDOOR TOMORROW X TOGETHER ENHYPEN Red Velvet ITZY 에스파(aespa) G-DRAGON 박효신 이무진 볼빨간사춘기 백예린 성시경 장원영 차은우 유재석 침착맨 쯔양 곽튜브 빠니보틀 감스트 이영지 혜안 원지의하루 피식대학 숏박스 문복희 입짧은햇님 워크맨 딩고뮤직 ADDRESS SEARCH 주소로 위치 선택 주소 검색 카카오 주소 검색 결과가 지도에 확대되어 마커로 표시됩니다. LOCATION PICKER 선택된 주소 위치 카카오맵 Google Maps 지도를 클릭하면 경도·위도가 자동으로 입력됩니다. 선택 주소: 주소를 검색하면 이곳에 표시됩니다. 위도 (33~39) 경도 (124~132) 지도 사용이 어려우면 확인한 주소와 좌표를 직접 입력할 수 있습니다. 추천 이유·확인 가능한 사실 출처 URL SUBMIT CHECKLIST 검수 가능한 정보만 주소 검색 후 상세주소를 입력하세요. 선택 주소와 지도 마커를 확인하세요. 출처 URL은 필수입니다. 승인 전에는 공개되지 않습니다. 검토 목표는 접수 후 3영업일입니다. 제출자 정보는 감사용으로만 보관되며 공개되지 않습니다. 검수 요청하기",
+  "files": [
+   "HOLY_SUBMIT.jpg",
+   "HOLY_SUBMIT_full.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_ARTIST_DETAIL",
+  "path": "/view/KPOP_ARTIST_DETAIL/1",
+  "http": 200,
+  "final": "/view/KPOP_ARTIST_DETAIL/1",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1416,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 아티스트 이벤트 상품 아티스트 목록으로 상세 정보 사진 출처 좋아하는 마음이, 다음 추억으로 BTS BTS의 공식 소식에서 다음에 함께하고 싶은 순간을 찾아보세요. 마음에 드는 아티스트와 소식은 내 목록에 차곡차곡 담아요. 내 아티스트로 저장 공식 소식 보기 ↗ 공식 사이트 Instagram YouTube X 다음에 함께하고 싶은 순간 BTS의 소식만 모았어요. 마음에 드는 일정을 찾아보세요. 소식·일정 관련 상품 WORLD TOUR 'ARIRANG' 멜버른 · 2027-02-10 WORLD TOUR 'ARIRANG' 시드니 · 2027-02-20 BTS 일정 · 국내/해외로 보기 →",
+  "files": [
+   "KPOP_ARTIST_DETAIL.jpg",
+   "KPOP_ARTIST_DETAIL_full.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_EVENT_DETAIL",
+  "path": "/view/KPOP_EVENT_DETAIL/577",
+  "http": 200,
+  "final": "/view/KPOP_EVENT_DETAIL/577",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1144,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 아티스트 이벤트 상품 K-POP · 이벤트 이벤트 상세 로그인 없이 검수된 일정을 확인해요. 이벤트와 연결 아티스트가 모두 공개 승인된 일정만 보여요. 날짜는 한국 시간(Asia/Seoul) 기준이에요. 서버 기준 오늘: 2026-12-27. 시작일과 종료일을 모두 포함하며, 시작일을 비우면 오늘부터 찾아요. ‘종료된 일정’은 행사 날짜가 지난 뜻이에요. 오늘 행사의 실제 종료 시각은 공식 안내를 확인해 주세요. 이벤트 목록으로 상세 정보 아이유(IU) 정규 6집 발매 (연기 후 목표 시점) 온라인 · 2027-01-01 [추정] 공식 발표 전이라 근거가 약한 추정 일정입니다. / 2021년 '라일락' 이후 첫 정규 / 녹음 완료 / 날짜 미정: 2027-01 중 (달력에는 1일로 표시) / 구분: 앨범 / 출처: K-POP 활동 타임라인 2026-2027 일정 출처 확인 (새 창) 출처에는 언론·참고 자료가 포함될 수 있어요. 최신 일정은 주최 측 안내와 대조해 주세요.",
+  "files": [
+   "KPOP_EVENT_DETAIL.jpg",
+   "KPOP_EVENT_DETAIL_full.jpg"
+  ]
+ },
+ {
+  "id": "COMMUNITY_DETAIL",
+  "path": "/view/COMMUNITY_DETAIL/1",
+  "http": 200,
+  "final": "/view/COMMUNITY_DETAIL/1",
+  "dialogs": [
+   "게시글을 찾을 수 없습니다."
+  ],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 커뮤니티 글을 불러오지 못했습니다. 목록으로",
+  "files": [
+   "COMMUNITY_DETAIL.jpg"
+  ]
+ },
+ {
+  "id": "COMMUNITY_MODIFY",
+  "path": "/view/COMMUNITY_MODIFY/1",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [
+   "로그인이 필요한 기능입니다."
+  ],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "COMMUNITY_MODIFY.jpg"
+  ]
+ },
+ {
+  "id": "MAIN_PAGE",
+  "path": "/view/MAIN_PAGE",
+  "http": 200,
+  "final": "/view/MAIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1351,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 NEW · KRIDE TRAVEL K-RIDE 시작하기 좋아하는 아티스트와 지역을 고르면, AI 가 동선과 일정까지 한 번에 짜드려요. ▶ 여행 시작하기 로그인하면 코스와 저장 목록이 유지돼요 로그인 하러가기 → 시간 설정 오늘의 약속 시간은 언제인가요? 펼치기 ⌃ NEW · K-POP FAN K-POP 팬 여행 아티스트를 팔로우하고 이벤트 일정과 검증된 굿즈 후보를 저장해 보세요. K-POP 탐색하기 → 커뮤니티 다른 사람들과 일상을 공유하고 소통해보세요. 💬 커뮤니티 가기 AI 영어 채팅 AI와 영어 대화 연습을 시작해요. AI 일본어 채팅 AI와 일본어 대화 연습을 시작해요.",
+  "files": [
+   "MAIN_PAGE.jpg",
+   "MAIN_PAGE_full.jpg"
+  ]
+ },
+ {
+  "id": "TOUR_EXPLORE",
+  "path": "/view/TOUR_EXPLORE",
+  "http": 200,
+  "final": "/view/TOUR_EXPLORE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   3673,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 탐색 오늘 어디로 덕질 갈까요? 공유 ‹ 성지 성지 맛집 맛집 관광지 문화시설 › 서울 · 전체 세부 필터 필터 초기화 이 목록에서 찾기 서울 맛집 24곳 이름순 최신순 목록 보기 지도 보기 지도 맛집 가문 서울특별시 강북구 지도 ♡ 맛집 강동반상 서울특별시 강동구 지도 ♡ 맛집 강동해물찜해천탕 서울특별시 강동구 지도 ♡ KRIDE 추천 🎤 K-POP 성지 권역 코스 지역별 성지를 권역으로 묶은 동선과 체크리스트를 확인해 보세요. 코스 보기 → 지도 맛집 개성만두 궁 서울특별시 종로구 지도 ♡ 맛집 고른햇살 서울특별시 성북구 지도 ♡ 맛집 공푸 서울특별시 성북구 지도 ♡ 맛집 그레도제빵사 서울특별시 성북구 지도 ♡ 맛집 금성관나주곰탕 서울특별시 중구 지도 ♡ 맛집 꿀꿀진순대 강동본점 서울특별시 강동구 지도 ♡ 지도 맛집 노랑저고리 서울특별시 서초구 지도 ♡ 맛집 뇨끼바 서울특별시 용산구 지도 ♡ 맛집 늘푸른목장 잠실본점 서울특별시 송파구 지도 ♡ 지도 맛집 다락정 서울특별시 종로구 지도 ♡ 맛집 대가식당 서울특별시 광진구 지도 ♡ 맛집 대한제빵소 서울특별시 마포구 지도 ♡ 맛집 동우설렁탕 본점 서울특별시 성북구 지도 ♡ 지도 맛집 두가헌 레스토랑 서울특별시 종로구 지도 ♡ 맛집 디자인카페허브 서울특별시 강동구 지도 ♡ 맛집 리코 서울특별시 강북구 지도 ♡ 맛집 마드레 서울특별시 강동구 지도 ♡ 지도 맛집 마포소문난원조족발 서울특별시 마포구 지도 ♡ 맛집 메이린 서울특별시 강북구 지도 ♡ 맛집 바이킹스워프 롯데월드몰점 서울특별시 송파구 지도 ♡ 맛집 방이샤브샤브칼국수 방이본점 서울특별시 송파구 지도 ♡ 더 보기 (24개 표시)",
+  "files": [
+   "TOUR_EXPLORE.jpg",
+   "TOUR_EXPLORE_full.jpg"
+  ]
+ },
+ {
+  "id": "ROUTE_PLANNER",
+  "path": "/view/ROUTE_PLANNER",
+  "http": 200,
+  "final": "/view/ROUTE_PLANNER",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   5125,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 하루 코스 만들기 조건을 고르면 지도와 순서를 바로 받아요 지역 서울 부산 제주 경기 인천 강원 대구 대전 광주 울산 세종 충북 충남 전북 전남 경북 경남 목적 성지순례 맛집투어 자연·힐링 기간 당일치기 1박2일 기본 코스 AI 코스로그인 저장한 장소 기본 코스는 고른 지역의 맛집을 가까운 순으로 이어요 · 목적·기간은 AI 코스에 반영 12 방문지 18시간 21분 예상 소요 37.4km 이동 거리 지도 Kakao Google OpenStreetMap 대체 지도 1 2 3 4 5 6 7 8 9 10 11 12 + − Leaflet | © OpenStreetMap Day 1 · 12곳▲ 1 가문 서울특별시 강북구 노해로 13 여기로 길찾기 METRO · 4호선 수유역 · 안산행 곧 걸어서 4분 · 다음 차 타요 곧 도착 미아방면 실시간 다음 차 사당행 5분 · 불암산행 7분 ↓ 다음까지 4.3km · 이동 약 65분 2 그레도제빵사 서울특별시 성북구 화랑로 304 진성38 빌딩 여기로 길찾기 METRO · 1호선 석계역 · 광운대행 곧 걸어서 5분 · 다음 차 타요 곧 도착 광운대방면 실시간 다음 차 봉화산행 1분 · 응암순환(상선)행 2분 ↓ 다음까지 4.1km · 이동 약 62분 3 고른햇살 서울특별시 성북구 개운사길 14 여기로 길찾기 걸어갈 만한 거리에 역·정류장이 없어요 ↓ 다음까지 1.2km · 도보 약 18분 4 공푸 서울특별시 성북구 삼선교로24길 29 여기로 길찾기 METRO · 4호선 성신여대입구역 · 불암산행 곧 걸어서 6분 · 다음 차 타요 곧 도착 길음방면 실시간 다음 차 사당행 곧 · 신설동행 4분 ↓ 다음까지 3.2km · 이동 약 47분 5 개성만두 궁 서울특별시 종로구 인사동10길 11-3 (관훈동) 여기로 길찾기 METRO · 3호선 안국역 · 구파발행 곧 걸어서 4분 · 다음 차 타요 곧 도착 경복궁방면 실시간 다음 차 오금행 5분 · 대화행 7분 ↓ 다음까지 1.5km · 이동 약 23분 6 금성관나주곰탕 서울특별시 중구 남대문로 29 여기로 길찾기 METRO · 4호선 회현역 · 사당행 2분 걸어서 5분 · 다음 차 타요 1역 전 서울방면 실시간 다음 차 불암산행 4분 · 오이도행 7분 ↓ 다음까지 4km · 이동 약 60분 7 뇨끼바 서울특별시 용산구 한남대로20길 41-4 여기로 길찾기 METRO · 경의중앙 한남역 ",
+  "files": [
+   "ROUTE_PLANNER.jpg",
+   "ROUTE_PLANNER_full.jpg"
+  ]
+ },
+ {
+  "id": "KRIDE_INTRO1",
+  "path": "/view/KRIDE_INTRO1",
+  "http": 200,
+  "final": "/view/KRIDE_INTRO1",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 어떤 여행을 떠나실 건가요? K-POP 아티스트의 발자취를 따라 떠나는 특별한 여행 당일치기 1박 2일 2박 3일",
+  "files": [
+   "KRIDE_INTRO1.jpg"
+  ]
+ },
+ {
+  "id": "KRIDE_INTRO2",
+  "path": "/view/KRIDE_INTRO2",
+  "http": 200,
+  "final": "/view/KRIDE_INTRO2",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   2922,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 좋아하는 아티스트를 골라주세요 1명 이상, 최대 5명까지 고를 수 있어요 1명 이상, 최대 5명 0 / 5 선택 BTS BLACKPINK SEVENTEEN IVE aespa NewJeans TWICE Stray Kids EXO NCT ATEEZ LE SSERAFIM 아I 아이유(IU) 태T 태연(Taeyeon) 임영 임영웅 지Z 지코(ZICO) 악A 악뮤(AKMU) DA DAY6 여아 (여자)아이들 RI RIIZE BO BOYNEXTDOOR TX TOMORROW X TOGETHER EN ENHYPEN Red Velvet ITZY GD G-DRAGON 박효 박효신 이무 이무진 볼빨 볼빨간사춘기 백예 백예린 성시 성시경 장원 장원영 차은 차은우 유재 유재석 침착 침착맨 쯔양 쯔양 곽튜 곽튜브 빠니 빠니보틀 감스 감스트 이영 이영지 혜안 혜안 원지 원지의하루 피식 피식대학 숏박 숏박스 문복 문복희 입짧 입짧은햇님 워크 워크맨 딩고 딩고뮤직 1명 이상 골라야 다음으로 갈 수 있어요 다음",
+  "files": [
+   "KRIDE_INTRO2.jpg",
+   "KRIDE_INTRO2_full.jpg"
+  ]
+ },
+ {
+  "id": "KRIDE_INTRO3",
+  "path": "/view/KRIDE_INTRO3",
+  "http": 200,
+  "final": "/view/KRIDE_INTRO3",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 어디로 떠나볼까요? 한 곳을 골라 주세요 서울 경기 부산 제주 경주 인천 강원 여수 전주 춘천 속초 대구 광주 다음",
+  "files": [
+   "KRIDE_INTRO3.jpg"
+  ]
+ },
+ {
+  "id": "KRIDE_INTRO4",
+  "path": "/view/KRIDE_INTRO4",
+  "http": 200,
+  "final": "/view/KRIDE_INTRO4",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 여행의 목적은 무엇인가요? 하나를 선택해주세요 🍜 맛집 탐방 🎤 K-컬처 🌿 자연 힐링 🏛️ 역사 문화 🛍️ 쇼핑 🛁 휴식",
+  "files": [
+   "KRIDE_INTRO4.jpg"
+  ]
+ },
+ {
+  "id": "KRIDE_INTRO5",
+  "path": "/view/KRIDE_INTRO5",
+  "http": 200,
+  "final": "/view/KRIDE_INTRO5",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 예산은 어느 정도인가요? 대략적인 범위를 설정해주세요 ₩0 ~ ₩2,000,000 ₩0 ₩2,000,000 ₩0 ₩2,000,000 여행 계획 시작",
+  "files": [
+   "KRIDE_INTRO5.jpg"
+  ]
+ },
+ {
+  "id": "KRIDE_FOCUS",
+  "path": "/view/KRIDE_FOCUS",
+  "http": 200,
+  "final": "/view/KRIDE_FOCUS",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 코스 안내를 확인해 주세요 서울 당일치기 코스입니다. 아티스트 관계·휴무일·영업시간·1인 장소 방문비를 확인한 후보로 만듭니다. 교통·숙박비는 별도이며 예약 가능 여부는 검사하지 않습니다. 방문 날짜 안내 언어 한국어 English 日本語 아티스트 후보가 없을 때 일반 장소 코스로 전환하는 데 동의합니다. 시간·방문비 조건은 유지합니다. 코스 만들기지역·기간 바꾸기",
+  "files": [
+   "KRIDE_FOCUS.jpg"
+  ]
+ },
+ {
+  "id": "KRIDE_CHAT",
+  "path": "/view/KRIDE_CHAT",
+  "http": 200,
+  "final": "/view/KRIDE_CHAT",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 K-RIDE 여행봇 로그인 후 여행봇을 이용할 수 있어요. 로그인하고 시작하기",
+  "files": [
+   "KRIDE_CHAT.jpg"
+  ]
+ },
+ {
+  "id": "KRIDE_MY_LIST",
+  "path": "/view/KRIDE_MY_LIST",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [
+   "로그인이 필요한 서비스입니다. 로그인 페이지로 이동합니다."
+  ],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "KRIDE_MY_LIST.jpg"
+  ]
+ },
+ {
+  "id": "TRIP_LIVE",
+  "path": "/view/TRIP_LIVE",
+  "http": 200,
+  "final": "/view/TRIP_LIVE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 여행 중 모드 📭 진행 중인 여행이 없어요 동선 화면에서 저장한 장소로 코스를 만든 뒤 '여행 시작하기'를 누르면, 여행 당일 다음 장소와 돌발 상황 카드를 여기서 보여 드려요. 저장한 장소로 코스 만들기 내 여행 기록",
+  "files": [
+   "TRIP_LIVE.jpg"
+  ]
+ },
+ {
+  "id": "TRIP_LOG",
+  "path": "/view/TRIP_LOG",
+  "http": 200,
+  "final": "/view/TRIP_LOG",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 마이 · 내 여행 내 여행 0번 다녀옴 · 로그인하면 계정에 저장돼요 (지금은 이 브라우저에 보관) 내 성지 도감 📭 아직 여행 기록이 없어요 저장한 장소로 코스를 만들고 '여행 시작하기'를 누르면, 장소마다 갔다·건너뜀·메모가 여기에 남아요. 저장한 장소로 코스 만들기",
+  "files": [
+   "TRIP_LOG.jpg"
+  ]
+ },
+ {
+  "id": "BENEFITS",
+  "path": "/view/BENEFITS",
+  "http": 200,
+  "final": "/view/BENEFITS",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 혜택함 혜택함 로그인하면 받은 혜택이 여기에 모여요 사용 가능 사용 완료 샘플 신청 아직 진행 중인 혜택이 없어요 제휴 매장의 쿠폰과 여행 샘플이 열리면 여기에 모여요. 받은 쿠폰은 매장에서 이 화면을 보여 주면 돼요. 받은 쿠폰과 신청 내역은 내 계정에 저장돼요. 한 사람이 혜택마다 한 번 받을 수 있어요.",
+  "files": [
+   "BENEFITS.jpg"
+  ]
+ },
+ {
+  "id": "BLOCK_PREVIEW",
+  "path": "/view/BLOCK_PREVIEW",
+  "http": 200,
+  "final": "/view/BLOCK_PREVIEW",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1078,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 블록 기념품 · 미리보기 전통 대문 성지에 가면 받게 될 블록 기념품의 첫 모습이에요. 끌어서 돌려 보세요 · 방향키 ← → 칸 수 634칸 크기 가로 16 · 높이 11 · 깊이 10칸 색 7가지 아직 받기 · 모으기 기능은 없어요. 도감은 다음 단계에서 붙습니다.",
+  "files": [
+   "BLOCK_PREVIEW.jpg",
+   "BLOCK_PREVIEW_full.jpg"
+  ]
+ },
+ {
+  "id": "BLOCK_BOOK",
+  "path": "/view/BLOCK_BOOK",
+  "http": 200,
+  "final": "/view/BLOCK_BOOK",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1272,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 마이 · 블록 기념품 내 성지 도감 성지에 가서 위치를 확인하면 블록을 받을 수 있어요. 이 기기에만 저장돼요. 로그인하면 계정에 저장돼요. 성지 150m 안에 있으면 블록을 받을 수 있어요. 위치는 이 기기에서 거리 계산에만 써요. 내 위치 확인 방탄소년단 · 서울 누구나 갈 수 있는 야외 · 공공 장소 9곳 중 0곳 북악팔각정 아직 못 받았어요 조계사 아직 못 받았어요 올림픽공원 나홀로나무 아직 못 받았어요 동작대교 아직 못 받았어요 인왕산 아직 못 받았어요 화랑대 철도공원 아직 못 받았어요 서울시립 북서울미술관 아직 못 받았어요 평화의 공원 아직 못 받았어요 돈의문 박물관 마을 아직 못 받았어요 탐색에서 성지 찾기 내 여행 보기 사진으로 블록 만들기 블록은 장소 종류를 본뜬 모양이에요. 받은 블록은 지워지지 않아요.",
+  "files": [
+   "BLOCK_BOOK.jpg",
+   "BLOCK_BOOK_full.jpg"
+  ]
+ },
+ {
+  "id": "BLOCK_PHOTO",
+  "path": "/view/BLOCK_PHOTO",
+  "http": 200,
+  "final": "/view/BLOCK_PHOTO",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 마이 · 블록 기념품 사진으로 블록 만들기 건물 · 풍경 · 사물 사진 한 장을 16칸 블록으로 바꿔요. AI가 만들어서 실제와 다를 수 있어요. 내 성지 도감 사람이 주인공인 사진, 로고 · 캐릭터 사진은 만들지 않아요. 사진은 작게 줄여 AI에 한 번 보내고 저장하지 않아요. 위치 같은 부가 정보는 보내기 전에 지워요. 하루에 3번까지 만들 수 있어요. 실패한 요청은 세지 않아요. 로그인한 뒤에 사진으로 블록을 만들 수 있어요. 로그인 내가 만든 블록 이 기기에만 보관해요 (최근 30개). 성지 도감의 블록과는 따로예요. 0개 아직 만든 블록이 없어요.",
+  "files": [
+   "BLOCK_PHOTO.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_EXPLORE",
+  "path": "/view/KPOP_EXPLORE",
+  "http": 200,
+  "final": "/view/KPOP_EXPLORE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1442,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 아티스트 48 이벤트 상품 K-POP · 아티스트 좋아하는 아티스트를 만나보세요 공식 소식을 살펴보고, 함께하고 싶은 순간을 내 목록에 담아요. 아티스트 이름 🔍 48명의 아티스트 BTS 상세 보기 ♡ 저장 BLACKPINK 상세 보기 ♡ 저장 SEVENTEEN 상세 보기 ♡ 저장 IVE 상세 보기 ♡ 저장 aespa 상세 보기 ♡ 저장 NewJeans 상세 보기 ♡ 저장 TWICE 상세 보기 ♡ 저장 Stray Kids 상세 보기 ♡ 저장 더 보기 · 40명 남음 8명 표시 · 전체 48명",
+  "files": [
+   "KPOP_EXPLORE.jpg",
+   "KPOP_EXPLORE_full.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_EVENTS",
+  "path": "/view/KPOP_EVENTS",
+  "http": 200,
+  "final": "/view/KPOP_EVENTS",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   3948,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 아티스트 이벤트 상품 FAN MOMENTS · 팬 일정 좋아하는 아티스트와 다음에 만날 순간 내 아티스트의 일정을, 원하는 나라와 날짜로 찾아보세요. ♡ 내 아티스트 관리 내 아티스트 전체 아티스트 누구의 일정을 볼까요? 함께 보기 BTS BLACKPINK SEVENTEEN IVE aespa NewJeans TWICE Stray Kids EXO NCT ATEEZ LE SSERAFIM 아이유(IU) 태연(Taeyeon) 임영웅 지코(ZICO) 악뮤(AKMU) DAY6 (여자)아이들 RIIZE BOYNEXTDOOR TOMORROW X TOGETHER ENHYPEN Red Velvet ITZY G-DRAGON 박효신 이무진 볼빨간사춘기 백예린 성시경 장원영 차은우 유재석 침착맨 쯔양 곽튜브 빠니보틀 감스트 이영지 혜안 원지의하루 피식대학 숏박스 문복희 입짧은햇님 워크맨 딩고뮤직 BTS BLACKPINK SEVENTEEN IVE aespa NewJeans 사진 출처 전체 31 국내 · 대한민국 0 해외 29 온라인 2 위치 미확인 0 언제 함께할까요? 시작일 종료일 날짜 적용 조건 초기화 지역·날짜 안내 다가오는 팬 일정 전체 아티스트 · 전체 · 31건 01월 01 2027 아이유(IU) 온라인 정규 6집 발매 (연기 후 목표 시점) 온라인 · 장소 확인 필요 등록 날짜 · 시간·변경 여부는 공식 안내 확인 ♡ 일정 저장 공식 안내 ↗ 01월 02 2027 NCT 해외 [127] 127 'THE REDLINE' 타이베이 대만 · 장소 확인 필요 등록 날짜 · 시간·변경 여부는 공식 안내 확인 ♡ 일정 저장 공식 안내 ↗ 01월 09 2027 BOYNEXTDOOR 해외 'KNOCK ON Vol.2' 타이베이 대만 · NTSU Arena 등록 날짜 · 시간·변경 여부는 공식 안내 확인 ♡ 일정 저장 공식 안내 ↗ 01월 09 2027 G-DRAGON 해외 [XX : COSMOS] 쿠알라룸푸르 말레이시아 · TM Stadium Nasional 등록 날짜 · 시간·변경 여부는 공식 안내 확인 ♡ 일정 저장 공식 안내 ↗ 01월 14 2027 aespa 해외 'SYNK : COMPLæXITY' 맨체스터 영국 · 영국 AO Arena 등록 날짜 · 시간·변경 여부는 공식 안내 확인 ♡ 일정 저장 공식 안내 ↗ 01월 15 2027 DAY6 해외 [영케이] Young K '",
+  "files": [
+   "KPOP_EVENTS.jpg",
+   "KPOP_EVENTS_full.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_PRODUCTS",
+  "path": "/view/KPOP_PRODUCTS",
+  "http": 200,
+  "final": "/view/KPOP_PRODUCTS",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1034,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 아티스트 이벤트 상품 K-POP · 공개 상품 후보 사진 속 아이템 찾기 사진이나 이미지 주소에서 원하는 물건을 고르고, 상품 후보와 근거를 확인해 보세요. 후보와 근거 안내 사진 올리기 이미지·게시물 주소 상품명·브랜드 사진 분석과 주소 불러오기는 로그인 후 사용할 수 있어요. 로그인하고 돌아오기 사진 올리기 JPG, PNG, WebP · 최대 10MB. 선택한 부분만 업로드합니다. 아티스트 직접 선택 · 모르면 건너뛰기",
+  "files": [
+   "KPOP_PRODUCTS.jpg",
+   "KPOP_PRODUCTS_full.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_AI_FIND",
+  "path": "/view/KPOP_AI_FIND",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [
+   "로그인이 필요한 서비스입니다. 로그인 페이지로 이동합니다."
+  ],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "KPOP_AI_FIND.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_AI_RESULT",
+  "path": "/view/KPOP_AI_RESULT",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [
+   "로그인이 필요한 서비스입니다. 로그인 페이지로 이동합니다."
+  ],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "KPOP_AI_RESULT.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_SAVED_ITEMS",
+  "path": "/view/KPOP_SAVED_ITEMS",
+  "http": 200,
+  "final": "/view/KPOP_SAVED_ITEMS",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 내 목록 🔒 로그인이 필요해요 저장 목록은 나만 볼 수 있어서 로그인 뒤에 열려요. 로그인",
+  "files": [
+   "KPOP_SAVED_ITEMS.jpg"
+  ]
+ },
+ {
+  "id": "COMMUNITY_LIST",
+  "path": "/view/COMMUNITY_LIST",
+  "http": 200,
+  "final": "/view/COMMUNITY_LIST",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 커뮤니티 전체 0개 글쓰기 아직 등록된 커뮤니티 글이 없습니다.",
+  "files": [
+   "COMMUNITY_LIST.jpg"
+  ]
+ },
+ {
+  "id": "COMMUNITY_WRITE",
+  "path": "/view/COMMUNITY_WRITE",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [
+   "로그인이 필요한 기능입니다."
+  ],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "COMMUNITY_WRITE.jpg"
+  ]
+ },
+ {
+  "id": "LOGIN_PAGE",
+  "path": "/view/LOGIN_PAGE",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "LOGIN_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "REGISTER_PAGE",
+  "path": "/view/REGISTER_PAGE",
+  "http": 200,
+  "final": "/view/REGISTER_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   939,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 중복 확인 🕶️ 주소 찾기 회원 가입 완료",
+  "files": [
+   "REGISTER_PAGE.jpg",
+   "REGISTER_PAGE_full.jpg"
+  ]
+ },
+ {
+  "id": "FIND_ACCOUNT_PAGE",
+  "path": "/view/FIND_ACCOUNT_PAGE",
+  "http": 200,
+  "final": "/view/FIND_ACCOUNT_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 로그인 정보를 잊으셨나요? 어떤 걸 찾을지 골라 주세요. 비밀번호를 잊었어요 가입한 이메일로 재설정 링크를 보내 드려요 어떤 이메일로 가입했는지 모르겠어요 가입 이메일을 찾는 방법을 알려 드려요 카카오로 가입했다면 비밀번호가 없어요. 로그인 화면에서 카카오로 시작하기를 눌러 주세요. ← 로그인으로",
+  "files": [
+   "FIND_ACCOUNT_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "RESET_PASSWORD_PAGE",
+  "path": "/view/RESET_PASSWORD_PAGE",
+  "http": 200,
+  "final": "/view/RESET_PASSWORD_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 ! 링크가 만료됐어요 30분이 지났거나 이미 쓴 링크예요. 다시 받아 주세요. 재설정 링크 다시 받기",
+  "files": [
+   "RESET_PASSWORD_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "VERIFY_CODE_PAGE",
+  "path": "/view/VERIFY_CODE_PAGE",
+  "http": 200,
+  "final": "/view/VERIFY_CODE_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   934,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 이메일 인증 메일로 받은 인증번호를 입력해 주세요. 가입한 이메일 인증번호 가입한 이메일이 없습니다. 회원가입 화면에서 다시 확인해 주세요. 인증 완료 인증 메일 다시 받기 메일이 보이지 않으면 스팸함도 확인해 주세요. 로그인으로 돌아가기",
+  "files": [
+   "VERIFY_CODE_PAGE.jpg",
+   "VERIFY_CODE_PAGE_full.jpg"
+  ]
+ },
+ {
+  "id": "ADDITIONAL_INFO_PAGE",
+  "path": "/view/ADDITIONAL_INFO_PAGE",
+  "http": 200,
+  "final": "/view/ADDITIONAL_INFO_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 추가 정보를 입력해주세요 주소 주소 찾기 제출하기",
+  "files": [
+   "ADDITIONAL_INFO_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "GOOGLE_CALLBACK",
+  "path": "/view/GOOGLE_CALLBACK",
+  "http": 200,
+  "final": "/view/SET_TIME_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   911,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 퇴근/약속 목표 시간 설정 오늘의 목표 시간을 선택해 주세요. 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 : 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 +10분 +30분 +1시간 설정 시간: 20시 28분 📅 날짜 설정 2026. 12. 27. 시간정하기 취소",
+  "files": [
+   "GOOGLE_CALLBACK.jpg",
+   "GOOGLE_CALLBACK_full.jpg"
+  ]
+ },
+ {
+  "id": "MY_PAGE",
+  "path": "/view/MY_PAGE",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "MY_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "AI_ENGLISH_CHAT_PAGE",
+  "path": "/view/AI_ENGLISH_CHAT_PAGE",
+  "http": 200,
+  "final": "/view/AI_ENGLISH_CHAT_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 영어 채팅 일본어 채팅 영어 채팅 AI가 영어 답변과 짧은 한국어 설명을 제공합니다. 🔒 로그인 후 대화를 시작할 수 있어요 대화 기록은 계정별로 보관돼요. 로그인하고 시작하기",
+  "files": [
+   "AI_ENGLISH_CHAT_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "AI_JAPANESE_CHAT_PAGE",
+  "path": "/view/AI_JAPANESE_CHAT_PAGE",
+  "http": 200,
+  "final": "/view/AI_JAPANESE_CHAT_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 영어 채팅 일본어 채팅 일본어 채팅 AI가 일본어 답변과 짧은 한국어 설명을 제공합니다. 🔒 로그인 후 대화를 시작할 수 있어요 대화 기록은 계정별로 보관돼요. 로그인하고 시작하기",
+  "files": [
+   "AI_JAPANESE_CHAT_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "AI_KOREAN_CHAT_PAGE",
+  "path": "/view/AI_KOREAN_CHAT_PAGE",
+  "http": 200,
+  "final": "/view/AI_KOREAN_CHAT_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 영어 채팅 일본어 채팅 한국어 채팅 텍스트로 대화를 연습하세요. AI가 한국어 답변과 짧은 한국어 설명을 제공합니다. 시험 운영 중 · 텍스트만 지원하고 음성 녹음은 준비 중이에요. 🔒 로그인 후 대화를 시작할 수 있어요 대화 기록은 계정별로 보관돼요. 로그인하고 시작하기",
+  "files": [
+   "AI_KOREAN_CHAT_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "AI_INTERVIEW_PAGE",
+  "path": "/view/AI_INTERVIEW_PAGE",
+  "http": 200,
+  "final": "/view/AI_INTERVIEW_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기",
+  "files": [
+   "AI_INTERVIEW_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "SET_TIME_PAGE",
+  "path": "/view/SET_TIME_PAGE",
+  "http": 200,
+  "final": "/view/SET_TIME_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   911,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 퇴근/약속 목표 시간 설정 오늘의 목표 시간을 선택해 주세요. 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 : 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 +10분 +30분 +1시간 설정 시간: 20시 29분 📅 날짜 설정 2026. 12. 27. 시간정하기 취소",
+  "files": [
+   "SET_TIME_PAGE.jpg",
+   "SET_TIME_PAGE_full.jpg"
+  ]
+ },
+ {
+  "id": "TUTORIAL_PAGE",
+  "path": "/view/TUTORIAL_PAGE",
+  "http": 200,
+  "final": "/view/TUTORIAL_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기",
+  "files": [
+   "TUTORIAL_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "MEMBERSHIP_SHOP_PAGE",
+  "path": "/view/MEMBERSHIP_SHOP_PAGE",
+  "http": 200,
+  "final": "/view/MEMBERSHIP_SHOP_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기",
+  "files": [
+   "MEMBERSHIP_SHOP_PAGE.jpg"
+  ]
+ },
+ {
+  "id": "CONTENT_LIST",
+  "path": "/view/CONTENT_LIST",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [
+   "로그인 세션이 만료되었습니다. 다시 로그인해 주세요.",
+   "로그인 세션이 만료되었습니다. 다시 로그인해 주세요."
+  ],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "CONTENT_LIST.jpg"
+  ]
+ },
+ {
+  "id": "CONTENT_WRITE",
+  "path": "/view/CONTENT_WRITE",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "CONTENT_WRITE.jpg"
+  ]
+ },
+ {
+  "id": "CONTENT_DETAIL",
+  "path": "/view/CONTENT_DETAIL",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "CONTENT_DETAIL.jpg"
+  ]
+ },
+ {
+  "id": "CONTENT_MODIFY",
+  "path": "/view/CONTENT_MODIFY",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "CONTENT_MODIFY.jpg"
+  ]
+ },
+ {
+  "id": "USER_LIST",
+  "path": "/view/USER_LIST",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "USER_LIST.jpg"
+  ]
+ },
+ {
+  "id": "ADMIN_DASHBOARD",
+  "path": "/view/ADMIN_DASHBOARD",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "ADMIN_DASHBOARD.jpg"
+  ]
+ },
+ {
+  "id": "THEME_SETTINGS",
+  "path": "/view/THEME_SETTINGS",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일로 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "THEME_SETTINGS.jpg"
+  ]
+ },
+ {
+  "id": "ADMIN_ADS",
+  "path": "/admin/ads",
+  "http": 200,
+  "final": "/admin/ads",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "관리자만 볼 수 있어요. 관리자 계정으로 로그인해 주세요. 개인정보 설정",
+  "files": [
+   "ADMIN_ADS.jpg"
+  ]
+ },
+ {
+  "id": "ADMIN_COMMUNITY",
+  "path": "/admin/community",
+  "http": 200,
+  "final": "/admin/community",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "커뮤니티 운영 화면 접근 권한이 없습니다. 관리자 계정으로 로그인해 주세요. 개인정보 설정",
+  "files": [
+   "ADMIN_COMMUNITY.jpg"
+  ]
+ },
+ {
+  "id": "ADMIN_GOAL_DASHBOARD",
+  "path": "/admin/goal-dashboard",
+  "http": 200,
+  "final": "/admin/goal-dashboard",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "Admin login required Go to login 개인정보 설정",
+  "files": [
+   "ADMIN_GOAL_DASHBOARD.jpg"
+  ]
+ },
+ {
+  "id": "ADMIN_HOLY_REVIEW",
+  "path": "/admin/holy-review",
+  "http": 200,
+  "final": "/admin/holy-review",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "관리자 검수 화면 접근 권한이 없습니다. 관리자 계정으로 로그인해 주세요. 개인정보 설정",
+  "files": [
+   "ADMIN_HOLY_REVIEW.jpg"
+  ]
+ },
+ {
+  "id": "ADMIN_SDUI",
+  "path": "/admin/sdui",
+  "http": 200,
+  "final": "/admin/sdui",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   851,
+   393
+  ],
+  "text": "로그인이 필요합니다 로그인하기 개인정보 설정",
+  "files": [
+   "ADMIN_SDUI.jpg"
+  ]
+ },
+ {
+  "id": "PARTNER_DASHBOARD",
+  "path": "/partner/dashboard",
+  "http": 200,
+  "final": "/partner/dashboard",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1221,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 파트너 대시보드 접근 권한이 없습니다. 파트너 또는 관리자 계정으로 로그인해 주세요.",
+  "files": [
+   "PARTNER_DASHBOARD.jpg",
+   "PARTNER_DASHBOARD_full.jpg"
+  ]
+ },
+ {
+  "id": "NOT_FOUND",
+  "path": "/no-such-page",
+  "http": 404,
+  "final": "/no-such-page",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1173,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 404 This page could not be found.",
+  "files": [
+   "NOT_FOUND.jpg",
+   "NOT_FOUND_full.jpg"
+  ]
+ },
+ {
+  "id": "LOGIN_EMAIL",
+  "path": "/view/LOGIN_PAGE",
+  "http": 200,
+  "final": "/view/LOGIN_PAGE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   953,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 KRIDE 로그인 3초 만에 시작하기 로그인하면 마이으로 돌아가고, 저장한 아티스트·코스가 유지돼요. 카카오로 시작하기 또는 이메일 비밀번호 로그인 비밀번호를 잊으셨나요? 아직 계정이 없나요? 회원가입 로그인 정보는 안전하게 보호돼요.",
+  "files": [
+   "LOGIN_EMAIL.jpg",
+   "LOGIN_EMAIL_full.jpg"
+  ]
+ },
+ {
+  "id": "TOUR_EXPLORE_MAP",
+  "path": "/view/TOUR_EXPLORE",
+  "http": 200,
+  "final": "/view/TOUR_EXPLORE",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1187,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 탐색 오늘 어디로 덕질 갈까요? 공유 ‹ 성지 성지 맛집 맛집 관광지 문화시설 › 서울 · 전체 세부 필터 필터 초기화 이 목록에서 찾기 서울 맛집 24곳 이름순 최신순 목록 보기 지도 보기 지도 장소 선택 장소를 선택하세요 가문 강동반상 강동해물찜해천탕 개성만두 궁 고른햇살 공푸 그레도제빵사 금성관나주곰탕 꿀꿀진순대 강동본점 노랑저고리 뇨끼바 늘푸른목장 잠실본점 다락정 대가식당 대한제빵소 동우설렁탕 본점 두가헌 레스토랑 디자인카페허브 리코 마드레 마포소문난원조족발 메이린 바이킹스워프 롯데월드몰점 방이샤브샤브칼국수 방이본점 2 3 9 10 12 14 18 20 23 24 1 4 5 6 7 8 11 13 15 16 17 19 21 22 8km 좌표가 있는 24곳 표시 · 지도 핀을 누르면 해당 카드로 이동해요.",
+  "files": [
+   "TOUR_EXPLORE_MAP.jpg",
+   "TOUR_EXPLORE_MAP_full.jpg"
+  ]
+ },
+ {
+  "id": "KPOP_PRODUCTS_TEXT",
+  "path": "/view/KPOP_PRODUCTS",
+  "http": 200,
+  "final": "/view/KPOP_PRODUCTS",
+  "dialogs": [],
+  "errors": [],
+  "size": [
+   1126,
+   393
+  ],
+  "text": "KRIDE 홈 탐색 코스 만들기 K-POP 마이 더보기 아티스트 이벤트 상품 K-POP · 공개 상품 후보 사진 속 아이템 찾기 사진이나 이미지 주소에서 원하는 물건을 고르고, 상품 후보와 근거를 확인해 보세요. 후보와 근거 안내 사진 올리기 이미지·게시물 주소 상품명·브랜드 상품명 또는 브랜드 후보 검색 초기화 검색어는 120자까지 입력할 수 있어요. 한 번에 최대 20개 후보를 보여요. 공개 후보 0개 조건에 맞고 공개 근거가 충분한 후보가 없어요. 상품이 없다는 뜻은 아니며, 근거 부족도 정상적인 결과입니다. 검색어를 바꾸거나 초기화해 주세요.",
+  "files": [
+   "KPOP_PRODUCTS_TEXT.jpg",
+   "KPOP_PRODUCTS_TEXT_full.jpg"
+  ]
+ }
+]
