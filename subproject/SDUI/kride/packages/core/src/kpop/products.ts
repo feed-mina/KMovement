@@ -1,4 +1,4 @@
-import { authHeader } from "../store/session-store";
+import { authFetch } from "../lib/authFetch";
 
 export type KpopEvidenceGrade =
   | "EXACT_CANDIDATE"
@@ -55,12 +55,11 @@ const apiRequest = async <T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> => {
-  const response = await fetch(joinApi(apiBase, path), {
+  const response = await authFetch(joinApi(apiBase, path), {
     ...init,
     credentials: "include",
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...authHeader(),
       ...(init.headers ?? {}),
     },
   });

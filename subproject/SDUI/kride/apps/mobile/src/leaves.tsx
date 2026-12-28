@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
-import { authHeader, type SduiLeafProps } from '@kride/core';
+import { authFetch, type SduiLeafProps } from '@kride/core';
 import ArtistPhoto from './components/ArtistPhoto';
 import { useToned } from './tone';
 
@@ -118,9 +118,9 @@ const kpopName = (data?: Record<string, any>) =>
   data?.nameKo || data?.name_ko || data?.nameEn || data?.name || 'K-POP';
 
 const requestKpop = async (apiBase: string, path: string, method = 'POST') => {
-  const response = await fetch(`${apiBase}${path}`, {
+  const response = await authFetch(`${apiBase}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', ...authHeader() },
+    headers: { 'Content-Type': 'application/json' },
   });
   if (!response.ok) throw new Error(String(response.status));
   return response.json();

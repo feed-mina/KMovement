@@ -101,7 +101,8 @@ class PasswordResetServiceTest {
         assertThat(PasswordUtil.isBcrypt(mina.getHashedPassword())).isTrue();
         assertThat(PasswordUtil.matches("newpass456", mina.getHashedPassword())).isTrue();
         assertThat(mina.getPassword()).isNull();
-        verify(refreshTokens).deleteById(7L);
+        verify(refreshTokens).deleteById("7");
+        verify(refreshTokens).deleteById("7:app");
 
         assertThat(service.confirm(token, "another789", "another789")).isEqualTo(PasswordResetService.ConfirmResult.EXPIRED);
         assertThat(service.validate(token)).isEmpty();

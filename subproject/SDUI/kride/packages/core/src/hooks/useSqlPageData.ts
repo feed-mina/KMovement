@@ -1,7 +1,8 @@
 'use client';
 import { useQuery } from "@tanstack/react-query";
 import type { Metadata } from "../engine/type";
-import { authHeader, useSessionStore } from "../store/session-store";
+import { authFetch } from "../lib/authFetch";
+import { sessionCacheKey, useSessionStore } from "../store/session-store";
 
 export type SqlPageDataSource = { refId: string; sqlKey?: string; apiUrl?: string };
 
@@ -45,7 +46,7 @@ export const collectSqlPageDataSources = (metadata: Metadata[]): SqlPageDataSour
  * the same way). Screens without bound sources fetch nothing.
  */
 export function useSqlPageData(screenId: string, metadata: Metadata[], apiBase = "") {
-  const accessToken = useSessionStore((state) => state.accessToken);
+  const session = useSessionStore(sessionCacheKey);
   const sources = collectSqlPageDataSources(metadata);
 
   return useQuery<Record<string, unknown>>({
@@ -53,7 +54,7 @@ export function useSqlPageData(screenId: string, metadata: Metadata[], apiBase =
       "sql-page-data",
       screenId,
       sources.map((s) => s.sqlKey ?? s.apiUrl).join("|"),
-      accessToken ?? "guest",
+      session,
     ],
     enabled: sources.length > 0,
     staleTime: 1000 * 60 * 5,
@@ -64,7 +65,7 @@ export function useSqlPageData(screenId: string, metadata: Metadata[], apiBase =
             const url = sqlKey
               ? `${apiBase}/api/execute/${encodeURIComponent(sqlKey)}`
               : `${apiBase}${apiUrl}`;
-            const res = await fetch(url, { headers: authHeader() });
+            const res = await authFetch(url);
             if (!res.ok) return [refId, []] as const;
             const json = await res.json().catch(() => null);
             const payload = (json as any)?.data ?? json;

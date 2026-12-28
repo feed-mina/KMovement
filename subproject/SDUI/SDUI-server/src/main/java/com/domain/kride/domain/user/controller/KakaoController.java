@@ -1,5 +1,6 @@
 package com.domain.kride.domain.user.controller;
 
+import com.domain.kride.domain.token.domain.RefreshToken;
 import com.domain.kride.domain.token.domain.RefreshTokenRepository;
 import com.domain.kride.domain.token.domain.TokenResponse;
 import com.domain.kride.domain.user.dto.KakaoAuthRequest;
@@ -90,7 +91,7 @@ public class KakaoController {
             // 2. 사용자 정보를 이용해 DB에 회원가입 또는 조회를 진행해
             // /login은 프론트엔드가 OAuth 처리 후 access_token만 전달 → refresh_token 없음
             TokenResponse tokenResponse = kakaoService.registerKakaoUser(kakaoUserInfo,
-                    kakaoAuthRequest.getAccessToken(), null, null);
+                    kakaoAuthRequest.getAccessToken(), null, null, false);
 
             // 5. Refresh Token 쿠키 생성
             ResponseCookie refreshTokenCookie = ResponseCookie.from("refreshToken", tokenResponse.getRefreshToken())
@@ -169,7 +170,7 @@ public class KakaoController {
 
         // 3. JWT 발급 (토큰 저장 포함)
         TokenResponse jwtToken = kakaoService.registerKakaoUser(userInfo, kakaoAccessToken, kakaoRefreshToken,
-                tokenExpiresAt);
+                tokenExpiresAt, "app".equals(state));
 
         // 4. Access Token 쿠키 생성
         ResponseCookie accessTokenCookie = ResponseCookie.from("accessToken", jwtToken.getAccessToken())
@@ -358,7 +359,7 @@ public class KakaoController {
             HttpServletResponse response) {
         // 1. Redis에서 리프레시 토큰 삭제
         if (userDetails != null) {
-            refreshTokenRepository.deleteById(userDetails.getUserSqno()); // 사용자 고유 번호로 토큰 삭제
+            refreshTokenRepository.deleteById(RefreshToken.idFor(userDetails.getUserSqno(), false)); // 사용자 고유 번호로 토큰 삭제
         }
 
         // 모든 인증 관련 쿠키 일괄 삭제

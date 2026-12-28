@@ -28,7 +28,8 @@ jest.mock('../components/KrideMap', () => ({
 }));
 
 jest.mock('@kride/core', () => ({
-  authHeader: () => ({ Authorization: 'Bearer test-token' }),
+  authFetch: (url: string, init: RequestInit = {}) =>
+    global.fetch(url, { ...init, headers: { Authorization: 'Bearer test-token', ...(init.headers as Record<string, string>) } }),
   ITINERARY_LOADING_STAGE_INTERVAL_MS: 4500,
   ITINERARY_LOADING_STAGES: [
     { id: 'preferences', label: '취향 분석', message: '여행 취향을 살펴보고 있어요' },

@@ -1,4 +1,4 @@
-import { authHeader } from '@kride/core';
+import { authFetch } from '@kride/core';
 // SDK 54+ moved the function API (cacheDirectory, writeAsStringAsync, deleteAsync)
 // to the `legacy` entry point; the default export is now the File/Directory class API.
 import * as FileSystem from 'expo-file-system/legacy';
@@ -62,11 +62,10 @@ const requestJson = async <T,>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> => {
-  const response = await fetch(withBase(apiBase, path), {
+  const response = await authFetch(withBase(apiBase, path), {
     ...init,
     headers: {
       ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...authHeader(),
       ...(init.headers ?? {}),
     },
   });

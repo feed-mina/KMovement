@@ -13,7 +13,8 @@ jest.mock('expo-file-system/legacy', () => ({
 }));
 
 jest.mock('@kride/core', () => ({
-  authHeader: () => ({ Authorization: 'Bearer mobile-test-token' }),
+  authFetch: (url: string, init: RequestInit = {}) =>
+    global.fetch(url, { ...init, headers: { Authorization: 'Bearer mobile-test-token', ...(init.headers as Record<string, string>) } }),
   useSessionStore: (selector: (state: unknown) => unknown) => selector({
     user: { userSqno: 7 },
     isLoggedIn: true,

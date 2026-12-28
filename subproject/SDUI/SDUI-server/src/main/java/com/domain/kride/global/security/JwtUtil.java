@@ -113,8 +113,8 @@ public class JwtUtil {
 
     }
 
-    // 토큰생성
-    public TokenResponse generateTokens(User user) {
+    // 토큰생성. app 이 참이면 앱 자리에 저장해서 웹 로그인과 서로 밀어내지 않는다.
+    public TokenResponse generateTokens(User user, boolean app) {
         Date now = new Date();
 
         Date accessExp = new Date(now.getTime() + ACCESS_TOKEN_VALIDITY);
@@ -138,6 +138,7 @@ public class JwtUtil {
         // Refresh Token 생성
         String refreshToken = Jwts.builder()
                 .setSubject(user.getEmail())
+                .claim("client", app ? RefreshToken.APP_CLIENT : null)
                 .setIssuedAt(now)
                 .setExpiration(refreshExp)
                 .signWith(secretKey, SignatureAlgorithm.HS256)
@@ -146,6 +147,7 @@ public class JwtUtil {
         // Redis 저장
         refreshTokenRepository.save(new RefreshToken(
                 user.getUserSqno(),
+                app,
                 user.getEmail(),
                 refreshToken,
                 ttlInSeconds

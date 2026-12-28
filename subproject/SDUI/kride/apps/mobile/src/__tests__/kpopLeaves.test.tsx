@@ -4,7 +4,8 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { ArtistCardLeaf, EventCardLeaf } from '../leaves';
 
 jest.mock('@kride/core', () => ({
-  authHeader: () => ({ Authorization: 'Bearer test-token' }),
+  authFetch: (url: string, init: RequestInit = {}) =>
+    global.fetch(url, { ...init, headers: { Authorization: 'Bearer test-token', ...(init.headers as Record<string, string>) } }),
 }));
 
 // The first NativeWind/React Native render is cold and can take well over the
