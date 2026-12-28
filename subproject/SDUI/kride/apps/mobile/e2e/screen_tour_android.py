@@ -3,7 +3,8 @@
 
 에뮬레이터(또는 adb 로 연결된 휴대폰)에서 앱을 켜고
   1) screens.txt 의 화면을 하나씩 kride://화면ID 로 열어 사진을 찍고,
-  2) 첫 화면(MAIN_PAGE)의 누를 수 있는 버튼을 하나씩 눌러 어디로 가는지 사진을 찍는다.
+  2) 탐색 화면에서 ♡ 를 눌러 저장, 앱 다시 켜기, 저장 취소를 해 보고,
+  3) 첫 화면(MAIN_PAGE)의 누를 수 있는 버튼을 하나씩 눌러 어디로 가는지 사진을 찍는다.
 결과는 OUT_DIR 아래에 사진(png)과 results.json 으로 남는다.
 
 --check 를 주면 expectations.json 의 기준으로 합격/불합격을 가르고, 불합격이 있으면 1로 끝난다.
@@ -270,6 +271,76 @@ def wait_server(base: str, total: int = 180) -> bool:
         time.sleep(15)
 
 
+def wait_for(found, timeout: int = 40, on_miss=None):
+    """found(xml) 이 참인 값을 줄 때까지 화면을 다시 읽는다. 시간이 지나면 None."""
+    end = time.time() + timeout
+    while time.time() < end:
+        hit = found(dump_xml())
+        if hit:
+            return hit
+        if on_miss:
+            on_miss()
+        time.sleep(1.5)
+    return None
+
+
+def tour_saved_heart(out: Path, w: int, h: int) -> dict:
+    """탐색에서 ♡ 하나를 눌러 저장되는지, 앱을 껐다 켜도 남는지, 다시 누르면 빠지는지 본다(로그인하지 않은 상태)."""
+    bar = "저장한 1곳으로 코스 만들기"
+    files: list[str] = []
+
+    def shot(name: str) -> None:
+        screencap(out / name)
+        files.append(name)
+
+    def button(ending: str):
+        return lambda xml: next((c for c in clickables(xml, h) if c["label"].endswith(ending)), None)
+
+    def tap(target: dict) -> None:
+        adb("shell", f"input tap {target['x']} {target['y']}")
+
+    def result(status: str, place: str = "") -> dict:
+        print(f"[저장] {status} {place}")
+        return {"status": status, "place": place, "files": files}
+
+    def scroll() -> None:
+        swipe_up(w, h)
+
+    cold_start("kride://TOUR_EXPLORE")
+    wait_ready()
+    heart = wait_for(button(" 저장"), timeout=60, on_miss=scroll)
+    if not heart:
+        shot("heart_0_missing.png")
+        return result("no_heart")
+    place = heart["label"][: -len(" 저장")]
+    tap(heart)
+    if not wait_for(lambda xml: bar in xml):
+        shot("heart_1_not_saved.png")
+        return result("not_saved", place)
+    shot("heart_1_saved.png")
+    time.sleep(2)
+
+    cold_start("kride://TOUR_EXPLORE")
+    if not wait_for(lambda xml: bar in xml, timeout=60):
+        shot("heart_2_lost.png")
+        return result("lost_after_restart", place)
+    shot("heart_2_after_restart.png")
+    detail = wait_for(button(f"{place} 상세 보기"), timeout=60, on_miss=scroll)
+    if detail:
+        tap(detail)
+        wait_for(lambda xml: "카카오맵에서 보기" in xml, timeout=20)
+        shot("heart_3_detail.png")
+        adb("shell", "input keyevent KEYCODE_BACK")
+        time.sleep(2)
+    undo = wait_for(button(f"{place} 저장 취소"), timeout=40, on_miss=scroll)
+    if not undo:
+        return result("no_undo", place)
+    tap(undo)
+    if not wait_for(lambda xml: xml and bar not in xml, timeout=20):
+        return result("not_removed", place)
+    return result("ok", place)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.environ.get("OUT_DIR", "artifacts/screen-tour/app"))
@@ -358,7 +429,10 @@ def main() -> int:
             log = adb("logcat", "-d", "-t", "1500", timeout=30).stdout.decode("utf-8", "replace")
             (out / f"{i:02d}_{name}_logcat.txt").write_text(log, encoding="utf-8")
 
-    # 2) 첫 화면 버튼 하나씩 누르기 (처음 보이는 곳 + 한 번 내린 곳)
+    # 2) 탐색에서 장소 저장(♡)
+    results["heart"] = tour_saved_heart(out, w, h)
+
+    # 3) 첫 화면 버튼 하나씩 누르기 (처음 보이는 곳 + 한 번 내린 곳)
     cold_start()
     status, xml, _ = wait_ready()
     if status != "ok" and args.api_base:
@@ -443,6 +517,9 @@ def run_checks(results: dict, exp_path: Path) -> int:
                 failures.append(f"{sid}: '{word}' 글자가 보이면 안 됨")
         if s["seconds"] > rule.get("max_seconds", 90):
             failures.append(f"{sid}: {s['seconds']}초 걸림 (기준 {rule.get('max_seconds')}초)")
+    heart = results.get("heart", {})
+    if heart.get("status") != "ok":
+        failures.append(f"탐색 장소 저장(♡): {heart.get('status')} {heart.get('place', '')}")
     taps_rule = exp.get("taps", {})
     min_taps = taps_rule.get("min_buttons", 0)
     if len(results["taps"]) < min_taps:
