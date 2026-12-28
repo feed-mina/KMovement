@@ -115,6 +115,91 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # 저장한 장소 코스와 AI 코스는 로그인해야 나온다. 가짜 서버로 끝까지 눌러 본다(e2e/course_android.py). 진짜 AI 는 부르지 않는다.
+  course-tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CI: "true"
+      EXPO_PUBLIC_API_BASE: http://10.0.2.2:8788
+      EXPO_PUBLIC_ADDRESS_API_BASE: http://10.0.2.2:8788
+      EXPO_PUBLIC_TRANSIT_API_BASE: http://10.0.2.2:8788
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: subproject/SDUI/kride/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install and generate the Android project
+        working-directory: subproject/SDUI/kride
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir apps/mobile exec expo prebuild --platform android --clean --no-install
+
+      # 가짜 서버는 http 라서, 이 시험용 앱에서만 http 를 허락한다.
+      - name: Let this test app talk to the fake server
+        working-directory: subproject/SDUI/kride/apps/mobile/android/app/src/main
+        run: |
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' AndroidManifest.xml
+          grep -q 'usesCleartextTraffic="true"' AndroidManifest.xml
+
+      - name: Build release APK for the emulator (x86_64)
+        working-directory: subproject/SDUI/kride/apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Use the course builder
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: >-
+            -no-snapshot-load -no-snapshot-save -no-window
+            -gpu swiftshader_indirect -noaudio -no-boot-anim
+            -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            sleep 25
+            adb shell input keyevent KEYCODE_HOME || true
+            python3 subproject/SDUI/kride/apps/mobile/e2e/course_android.py --apk subproject/SDUI/kride/apps/mobile/android/app/build/outputs/apk/release/app-release.apk --out artifacts/screen-tour/course
+
+      - name: Upload course tour
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-tour-course-${{ github.sha }}
+          path: artifacts/screen-tour/course
+          if-no-files-found: warn
+          retention-days: 14
+
   web-tour:
     # 웹 비교 사진은 수동 실행 때만(PR 마다 웹사이트를 찍을 필요는 없음)
     if: github.event_name == 'workflow_dispatch'
@@ -148,7 +233,7 @@ jobs:
 
   publish:
     if: always() && github.event_name == 'workflow_dispatch' && inputs.publish
-    needs: [app-tour, web-tour]
+    needs: [app-tour, course-tour, web-tour]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -167,13 +252,14 @@ jobs:
           mkdir -p site
           [ -d "dl/screen-tour-app-${GITHUB_SHA}" ] && cp -r "dl/screen-tour-app-${GITHUB_SHA}" site/app || true
           [ -d "dl/screen-tour-web-${GITHUB_SHA}" ] && cp -r "dl/screen-tour-web-${GITHUB_SHA}" site/web || true
+          [ -d "dl/screen-tour-course-${GITHUB_SHA}" ] && cp -r "dl/screen-tour-course-${GITHUB_SHA}" site/course || true
           cd site
           {
             echo "# 화면 투어 결과"
             echo
             echo "- 소스 커밋: ${GITHUB_SHA}"
             echo "- 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-            echo "- 앱 작업: ${{ needs.app-tour.result }}, 웹 작업: ${{ needs.web-tour.result }}"
+            echo "- 앱 작업: ${{ needs.app-tour.result }}, 코스 작업: ${{ needs.course-tour.result }}, 웹 작업: ${{ needs.web-tour.result }}"
           } > README.md
           git init -q -b screen-tour/results
           git config user.name "github-actions[bot]"
