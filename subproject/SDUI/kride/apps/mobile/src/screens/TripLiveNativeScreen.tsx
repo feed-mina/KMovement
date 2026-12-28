@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Actions, SaveNote, StopLine, TripButton, TripsEmpty, TripsLoading } from '../components/TripParts';
-import { directionsUrl, fetchAlternatives, fetchWeather, nearbyUrl, type Alternative, type SwapKind, type Weather } from '../travel/tripPlaces';
+import { directionsUrl, distanceLabel, fetchAlternatives, fetchWeather, nearbyUrl, type Alternative, type SwapKind, type Weather } from '../travel/tripPlaces';
 import { changeTrip, setActiveTrip } from '../travel/tripStore';
 import { nextStop, sortTrips, tripProgress, withReplacement, withStop, type TripReason } from '../travel/trips';
 import { useTrips } from '../travel/useTrips';
@@ -202,7 +202,7 @@ export default function TripLiveNativeScreen({ apiBase, onNavigate }: Props) {
               {swapNow.status === 'ready'
                 ? swapNow.items.map((place) => (
                     <View key={place.id} className="flex-row items-center justify-between gap-3">
-                      <Text className="flex-1 text-base text-gray-900">{`${place.title} · ${place.km}km`}</Text>
+                      <Text className="flex-1 text-base text-gray-900">{`${place.title} · ${distanceLabel(place.km)}`}</Text>
                       <TripButton label="여기로 바꾸기" primary hint={`${place.title}, 여기로 바꾸기`} onPress={() => choose(place, swapNow.kind)} />
                     </View>
                   ))

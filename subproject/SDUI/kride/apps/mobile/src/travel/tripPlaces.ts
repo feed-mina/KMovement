@@ -30,6 +30,11 @@ export const alternativesUrl = (apiBase: string, kind: SwapKind, areaCode: strin
     closed: `holy?areaCode=${areaCode}`,
   }[kind]}`;
 
+/** The lists write one place in more than one way: 북촌한옥마을 · 북촌 한옥마을. */
+const sameName = (a: string, b: string) => a.replace(/\s+/g, '') === b.replace(/\s+/g, '');
+
+export const distanceLabel = (km: number) => (km < 0.1 ? '바로 근처' : `${km}km`);
+
 /** Up to three nearest places not already on the course; 1km for food, 3km for the rest. */
 export const fetchAlternatives = async (apiBase: string, kind: SwapKind, stop: TripStop, onCourse: string[], signal?: AbortSignal): Promise<Alternative[]> => {
   const response = await fetch(alternativesUrl(apiBase, kind, areaCodeOf(stop)), { signal });
@@ -38,7 +43,7 @@ export const fetchAlternatives = async (apiBase: string, kind: SwapKind, stop: T
   if (!Array.isArray(rows)) throw new Error('invalid list');
   const limit = kind === 'waiting' ? 1 : 3;
   return rows
-    .filter((p) => p?.contentId && p.title && p.mapX != null && p.mapY != null && !onCourse.includes(String(p.contentId)))
+    .filter((p) => p?.contentId && p.title && p.mapX != null && p.mapY != null && !onCourse.includes(String(p.contentId)) && !sameName(String(p.title), stop.title))
     .map((p): Alternative => {
       const at = { lat: Number(p.mapY), lng: Number(p.mapX) };
       return { id: String(p.contentId), title: String(p.title), addr: p.addr ?? undefined, areaCode: p.areaCode ?? undefined, ...at, km: distanceKm(stop, at) };

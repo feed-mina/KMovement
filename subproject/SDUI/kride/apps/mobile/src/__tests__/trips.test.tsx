@@ -7,7 +7,7 @@ import TripLiveNativeScreen from '../screens/TripLiveNativeScreen';
 import TripLogNativeScreen from '../screens/TripLogNativeScreen';
 import KrideFocusNativeScreen from '../screens/KrideFocusNativeScreen';
 import { WEB_ONLY_SCREENS } from '../screenPolicy';
-import { alternativesUrl, areaCodeOf, directionsUrl, distanceKm, fetchAlternatives, fetchWeather, nearbyUrl } from '../travel/tripPlaces';
+import { alternativesUrl, areaCodeOf, directionsUrl, distanceKm, distanceLabel, fetchAlternatives, fetchWeather, nearbyUrl } from '../travel/tripPlaces';
 import { changeTrip, deleteTrip, openTrips, resetTripsForTest, startTrip, storageKey, syncTrips, useTripStore } from '../travel/tripStore';
 import { MAX_STOPS, newTrip, nextStop, placesOfCourse, placesToReuse, todayInSeoul, tripProgress, withReplacement, withStop, type Trip, type TripPlace } from '../travel/trips';
 
@@ -178,10 +178,11 @@ describe('places around the next stop', () => {
     expect(alternativesUrl(API, 'rain', '1')).toBe(`${API}/api/v1/tour/poi?areaCode=1&contentTypeId=14&numOfRows=48`);
     expect(alternativesUrl(API, 'closed', '1')).toBe(`${API}/api/v1/tour/holy?areaCode=1`);
     const at = (id: string, d: number) => ({ contentId: id, title: id, mapY: 37.57 + d, mapX: 127.0 });
-    server.nearby = [at('far', 0.02), at('c', 0.008), at('p2', 0.001), at('a', 0.002), at('b', 0.004), at('d', 0.0085), { title: '번호 없음' }];
+    server.nearby = [at('far', 0.02), at('c', 0.008), at('p2', 0.001), at('a', 0.002), at('b', 0.004), at('d', 0.0085), { title: '번호 없음' }, { ...at('same', 0.0001), title: '광장 시장' }];
     const found = await fetchAlternatives(API, 'waiting', { ...PLACES[0], status: 'PLANNED' }, ['p1', 'p2']);
     expect(found.map((p) => p.id)).toEqual(['a', 'b', 'c']);
     expect(found[0].km).toBe(0.2);
+    expect([0, 0.2].map(distanceLabel)).toEqual(['바로 근처', '0.2km']);
     expect(distanceKm({ lat: 37.5665, lng: 126.978 }, { lat: 35.1796, lng: 129.0756 })).toBeCloseTo(325, 0);
   });
 
