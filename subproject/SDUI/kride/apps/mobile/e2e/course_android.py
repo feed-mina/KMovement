@@ -180,8 +180,9 @@ def run(out: Path) -> None:
     print("[0] 저장한 여행이 없으면 여행 화면이 닫혀 있고, 안내 창이 코스 만들기로 이끈다")
     cold_start("kride://MAIN_PAGE")
     wait_text("좋아하는 K-컬처를 따라", 90)
-    at = scroll_to("여행 중 모드, 저장한 여행이 없어요")
-    check(find(dump_xml(), "내 여행 목록, 저장한 여행이 없어요") is not None, "내 여행 목록도 닫혀 있다")
+    scroll_to("내 여행 목록, 저장한 여행이 없어요")  # 여행 중 모드의 바로 아래 줄이라, 이 칸까지 내리면 둘 다 보인다
+    at = find(dump_xml(), "여행 중 모드, 저장한 여행이 없어요")
+    check(at is not None, "여행 중 모드와 내 여행 목록이 닫혀 있다")
     screencap(out / "fix_01_home_closed.png")
     tap(at)
     wait_text("먼저 여행을 저장해 주세요")
@@ -221,6 +222,7 @@ def run(out: Path) -> None:
 
     cold_start("kride://MAIN_PAGE")
     wait_text("좋아하는 K-컬처를 따라", 90)
+    scroll_to("내 여행 목록 열기")
     tap(scroll_to("여행 중 모드 열기"))
     wait_text("2곳 중 1곳 방문")
     check(True, "여행을 저장한 뒤에는 홈에서 여행 중 모드가 열린다")
