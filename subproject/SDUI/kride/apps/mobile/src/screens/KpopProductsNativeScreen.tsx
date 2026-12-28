@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { normalizeKpopProductCandidate, type KpopProductCandidate } from '@kride/core';
+import type { KpopProductCandidate } from '@kride/core';
+import KpopTabs from '../components/KpopTabs';
 import { ProductCandidateCardLeaf } from '../kpopProductLeaves';
+import { fetchPublicProductCandidates, type ProductFilters } from '../publicProducts';
 import { webScreenUrl } from '../screenPolicy';
 
 const MAX_QUERY = 120;
-const PUBLIC_POLICY = 'public-evidence-v1';
 
 type Mode = 'upload' | 'url' | 'text';
 type State =
@@ -14,35 +15,8 @@ type State =
   | { status: 'invalid' }
   | { status: 'ready'; items: KpopProductCandidate[] };
 
-export type ProductFilters = { q?: string; artistId?: string; eventId?: string };
-
-/**
- * Reads the public product list the way the web's PublicProductCatalogScreen
- * does: `view=public`, no sign-in, and only trusts answers that carry the
- * public-evidence header. The older call without `view=public` is what
- * showed "서버 오류가 발생했습니다" in the app.
- */
-export const fetchPublicProductCandidates = async (
-  apiBase: string,
-  filters: ProductFilters,
-  signal?: AbortSignal,
-): Promise<KpopProductCandidate[]> => {
-  const params = new URLSearchParams({ view: 'public', limit: '20' });
-  if (filters.q) params.set('q', filters.q);
-  if (filters.artistId) params.set('artistId', filters.artistId);
-  if (filters.eventId) params.set('eventId', filters.eventId);
-  const response = await fetch(`${apiBase}/api/v1/kpop/product-candidates?${params.toString()}`, {
-    signal,
-    credentials: 'omit',
-  });
-  if (response.status === 400) throw new Error('invalid');
-  if (!response.ok) throw new Error(String(response.status));
-  const body = await response.json();
-  if (!Array.isArray(body?.data) || response.headers.get('X-Candidate-Policy') !== PUBLIC_POLICY) {
-    throw new Error('invalid public contract');
-  }
-  return body.data.map(normalizeKpopProductCandidate);
-};
+export { fetchPublicProductCandidates };
+export type { ProductFilters };
 
 const MODES: [Mode, string][] = [
   ['upload', '사진 올리기'],
@@ -122,17 +96,7 @@ export default function KpopProductsNativeScreen({ apiBase, initial, onNavigate 
     <ScrollView className="flex-1 bg-[#fdfbf7]" contentContainerClassName="px-5 pb-32 pt-16" keyboardShouldPersistTaps="handled">
       <Text className="mb-4 text-2xl font-bold text-kride">KRIDE</Text>
 
-      <View className="mb-5 flex-row border-b border-gray-200" accessibilityRole="tablist">
-        <Pressable accessibilityRole="tab" className="min-h-12 justify-center px-3" onPress={() => onNavigate('/KPOP_EXPLORE')}>
-          <Text className="font-semibold text-gray-500">아티스트</Text>
-        </Pressable>
-        <Pressable accessibilityRole="tab" className="min-h-12 justify-center px-3" onPress={() => onNavigate('/KPOP_EVENTS')}>
-          <Text className="font-semibold text-gray-500">이벤트</Text>
-        </Pressable>
-        <View accessibilityRole="tab" accessibilityState={{ selected: true }} className="-mb-px justify-center border-b-2 border-kride px-3 py-3">
-          <Text className="font-bold text-[#8b0610]">상품</Text>
-        </View>
-      </View>
+      <KpopTabs selected="products" onNavigate={onNavigate} />
 
       <Text className="text-sm font-bold text-[#8b0610]">K-POP · 공개 상품 후보</Text>
       <Text accessibilityRole="header" className="mt-3 text-3xl font-extrabold leading-10 text-gray-900">사진 속 아이템 찾기</Text>

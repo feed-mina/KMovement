@@ -10,6 +10,7 @@ import {
   type KpopSavedItem,
   type SduiLeafProps,
 } from '@kride/core';
+import { fetchPublicProductCandidates } from './publicProducts';
 
 const errorCopy = (error: unknown, action = '요청') => {
   const message = error instanceof Error ? error.message : String(error);
@@ -128,7 +129,10 @@ export const ProductSearchLeaf: React.FC<SduiLeafProps> = ({ data, apiBase = '' 
     setMessage('상품 후보를 찾고 있어요.');
     try {
       const [rows, saved] = await Promise.all([
-        searchKpopProductCandidates(apiBase, { q, artistId, eventId, limit: 30 }),
+        // Signed out, the full list is refused; the public list is what the web shows then.
+        searchKpopProductCandidates(apiBase, { q, artistId, eventId, limit: 30 }).catch(() =>
+          fetchPublicProductCandidates(apiBase, { q, artistId, eventId }),
+        ),
         getKpopSavedItems(apiBase).catch(() => []),
       ]);
       const ids = savedByProduct(saved);
@@ -146,8 +150,10 @@ export const ProductSearchLeaf: React.FC<SduiLeafProps> = ({ data, apiBase = '' 
     }
   }, [apiBase, artistId, eventId, q]);
 
+  // Opened without a word (AI 찾기) there is nothing to look for yet; searching
+  // anyway used to greet people with an error under the box.
   useEffect(() => {
-    void runSearch();
+    if (q.trim() || artistId || eventId) void runSearch();
   }, []);
 
   return (
@@ -164,7 +170,8 @@ export const ProductSearchLeaf: React.FC<SduiLeafProps> = ({ data, apiBase = '' 
         onSubmitEditing={() => void runSearch()}
         placeholder="상품명 또는 브랜드"
         returnKeyType="search"
-        className="min-h-12 rounded-xl border border-neutral-300 px-4 py-3"
+        placeholderTextColor="#6b7280"
+        className="min-h-12 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-950"
       />
       <Pressable accessibilityRole="button" accessibilityLabel="후보 검색" accessibilityState={{ disabled: busy }} disabled={busy} className="min-h-12 items-center justify-center rounded-full bg-kride px-4 py-3" onPress={() => void runSearch()}>
         <Text className="font-bold text-white">{busy ? '검색 중…' : '후보 검색'}</Text>

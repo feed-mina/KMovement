@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 import { authHeader, type SduiLeafProps } from '@kride/core';
+import ArtistPhoto from './components/ArtistPhoto';
 import { useToned } from './tone';
 
 /**
@@ -239,20 +240,16 @@ export const ArtistCardLeaf: React.FC<SduiLeafProps> = ({ data, meta, onAction, 
 
   return (
     <View className="mb-3 overflow-hidden rounded-xl border border-neutral-200 bg-white">
-      <View className="h-32 w-full bg-neutral-100">
-        {imageUrl ? (
-          <Image
-            accessibilityLabel={`${name} 아티스트 이미지`}
-            accessible
-            source={{ uri: imageUrl }}
-            className="h-full w-full"
-            resizeMode="cover"
+      <View className="w-full items-center bg-[#fff0f1] py-5">
+        <View className={isDetail ? 'w-36' : 'w-24'}>
+          <ArtistPhoto
+            value={imageUrl}
+            name={String(name)}
+            apiBase={apiBase}
+            label={`${name} 아티스트 이미지`}
+            emptyLabel={`${name} 아티스트 이미지 없음`}
           />
-        ) : (
-          <View accessible accessibilityLabel={`${name} 아티스트 이미지 없음`} className="h-full w-full items-center justify-center bg-rose-50">
-            <Text className="text-4xl font-bold text-kride">{String(name).slice(0, 1)}</Text>
-          </View>
-        )}
+        </View>
       </View>
       <View className="gap-2 p-4">
         <Text className="text-xs font-semibold uppercase text-kride">아티스트</Text>

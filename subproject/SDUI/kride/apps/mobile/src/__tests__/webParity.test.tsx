@@ -33,7 +33,6 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
 
   it('lists the web-only screens and builds their web address', () => {
     expect(Object.keys(WEB_ONLY_SCREENS)).toEqual([
-      'TOUR_EXPLORE',
       'ROUTE_PLANNER',
       'TRIP_LIVE',
       'TRIP_LOG',

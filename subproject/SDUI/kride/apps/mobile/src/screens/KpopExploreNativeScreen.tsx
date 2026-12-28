@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import ArtistPhoto from '../components/ArtistPhoto';
+import KpopTabs from '../components/KpopTabs';
 
 const PAGE_SIZE = 8;
 
@@ -27,6 +29,8 @@ export const fetchArtistPage = async (apiBase: string, query: string, page: numb
 
 type Props = {
   apiBase: string;
+  /** A name searched for on the home screen. */
+  initialQuery?: string;
   onNavigate: (path: string) => void;
 };
 
@@ -36,9 +40,9 @@ type Props = {
  * artist list with "더 보기". The metadata version was a black header and three
  * red buttons; the web draws this page with its own code.
  */
-export default function KpopExploreNativeScreen({ apiBase, onNavigate }: Props) {
-  const [draft, setDraft] = useState('');
-  const [query, setQuery] = useState('');
+export default function KpopExploreNativeScreen({ apiBase, initialQuery = '', onNavigate }: Props) {
+  const [draft, setDraft] = useState(initialQuery);
+  const [query, setQuery] = useState(initialQuery.trim());
   const [state, setState] = useState<State>({ status: 'loading' });
   const [moreBusy, setMoreBusy] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -89,20 +93,7 @@ export default function KpopExploreNativeScreen({ apiBase, onNavigate }: Props) 
     <ScrollView className="flex-1 bg-[#fdfbf7]" contentContainerClassName="px-5 pb-32 pt-16" keyboardShouldPersistTaps="handled">
       <Text className="mb-4 text-2xl font-bold text-kride">KRIDE</Text>
 
-      <View className="mb-5 flex-row border-b border-gray-200" accessibilityRole="tablist">
-        <View accessibilityRole="tab" accessibilityState={{ selected: true }} className="-mb-px flex-row items-center gap-2 border-b-2 border-kride px-3 py-3">
-          <Text className="font-bold text-[#8b0610]">아티스트</Text>
-          {total != null ? (
-            <Text className="rounded-full bg-[#fff0f1] px-2 text-xs font-bold text-[#8b0610]">{String(total)}</Text>
-          ) : null}
-        </View>
-        <Pressable accessibilityRole="tab" className="min-h-12 justify-center px-3" onPress={() => onNavigate('/KPOP_EVENTS')}>
-          <Text className="font-semibold text-gray-500">이벤트</Text>
-        </Pressable>
-        <Pressable accessibilityRole="tab" className="min-h-12 justify-center px-3" onPress={() => onNavigate('/KPOP_PRODUCTS')}>
-          <Text className="font-semibold text-gray-500">상품</Text>
-        </Pressable>
-      </View>
+      <KpopTabs selected="artists" count={total} onNavigate={onNavigate} />
 
       <Text className="text-sm font-bold text-[#8b0610]">K-POP · 아티스트</Text>
       <Text accessibilityRole="header" className="mt-2 text-3xl font-extrabold leading-10 text-gray-900">좋아하는 아티스트를 만나보세요</Text>
@@ -152,7 +143,6 @@ export default function KpopExploreNativeScreen({ apiBase, onNavigate }: Props) 
         <View className="flex-row flex-wrap justify-between">
           {state.items.map((artist) => {
             const name = artistName(artist);
-            const image = artist.imageUrl || artist.image_url;
             return (
               <Pressable
                 key={String(artist.id)}
@@ -161,12 +151,8 @@ export default function KpopExploreNativeScreen({ apiBase, onNavigate }: Props) 
                 className="mb-3 w-[48%] items-center gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-4"
                 onPress={() => onNavigate(`/KPOP_ARTIST_DETAIL?artistId=${encodeURIComponent(String(artist.id))}`)}
               >
-                <View className="h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#fff0f1]">
-                  {image && /^https?:\/\//.test(image) ? (
-                    <Image source={{ uri: image }} className="h-full w-full" resizeMode="cover" accessibilityIgnoresInvertColors />
-                  ) : (
-                    <Text className="text-2xl font-extrabold text-kride">{name.slice(0, 1).toUpperCase()}</Text>
-                  )}
+                <View className="w-24">
+                  <ArtistPhoto value={artist.imageUrl || artist.image_url} name={name} apiBase={apiBase} />
                 </View>
                 <Text className="text-center text-base font-bold text-gray-900" numberOfLines={1}>{name}</Text>
               </Pressable>

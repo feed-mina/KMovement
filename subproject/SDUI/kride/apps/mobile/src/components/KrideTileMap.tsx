@@ -15,6 +15,8 @@ type Props = {
   center?: [number, number];
   markers?: TileMarker[];
   style?: StyleProp<ViewStyle>;
+  /** A course joins its pins with a line; a plain list of places (탐색) does not. */
+  showRoute?: boolean;
 };
 
 export const TILE_SIZE = 256;
@@ -81,7 +83,7 @@ export const layoutTiles = (
   return { zoom: z, tiles, points };
 };
 
-export default function KrideTileMap({ center = [37.5665, 126.978], markers = [], style }: Props) {
+export default function KrideTileMap({ center = [37.5665, 126.978], markers = [], style, showRoute = true }: Props) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [failed, setFailed] = useState(0);
   // center is often a fresh array on every render of the caller, so compare its numbers.
@@ -114,8 +116,8 @@ export default function KrideTileMap({ center = [37.5665, 126.978], markers = []
         />
       ))}
 
-      {layout?.points.slice(1).map((point, index) => {
-        const from = layout.points[index];
+      {(showRoute ? layout?.points.slice(1) : undefined)?.map((point, index) => {
+        const from = layout!.points[index];
         const dx = point.x - from.x;
         const dy = point.y - from.y;
         const length = Math.sqrt(dx * dx + dy * dy);

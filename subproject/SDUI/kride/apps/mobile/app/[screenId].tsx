@@ -11,6 +11,10 @@ import CommunityNativeScreen from '../src/screens/CommunityNativeScreen';
 import { toAppExternalUrl } from '../src/kakaoLogin';
 import { publicApiOrigin, summarizeMobileFailure } from '../src/mobileDiagnostics';
 import LoginNativeScreen from '../src/screens/LoginNativeScreen';
+import HomeNativeScreen from '../src/screens/HomeNativeScreen';
+import KpopEventsNativeScreen from '../src/screens/KpopEventsNativeScreen';
+import TourExploreNativeScreen from '../src/screens/TourExploreNativeScreen';
+import KpopTabs from '../src/components/KpopTabs';
 import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
 import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
@@ -24,6 +28,7 @@ import {
   WEB_ONLY_SCREENS,
   hasDrawableNode,
   introStep,
+  kpopTabOf,
   isLightSurfaceScreen,
   isTravelBotScreen,
   needsWebLogin,
@@ -72,7 +77,7 @@ const normalizeMobileRoute = (rawPath: string) => {
 };
 
 export default function MobileScreen() {
-  const { screenId, artistId, eventId, jobId, region, from, to, q, email, code, returnTo } = useLocalSearchParams<{
+  const { screenId, artistId, eventId, jobId, region, from, to, q, email, code, returnTo, area, category } = useLocalSearchParams<{
     screenId: string;
     artistId?: string;
     eventId?: string;
@@ -84,6 +89,8 @@ export default function MobileScreen() {
     email?: string;
     code?: string;
     returnTo?: string;
+    area?: string;
+    category?: string;
   }>();
   const router = useRouter();
   // Holds the OPEN_POSTCODE callback while the address modal is up; non-null
@@ -165,8 +172,6 @@ export default function MobileScreen() {
         webUrl={webScreenUrl(sid, apiBase)}
         webLogin={needsWebLogin(sid)}
         onHome={goHome}
-        // 블록 기념품은 성지에서 받는 것이라, 성지 탐색 안내에서 미리보기로 들어가게 한다.
-        onBlockPreview={sid === 'TOUR_EXPLORE' ? () => router.push('/BLOCK_PREVIEW' as never) : undefined}
       />
     );
   }
@@ -215,7 +220,27 @@ export default function MobileScreen() {
   }
 
   if (sid === 'KPOP_EXPLORE') {
-    return <KpopExploreNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+    return <KpopExploreNativeScreen key={q || ''} apiBase={apiBase} initialQuery={q || ''} onNavigate={(path) => goTo(path)} />;
+  }
+
+  // The web's landing home, its event feed and its place finder are its own code
+  // too; the metadata versions were a stack of cards, a black box and nothing.
+  if (sid === 'MAIN_PAGE') {
+    return <HomeNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+  if (sid === 'KPOP_EVENTS') {
+    return <KpopEventsNativeScreen key={artistId || ''} apiBase={apiBase} initialArtistId={artistId || ''} onNavigate={(path) => goTo(path)} />;
+  }
+  if (sid === 'TOUR_EXPLORE') {
+    return (
+      <TourExploreNativeScreen
+        key={`${area || ''}/${category || ''}`}
+        apiBase={apiBase}
+        initialArea={area}
+        initialCategory={category}
+        onNavigate={(path) => goTo(path)}
+      />
+    );
   }
 
   // The web draws KPOP_PRODUCTS with its own code (PublicProductCatalogScreen);
@@ -281,6 +306,7 @@ export default function MobileScreen() {
   }
 
   const step = introStep(sid);
+  const kpopTab = kpopTabOf(sid);
   const engine = (
     <DynamicEngine
       metadata={metadata}
@@ -312,6 +338,7 @@ export default function MobileScreen() {
               </View>
             </View>
           ) : null}
+          {kpopTab ? <KpopTabs selected={kpopTab} selectedOpensList onNavigate={(path) => goTo(path)} /> : null}
           <LightSurfaceContext.Provider value={isLightSurfaceScreen(sid)}>
             {step > 0 ? (
               <View className="overflow-hidden rounded-2xl border border-gray-200 bg-white">{engine}</View>

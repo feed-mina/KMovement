@@ -21,7 +21,6 @@ export const LOGIN_REQUIRED_SCREENS: Record<string, string> = {
 };
 
 export const WEB_ONLY_SCREENS: Record<string, string> = {
-  TOUR_EXPLORE: '성지 탐색',
   ROUTE_PLANNER: '코스 만들기',
   TRIP_LIVE: '여행 중 모드',
   TRIP_LOG: '내 여행 기록',
@@ -65,6 +64,15 @@ export const BLOCK_PREVIEW_SCREEN = 'BLOCK_PREVIEW';
 export const INTRO_STEPS = ['KRIDE_INTRO1', 'KRIDE_INTRO2', 'KRIDE_INTRO3', 'KRIDE_INTRO4', 'KRIDE_INTRO5'];
 
 export const isLightSurfaceScreen = (sid: string) => INTRO_STEPS.includes(sid);
+
+/** Metadata-drawn K-POP pages that get the web's 아티스트 · 이벤트 · 상품 tabs on top. */
+const KPOP_TAB_SCREENS: Record<string, 'artists' | 'events' | 'products'> = {
+  KPOP_ARTIST_DETAIL: 'artists',
+  KPOP_EVENT_DETAIL: 'events',
+  KPOP_AI_FIND: 'products',
+  KPOP_AI_RESULT: 'products',
+};
+export const kpopTabOf = (sid: string) => KPOP_TAB_SCREENS[sid];
 
 /** 1-based onboarding step, or 0 when the screen is not an onboarding step. */
 export const introStep = (sid: string) => INTRO_STEPS.indexOf(sid) + 1;

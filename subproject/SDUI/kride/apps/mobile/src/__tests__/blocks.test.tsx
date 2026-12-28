@@ -12,7 +12,7 @@ import {
 import { encodePng, rasterize, renderBlockPng, shade, toBase64 } from '../blocks/blockRaster';
 import BlockViewerNative from '../components/BlockViewerNative';
 import BlockPreviewNativeScreen from '../screens/BlockPreviewNativeScreen';
-import { WebOnlyScreen } from '../screens/NoticeScreens';
+import TourExploreNativeScreen from '../screens/TourExploreNativeScreen';
 import { BLOCK_PREVIEW_SCREEN, WEB_ONLY_SCREENS } from '../screenPolicy';
 
 const one: BlockModel = { id: 'one', name: '한 칸', size: [1, 1, 1], palette: ['#ff0000'], voxels: [[0, 0, 0, 0]] };
@@ -304,15 +304,15 @@ describe('미리보기 화면과 들어가는 길', () => {
     fireEvent.press(screen.getByText('홈으로'));
     expect(onHome).toHaveBeenCalled();
   });
-  it('미리보기는 "웹에서만" 목록에 없고, 성지 탐색 안내에만 들어가는 단추가 생긴다', () => {
+  it('미리보기는 "웹에서만" 목록에 없고, 탐색 화면 아래 단추로 들어간다', async () => {
     expect(BLOCK_PREVIEW_SCREEN).toBe('BLOCK_PREVIEW');
     expect(WEB_ONLY_SCREENS[BLOCK_PREVIEW_SCREEN]).toBeUndefined();
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ data: [] }) })) as unknown as typeof fetch;
     const go = jest.fn();
-    const view = render(<WebOnlyScreen title="성지 탐색" webUrl="" onHome={jest.fn()} onBlockPreview={go} />);
-    fireEvent.press(screen.getByTestId('web-only-block-preview'));
-    expect(go).toHaveBeenCalled();
-    view.unmount();
-    render(<WebOnlyScreen title="혜택함" webUrl="" onHome={jest.fn()} />);
-    expect(screen.queryByTestId('web-only-block-preview')).toBeNull();
+    render(<TourExploreNativeScreen apiBase="https://api.example" onNavigate={go} />);
+    fireEvent.press(await screen.findByText('성지에서 받는 블록 기념품 미리보기'));
+    expect(go).toHaveBeenCalledWith('/BLOCK_PREVIEW');
+    global.fetch = originalFetch;
   });
 });
