@@ -14,13 +14,13 @@ import LoginNativeScreen from '../src/screens/LoginNativeScreen';
 import HomeNativeScreen from '../src/screens/HomeNativeScreen';
 import KpopEventsNativeScreen from '../src/screens/KpopEventsNativeScreen';
 import TourExploreNativeScreen from '../src/screens/TourExploreNativeScreen';
+import TripLiveNativeScreen from '../src/screens/TripLiveNativeScreen';
+import TripLogNativeScreen from '../src/screens/TripLogNativeScreen';
 import KpopTabs from '../src/components/KpopTabs';
 import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
 import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
 import ProfileNativeScreen from '../src/screens/ProfileNativeScreen';
-import TripLiveNativeScreen from '../src/screens/TripLiveNativeScreen';
-import TripLogNativeScreen from '../src/screens/TripLogNativeScreen';
 import { EmptyScreenNotice, LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
 import { LightSurfaceContext } from '../src/tone';
 import {
@@ -209,6 +209,14 @@ export default function MobileScreen() {
     return <ProfileNativeScreen apiBase={apiBase} onNavigate={goTo} />;
   }
 
+  // 여행 중 모드 · 내 여행 기록: the web's own screens too. Neither needs a login; without one the trips stay on the phone.
+  if (sid === 'TRIP_LIVE') {
+    return <TripLiveNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+  if (sid === 'TRIP_LOG') {
+    return <TripLogNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+
   if (sid === 'LOGIN_PAGE') {
     return (
       <LoginNativeScreen
@@ -243,14 +251,6 @@ export default function MobileScreen() {
         onNavigate={(path) => goTo(path)}
       />
     );
-  }
-
-  // 여행 중 모드 · 내 여행 기록: the web's own screens too. Neither needs a login; without one the trips stay on the phone.
-  if (sid === 'TRIP_LIVE') {
-    return <TripLiveNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
-  }
-  if (sid === 'TRIP_LOG') {
-    return <TripLogNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
   }
 
   // The web draws KPOP_PRODUCTS with its own code (PublicProductCatalogScreen);
