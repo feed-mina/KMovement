@@ -96,10 +96,10 @@ class FakeServer(BaseHTTPRequestHandler):
         elif self.path.endswith("/promotions/1/claim"):
             coupon_claims.append({"claimId": 1, "promotionId": 1, "status": "ISSUED"})
             reply = {"data": coupon_claims[0]}
-        elif self.path.endswith("/promotion-coupon_claims/1/use"):
+        elif self.path.endswith("/promotion-claims/1/use"):
             coupon_claims[0]["status"] = "USED"
             reply = {"data": coupon_claims[0]}
-        elif self.path.endswith("/me/promotion-coupon_claims"):
+        elif self.path.endswith("/me/promotion-claims"):
             reply = {"data": coupon_claims}
         elif self.path == "/api/kride/chat":
             if body["acknowledgeUnverifiedConditions"]:
