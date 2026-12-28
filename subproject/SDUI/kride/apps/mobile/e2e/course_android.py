@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""코스 만들기 화면을 로그인한 채로 에뮬레이터에서 써 보는 테스트.
+"""코스 만들기 · 여행 저장 안내 · 혜택함 · 여행봇을 로그인한 채로 에뮬레이터에서 써 보는 테스트.
 
 저장한 장소 코스와 AI 코스는 로그인해야 나오고, AI 코스는 시험 계정과 사용료가 든다. 그래서 진짜 서버 대신
 이 컴퓨터에 작은 가짜 서버를 띄우고, 그 주소(http://10.0.2.2:8787)로 만든 시험용 앱으로 끝까지 눌러 본다.
@@ -49,6 +49,14 @@ COURSE = {
                    "afternoon": {"places": [ai_place("a", "북촌한옥마을", 37.5826, 126.9836, "13:00–17:00")]},
                    "evening": {"places": [ai_place("e", "통인시장", 37.5807, 126.9700, "18:00–21:00")]}}],
 }
+# 진짜 서버는 여행봇 답에 지도에 찍을 곳도 함께 보낸다.
+MARKERS = [{"name": "경복궁", "lat": 37.5796, "lng": 126.9770}, {"name": "북촌한옥마을", "lat": 37.5826, "lng": 126.9836},
+           {"name": "통인시장", "lat": 37.5807, "lng": 126.9700}]
+COUPON = {"id": 1, "kind": "COUPON", "title": "남산 카페 음료 할인", "partnerName": "시험 제휴 매장", "benefit": "음료 10% 할인",
+          "howToUse": "계산할 때 이 화면을 보여 주세요.", "startsAt": "2020-01-01", "endsAt": "2099-12-31", "totalQty": 50, "remainingQty": 42}
+# 예전 버전의 AI 서버는 동의가 필요하다는 말을 코드 없이 문장으로만 보낸다.
+OLD_CONSENT = "영업시간·휴무일 재확인이 필요한 장소를 사용하려면 동의가 필요해요."
+coupon_claims: list[dict] = []
 requests: list[dict] = []
 kept_trip: dict = {}
 
@@ -70,6 +78,7 @@ class FakeServer(BaseHTTPRequestHandler):
                          "auth": self.headers.get("Authorization", ""),
                          "account": self.headers.get("X-Kride-Travel-Account", ""),
                          "trip_key": self.headers.get("X-Kride-Travel-Trip-Key", "")})
+        status = 200
         reply: dict = {"data": []}
         if "/me/sync-status" in self.path:
             reply = {"data": {"protocol": 2}}
@@ -82,11 +91,26 @@ class FakeServer(BaseHTTPRequestHandler):
             if self.command != "GET":
                 kept_trip.update(body, id=1)
             reply = {"data": dict(kept_trip) if self.command != "GET" else [dict(kept_trip)] if kept_trip else []}
+        elif self.path.endswith("/travel/promotions"):
+            reply = {"data": [COUPON]}
+        elif self.path.endswith("/promotions/1/claim"):
+            coupon_claims.append({"claimId": 1, "promotionId": 1, "status": "ISSUED"})
+            reply = {"data": coupon_claims[0]}
+        elif self.path.endswith("/promotion-claims/1/use"):
+            coupon_claims[0]["status"] = "USED"
+            reply = {"data": coupon_claims[0]}
+        elif self.path.endswith("/me/promotion-claims"):
+            reply = {"data": coupon_claims}
+        elif self.path == "/api/kride/chat":
+            if body["acknowledgeUnverifiedConditions"]:
+                reply = {"intent": "itinerary", "reply": "이 코스를 추천해요.", "itinerary": {**COURSE, "mapData": {"markers": MARKERS}}}
+            else:
+                status, reply = 422, {"detail": OLD_CONSENT}
         elif self.path == "/api/kride/recommend/itinerary":
             agreed = body["acknowledgeUnverifiedConditions"]
             reply = COURSE if agreed else {"status": "empty_candidates", "reasonCode": "no_verified_candidates", "itinerary": []}
         data = json.dumps(reply).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -156,6 +180,19 @@ def run(out: Path) -> None:
     cold_start(f"kride://kakao-callback?accessToken=h.{claims}.s")
     wait_ready()
 
+    print("[0] 저장한 여행이 없으면 여행 화면이 닫혀 있고, 안내 창이 코스 만들기로 이끈다")
+    cold_start("kride://MAIN_PAGE")
+    wait_text("좋아하는 K-컬처를 따라", 90)
+    scroll_to("내 여행 목록, 저장한 여행이 없어요")  # 여행 중 모드의 바로 아래 줄이라, 이 칸까지 내리면 둘 다 보인다
+    at = find(dump_xml(), "여행 중 모드, 저장한 여행이 없어요")
+    check(at is not None, "여행 중 모드와 내 여행 목록이 닫혀 있다")
+    screencap(out / "fix_01_home_closed.png")
+    tap(at)
+    wait_text("먼저 여행을 저장해 주세요")
+    screencap(out / "fix_02_save_first.png")
+    tap(scroll_to("코스 만들러 가기"))
+    wait_text("어떤 코스를 받을까요?")
+
     print("[1] 저장한 장소: 탐색의 버튼으로 들어가 계정의 장소를 순서대로 잇고, 여행을 시작해 계정에 저장한다")
     cold_start("kride://TOUR_EXPLORE?category=HOLY")
     wait_text("저장한 3곳으로 코스 만들기", 90)
@@ -186,6 +223,13 @@ def run(out: Path) -> None:
     scroll_to("여행 기록은 내 계정에 저장돼요.")
     screencap(out / "course_03_trip_kept.png")
 
+    cold_start("kride://MAIN_PAGE")
+    wait_text("좋아하는 K-컬처를 따라", 90)
+    scroll_to("내 여행 목록 열기")
+    tap(scroll_to("여행 중 모드 열기"))
+    wait_text("2곳 중 1곳 방문")
+    check(True, "여행을 저장한 뒤에는 홈에서 여행 중 모드가 열린다")
+
     print("[2] 길찾기: 카카오맵 주소를 연다")
     cold_start("kride://ROUTE_PLANNER?from=saved")
     wait_text("1곳이 이날 쉬거나", 90)
@@ -206,6 +250,36 @@ def run(out: Path) -> None:
     screencap(out / "course_08_ai_list.png")
     bodies = [r["body"] for r in sent_to("/recommend/itinerary")]
     check([b["acknowledgeUnverifiedConditions"] for b in bodies] == [False, True], "동의를 누른 뒤에만 동의했다고 보냈다")
+    scroll_to("이 코스로 여행 시작하기")
+    screencap(out / "fix_03_ai_start_trip.png")
+
+    print("[4] 여행봇: 예전 서버가 문장으로만 동의를 물어도 단추가 나오고, 누르면 코스가 나온다")
+    cold_start("kride://KRIDE_FOCUS")
+    wait_text("라이가 취향에 맞는 코스를 준비할게요", 90)
+    tap(scroll_to("서울 하루 코스 추천"))
+    wait_text(OLD_CONSENT)
+    screencap(out / "fix_04_bot_consent.png")
+    tap(scroll_to("확인 필요 장소로 코스 받기"))
+    wait_text("이 코스로 여행 시작하기 · 3곳")
+    screencap(out / "fix_05_bot_course.png")
+    check([r["body"]["acknowledgeUnverifiedConditions"] for r in sent_to("/api/kride/chat")] == [False, True], "단추를 누른 뒤에만 동의했다고 보냈다")
+
+    print("[5] 혜택함: 앱에서 쿠폰을 받고, 한 번 더 물은 뒤 사용 완료로 바꾼다")
+    cold_start("kride://BENEFITS")
+    wait_text("음료 10% 할인", 90)
+    screencap(out / "fix_06_benefits.png")
+    tap(scroll_to("남산 카페 음료 할인 쿠폰 받기"))
+    wait_text("쿠폰을 받았어요")
+    screencap(out / "fix_07_coupon.png")
+    took = sent_to("/promotions/1/claim")[-1]
+    check(took["auth"].startswith("Bearer h.") and took["account"] == "7", "로그인과 회원 번호를 함께 보냈다")
+    tap(scroll_to("매장에서 사용했어요"))
+    wait_text("되돌릴 수 없어요")
+    check(not sent_to("/promotion-claims/1/use"), "한 번 더 누르기 전에는 바꾸지 않는다")
+    screencap(out / "fix_08_confirm.png")
+    tap(scroll_to("네, 사용했어요"))
+    wait_text("사용 완료로 바꿨어요")
+    check(coupon_claims[0]["status"] == "USED", "서버에도 사용 완료로 남았다")
 
 
 def main() -> int:
@@ -224,7 +298,9 @@ def main() -> int:
     except Failed as error:
         screencap(out / "course_failed.png")
         (out / "course_failed.xml").write_text(dump_xml(), encoding="utf-8")
-        (out / "logcat.txt").write_text(adb("logcat", "-d", "-t", "3000").stdout.decode("utf-8", "replace"), encoding="utf-8")
+        log = adb("logcat", "-d", "-t", "3000").stdout.decode("utf-8", "replace")
+        (out / "logcat.txt").write_text(log, encoding="utf-8")
+        print("앱이 남긴 말:", *[line for line in log.splitlines() if "ReactNativeJS" in line or "NativeResponse" in line][-15:], sep="\n  ")
         print(json.dumps(requests[-12:], ensure_ascii=False, indent=1))
         print(f"::error::코스 만들기 테스트 불합격: {error}")
         return 1

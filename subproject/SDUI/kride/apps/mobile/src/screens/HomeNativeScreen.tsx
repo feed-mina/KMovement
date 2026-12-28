@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSessionStore } from '@kride/core';
+import { useTripGate } from '../components/TripGate';
 import { FEATURED_AREAS, resolveHomeSearch } from '../travelAreas';
 
 type Props = { apiBase: string; onNavigate: (path: string) => void };
@@ -31,16 +32,11 @@ const TILES: Tile[] = [
 const APP_TOOLS: Tile[] = [
   { path: '/KRIDE_FOCUS', icon: '🧭', title: '여행봇', note: '물어보고 코스 받기' },
   { path: '/TRIP_LIVE', icon: '📍', title: '여행 중 모드', note: '다음 장소 · 비 · 웨이팅 대체' },
-  { path: '/TRIP_LOG', icon: '📒', title: '내 여행 기록', note: '다녀옴 · 건너뜀 · 메모' },
-  { path: '/KRIDE_MY_LIST', icon: '♥', title: '내 여행 목록', note: '저장한 코스 다시 보기' },
+  { path: '/TRIP_LOG', icon: '📒', title: '내 여행 목록', note: '다녀옴 · 건너뜀 · 메모' },
   { path: '/AI_ENGLISH_CHAT_PAGE', icon: '🗣', title: 'AI 언어 채팅', note: '영어 · 일본어 · 한국어' },
   { path: '/COMMUNITY_LIST', icon: '💬', title: '커뮤니티', note: '다른 팬의 여행 이야기' },
+  { path: '/BENEFITS', icon: '🎁', title: '혜택함', note: '쿠폰 · 샘플' },
   { path: '/BLOCK_PREVIEW', icon: '🧱', title: '블록 기념품', note: '미리보기' },
-];
-
-/** Pages the app can only hand over to the web; the arrow and the heading say so before the press. */
-const WEB_TOOLS = [
-  { path: '/BENEFITS', title: '혜택함', note: '쿠폰 · 샘플' },
 ];
 
 /** The real count, or the plain note while loading and on failure; never a made-up 0 (web HomeLiveCount). */
@@ -64,22 +60,24 @@ const LiveNote = ({ tile, apiBase }: { tile: Tile; apiBase: string }) => {
   return <Text className="text-xs leading-4 text-gray-600" numberOfLines={2}>{note}</Text>;
 };
 
-const TileGrid = ({ tiles, apiBase, onNavigate }: { tiles: Tile[] } & Props) => (
+type GridProps = { tiles: Tile[]; closed?: (path: string) => boolean } & Props;
+
+const TileGrid = ({ tiles, apiBase, onNavigate, closed = () => false }: GridProps) => (
   <View className="flex-row flex-wrap justify-between">
     {tiles.map((tile) => (
       <Pressable
         key={tile.path}
         accessibilityRole="button"
-        accessibilityLabel={`${tile.title} 열기`}
-        className="mb-3 min-h-20 w-[48.5%] flex-row items-center gap-3 rounded-2xl border border-gray-200 bg-white px-3 py-3"
+        accessibilityLabel={closed(tile.path) ? `${tile.title}, 저장한 여행이 없어요` : `${tile.title} 열기`}
+        className={`mb-3 min-h-20 w-[48.5%] flex-row items-center gap-3 rounded-2xl border border-gray-200 px-3 py-3 ${closed(tile.path) ? 'bg-gray-100' : 'bg-white'}`}
         onPress={() => onNavigate(tile.path)}
       >
-        <View className="h-11 w-11 items-center justify-center rounded-full bg-[#fff0f1]">
+        <View className={`h-11 w-11 items-center justify-center rounded-full ${closed(tile.path) ? 'bg-gray-200 opacity-50' : 'bg-[#fff0f1]'}`}>
           <Text className="text-xl text-kride" accessibilityElementsHidden importantForAccessibility="no">{tile.icon}</Text>
         </View>
         <View className="flex-1 gap-0.5">
-          <Text className="text-base font-bold text-gray-900" numberOfLines={1}>{tile.title}</Text>
-          <LiveNote tile={tile} apiBase={apiBase} />
+          <Text className={`text-base font-bold ${closed(tile.path) ? 'text-gray-600' : 'text-gray-900'}`} numberOfLines={1}>{tile.title}</Text>
+          {closed(tile.path) ? <Text className="text-xs leading-4 text-gray-600">저장한 여행이 없어요</Text> : <LiveNote tile={tile} apiBase={apiBase} />}
         </View>
       </Pressable>
     ))}
@@ -100,6 +98,7 @@ export default function HomeNativeScreen({ apiBase, onNavigate }: Props) {
   const isLoggedIn = useSessionStore((s) => s.isLoggedIn);
   const isHydrated = useSessionStore((s) => s.isHydrated);
   const [value, setValue] = useState('');
+  const trips = useTripGate({ apiBase, onNavigate });
   const submit = () => onNavigate(resolveHomeSearch(value));
 
   return (
@@ -169,12 +168,12 @@ export default function HomeNativeScreen({ apiBase, onNavigate }: Props) {
         <View className="mt-4 gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3">
           <Text className="text-sm font-bold text-gray-900">이어서 하기</Text>
           <View className="flex-row flex-wrap gap-2">
-            {([['/KPOP_SAVED_ITEMS', '저장한 후보'], ['/KRIDE_MY_LIST', '내 여행 목록'], ['/MY_PAGE', '내 정보']] as const).map(([path, label]) => (
+            {([['/KPOP_SAVED_ITEMS', '저장한 후보'], ['/TRIP_LOG', '내 여행 목록'], ['/MY_PAGE', '내 정보']] as const).map(([path, label]) => (
               <Pressable
                 key={path}
                 accessibilityRole="button"
                 className="min-h-11 justify-center rounded-full border border-gray-300 px-4"
-                onPress={() => onNavigate(path)}
+                onPress={() => trips.open(path)}
               >
                 <Text className="font-semibold text-gray-800">{label}</Text>
               </Pressable>
@@ -203,25 +202,8 @@ export default function HomeNativeScreen({ apiBase, onNavigate }: Props) {
       </View>
 
       <Heading>여행을 더 즐겁게</Heading>
-      <TileGrid tiles={APP_TOOLS} apiBase={apiBase} onNavigate={onNavigate} />
-
-      <Heading>웹에서 이어서 쓰기</Heading>
-      <View className="rounded-2xl border border-gray-200 bg-white px-4">
-        {WEB_TOOLS.map((tool, index) => (
-          <Pressable
-            key={tool.path}
-            accessibilityRole="button"
-            className={`min-h-14 flex-row items-center justify-between gap-3 py-3 ${index ? 'border-t border-gray-100' : ''}`}
-            onPress={() => onNavigate(tool.path)}
-          >
-            <View className="flex-1">
-              <Text className="text-base font-semibold text-gray-900">{tool.title}</Text>
-              <Text className="text-xs text-gray-600">{tool.note}</Text>
-            </View>
-            <Text className="text-lg text-gray-500" accessibilityElementsHidden importantForAccessibility="no">↗</Text>
-          </Pressable>
-        ))}
-      </View>
+      <TileGrid tiles={APP_TOOLS} apiBase={apiBase} onNavigate={trips.open} closed={trips.closed} />
+      {trips.notice}
     </ScrollView>
   );
 }

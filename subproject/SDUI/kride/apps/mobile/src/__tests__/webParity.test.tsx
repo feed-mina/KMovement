@@ -28,7 +28,6 @@ const jsonResponse = (status: number, body: unknown) =>
 describe('screen policy (2026-12-14 app/web diff guide)', () => {
   it('keeps the AI find page out of the login-only list for now', () => {
     expect(Object.keys(LOGIN_REQUIRED_SCREENS)).toEqual([
-      'KRIDE_MY_LIST',
       'MY_PAGE',
       'KPOP_SAVED_ITEMS',
       'AI_ENGLISH_CHAT_PAGE',
@@ -40,14 +39,13 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
 
   it('lists the web-only screens and builds their web address', () => {
     expect(Object.keys(WEB_ONLY_SCREENS)).toEqual([
-      'BENEFITS',
       'BLOCK_BOOK',
       'BLOCK_PHOTO',
     ]);
     expect(needsWebLogin('BLOCK_PHOTO')).toBe(true);
     expect(needsWebLogin('BLOCK_BOOK')).toBe(false);
-    expect(webScreenUrl('BENEFITS', 'https://api.example/')).toBe('https://api.example/view/BENEFITS');
-    expect(webScreenUrl('BENEFITS', 'not a url')).toBe('');
+    expect(webScreenUrl('BLOCK_BOOK', 'https://api.example/')).toBe('https://api.example/view/BLOCK_BOOK');
+    expect(webScreenUrl('BLOCK_BOOK', 'not a url')).toBe('');
   });
 
   it('has the web tab order and hides the bar on onboarding steps only', () => {
@@ -150,8 +148,8 @@ describe('notice screens', () => {
   });
 
   it('explains a web-only page and offers the web version', () => {
-    render(<WebOnlyScreen title="혜택함" webUrl="https://web.example/view/BENEFITS" onHome={jest.fn()} />);
-    expect(screen.getByText('혜택함은 앱에서 준비 중이에요')).toBeTruthy();
+    render(<WebOnlyScreen title="블록 도안책" webUrl="https://web.example/view/BLOCK_BOOK" onHome={jest.fn()} />);
+    expect(screen.getByText('블록 도안책은 앱에서 준비 중이에요')).toBeTruthy();
     expect(screen.getByText('웹에서 열기')).toBeTruthy();
   });
 });

@@ -12,6 +12,7 @@ import CommunityNativeScreen from '../src/screens/CommunityNativeScreen';
 import { toAppExternalUrl } from '../src/kakaoLogin';
 import { publicApiOrigin, summarizeMobileFailure } from '../src/mobileDiagnostics';
 import LoginNativeScreen from '../src/screens/LoginNativeScreen';
+import BenefitsNativeScreen from '../src/screens/BenefitsNativeScreen';
 import HomeNativeScreen from '../src/screens/HomeNativeScreen';
 import KpopEventsNativeScreen from '../src/screens/KpopEventsNativeScreen';
 import TourExploreNativeScreen from '../src/screens/TourExploreNativeScreen';
@@ -36,6 +37,7 @@ import {
   kpopTabOf,
   isLightSurfaceScreen,
   isTravelBotScreen,
+  isTripListScreen,
   needsWebLogin,
   webScreenUrl,
 } from '../src/screenPolicy';
@@ -57,6 +59,7 @@ const MOBILE_ROUTE_ALIASES: Record<string, string> = {
   '/tutorial': '/TUTORIAL_PAGE',
   '/community': '/COMMUNITY_LIST',
   '/CHAT': '/KRIDE_CHAT',
+  '/KRIDE_MY_LIST': '/TRIP_LOG',
 };
 
 /** The Kakao authorize URL the LOGIN_PAGE metadata carries on its kakao button, if any. */
@@ -217,8 +220,13 @@ export default function MobileScreen() {
   if (sid === 'TRIP_LIVE') {
     return <TripLiveNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
   }
-  if (sid === 'TRIP_LOG') {
+  if (isTripListScreen(sid)) {
     return <TripLogNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+
+  // 혜택함: the list is public; taking a coupon needs the login and the screen says so.
+  if (sid === 'BENEFITS') {
+    return <BenefitsNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
   }
 
   if (sid === 'LOGIN_PAGE') {

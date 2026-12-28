@@ -410,10 +410,10 @@ describe('TRIP_LIVE screen', () => {
   it('explains how to start when there is no trip', async () => {
     const onNavigate = await show();
     expect(screen.getByText('진행 중인 여행이 없어요')).toBeTruthy();
-    fireEvent.press(screen.getByText('여행봇에서 코스 받기'));
-    fireEvent.press(screen.getByText('내 여행 기록'));
+    fireEvent.press(screen.getByText('코스 만들러 가기'));
+    fireEvent.press(screen.getByText('내 여행 목록'));
     fireEvent.press(screen.getByText('로그인하고 내 계정의 여행 보기'));
-    expect(onNavigate.mock.calls.map(([path]) => path)).toEqual(['/KRIDE_FOCUS', '/TRIP_LOG', '/LOGIN_PAGE?returnTo=%2FTRIP_LIVE']);
+    expect(onNavigate.mock.calls.map(([path]) => path)).toEqual(['/ROUTE_PLANNER', '/TRIP_LOG', '/LOGIN_PAGE?returnTo=%2FTRIP_LIVE']);
   });
 
   it('offers an unfinished trip that was started somewhere else', async () => {

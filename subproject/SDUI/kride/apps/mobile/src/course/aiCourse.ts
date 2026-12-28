@@ -62,6 +62,10 @@ const httpProblem = (status: number, code: string | undefined, consent: boolean)
   return { title: 'AI 코스를 불러오지 못했어요', text: '추천 서버에 문제가 있어요. 잠시 후 다시 시도해 주세요.', next: 'retry' };
 };
 
+/** Older course servers refuse with a plain sentence; the one that asks for the consent names it. */
+export const refusalCode = (detail: unknown): string | undefined =>
+  typeof detail === 'string' ? (detail.includes('동의') ? 'consent_required' : undefined) : (detail as { code?: string } | null)?.code;
+
 /** An answer that arrived but holds no course; undefined when it is fine. */
 export const emptyProblem = (result: any, consent: boolean): AiProblem | undefined => {
   const reason = result?.reasonCode;
@@ -70,7 +74,7 @@ export const emptyProblem = (result: any, consent: boolean): AiProblem | undefin
   if (reason === 'budget_no_combination') return { title: NO_COURSE, text: '방문비 범위에 맞는 장소가 없었어요. 최소 방문비를 낮추거나 최대 방문비를 높여 주세요.', next: 'conditions' };
   if (reason === 'no_open_slot') return { title: NO_COURSE, text: '그날 오전·오후·저녁에 문을 여는 장소가 부족했어요. 날짜를 바꿔 주세요.', next: 'conditions' };
   if (reason === 'catalog_changed') return { title: NO_COURSE, text: '만드는 사이에 장소 정보가 바뀌었어요. 한 번 더 받아 주세요.', next: 'retry' };
-  if (result?.status === 'empty_candidates' || result?.status === 'empty_result') return { title: NO_COURSE, text: '조건에 맞는 장소가 아직 부족해요. 지역이나 목적을 바꿔 보세요.', next: 'conditions' };
+  if (result?.status === 'empty_candidates' || result?.status === 'empty_result') return { title: NO_COURSE, text: '조건에 맞는 장소가 아직 부족해요. 지역이나 목적을 바꾸거나, 기본 코스를 받아 보세요.', next: 'basic' };
   return undefined;
 };
 
@@ -86,7 +90,7 @@ export const requestAiCourse = async (apiBase: string, conditions: AiConditions,
     });
     if (!response.ok) {
       const body = await response.json().catch(() => null);
-      throw new HttpError(response.status, body?.detail?.code);
+      throw new HttpError(response.status, refusalCode(body?.detail));
     }
     const result = await response.json();
     const problem = emptyProblem(result, conditions.consent);

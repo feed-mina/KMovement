@@ -73,7 +73,7 @@ export function TripsEmpty({ title, text, first = [], guest, onNavigate, childre
       <Text accessibilityRole="header" className="text-center text-xl font-bold text-gray-900">{title}</Text>
       <Text className="text-center text-base leading-6 text-gray-600">{text}</Text>
       {first}
-      <TripButton label="여행봇에서 코스 받기" primary={first.length === 0} onPress={() => onNavigate('/KRIDE_FOCUS')} />
+      <TripButton label="코스 만들러 가기" primary={first.length === 0} onPress={() => onNavigate('/ROUTE_PLANNER')} />
       {children}
       {guest ? <TripButton label="로그인하고 내 계정의 여행 보기" onPress={() => onNavigate(`/LOGIN_PAGE?returnTo=${encodeURIComponent(guest)}`)} /> : null}
     </View>

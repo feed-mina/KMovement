@@ -17,6 +17,7 @@ import { authFetch, useOnboardingStore } from '@kride/core';
 import KrideMap from '../components/KrideMap';
 import NativeItineraryLoadingPanel from '../components/NativeItineraryLoadingPanel';
 import { ArrivalCardLeaf } from '../arrivalCard';
+import { refusalCode } from '../course/aiCourse';
 import { startTrip } from '../travel/tripStore';
 import { placesOfCourse, todayInSeoul, type TripPlace } from '../travel/trips';
 
@@ -41,6 +42,10 @@ type ChatMessage = {
   consentFor?: string;
   /** Words on that consent button. */
   consentLabel?: string;
+  /** The course of the 5 steps needs that OK; the button makes the course again with it. */
+  courseConsent?: boolean;
+  /** Where the person can fix what stopped the course. */
+  link?: { label: string; path: string };
 };
 type ChatPayload = {
   intent?: string;
@@ -82,6 +87,7 @@ export const buildNativeItineraryRequest = (input: {
   purposes: string[];
   budget: { min: number; max: number };
   visitDate?: string;
+  consent?: boolean;
 }) => ({
   duration: DURATION_LABEL[input.duration ?? 'day'] ?? '당일치기',
   artists: input.artists.map((a) => a.name),
@@ -91,7 +97,7 @@ export const buildNativeItineraryRequest = (input: {
   budget: { min: Math.round(input.budget.min), max: Math.round(input.budget.max) },
   visitDate: input.visitDate ?? seoulToday(),
   responseLocale: 'ko' as const,
-  acknowledgeUnverifiedConditions: false,
+  acknowledgeUnverifiedConditions: input.consent === true,
 });
 
 /** Plain Korean for the course server's refusals, close to the web's itineraryErrorMessage. */
@@ -100,9 +106,27 @@ export const itineraryFailureText = (status: number, code?: string) => {
   if (status === 403) return '지금은 허용된 시험 계정만 AI 코스를 쓸 수 있어요.';
   if (status === 429) return '오늘 쓸 수 있는 추천 횟수를 다 썼어요. 잠시 후 다시 시도해 주세요.';
   if (status === 422 && code === 'unsupported_conditions') return '지역은 한 곳만 골라 주세요. 기간은 당일치기·1박2일·2박3일 중에서 골라요.';
-  if (status === 422 && code === 'consent_required') return '조건을 확인한 장소가 부족해요. 웹의 코스 만들기에서 확인 칸에 동의하면 받을 수 있어요.';
+  if (status === 422 && code === 'consent_required') return '조건을 확인한 장소가 부족해요. 영업시간을 아직 확인하지 않은 장소까지 쓰면 코스를 받을 수 있어요. 가기 전에 영업 여부를 꼭 확인해 주세요.';
   if (status === 422) return '여행 조건을 다시 골라 주세요.';
   return '코스를 바로 만들지 못했어요. 여행봇에서 다시 요청할 수 있어요.';
+};
+
+/** Why the server refused. An answer that cannot be read leaves a line in the phone's log, as the screen can only say "try again". */
+const readProblem = async (response: Response) => {
+  try {
+    return await response.json();
+  } catch (error) {
+    console.warn(`refusal ${response.status} could not be read: ${String(error)}`);
+    return null;
+  }
+};
+
+/** The button under a refused course, so the message never is the end of the road. */
+const failureLink = (status: number): ChatMessage['link'] => {
+  if (status === 401) return { label: '로그인하기', path: `/LOGIN_PAGE?returnTo=${encodeURIComponent('/KRIDE_FOCUS')}` };
+  if (status === 422) return { label: '조건 다시 고르기', path: '/ROUTE_PLANNER?from=ai' };
+  // Other conditions would not help; the 기본 코스 needs no AI.
+  return { label: '기본 코스 보기', path: '/ROUTE_PLANNER' };
 };
 
 class HttpFailure extends Error {
@@ -317,6 +341,8 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
   const [isSending, setIsSending] = useState(false);
   const [isItineraryLoading, setIsItineraryLoading] = useState(autoGenerate && hasPreferences);
   const [itineraryError, setItineraryError] = useState<string | null>(null);
+  // The person agreed to places with unconfirmed hours for the course of the 5 steps.
+  const [courseConsent, setCourseConsent] = useState(false);
   // What the map badge says after a chat answer that drew nothing.
   const [mapNote, setMapNote] = useState<string | null>(null);
   // The course the map shows now; recommended places are not a course, so they clear it.
@@ -345,6 +371,17 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
     let disposed = false;
     const timeout = setTimeout(() => controller.abort(), 120_000);
 
+    /** The badge on the map says it in a few words; the bot says the rest, with a button to go on. */
+    const explain = (badge: string, message: Omit<ChatMessage, 'id' | 'role'>) => {
+      setItineraryError(badge);
+      setMessages((current) => [...current, { id: messageId(), role: 'assistant', ...message }]);
+    };
+    const askConsent = () => explain('확인된 장소 부족', {
+      text: itineraryFailureText(422, 'consent_required'),
+      courseConsent: true,
+      consentLabel: UNVERIFIED_CONSENT_LABEL,
+    });
+
     const generate = async () => {
       setIsItineraryLoading(true);
       setItineraryError(null);
@@ -360,12 +397,13 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
             regions: selectedRegions,
             purposes,
             budget,
+            consent: courseConsent,
           })),
           signal: controller.signal,
         });
         if (!response.ok) {
-          const problem = await response.json().catch(() => null);
-          throw new HttpFailure(response.status, problem?.detail?.code);
+          const problem = await readProblem(response);
+          throw new HttpFailure(response.status, refusalCode(problem?.detail));
         }
 
         const json = await response.json();
@@ -384,21 +422,25 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
         }
         // An empty course used to leave the badge on "추천 동선 준비 중" for good.
         if (!disposed && nextMarkers.length === 0) {
-          setItineraryError(
-            CONSENT_CAN_HELP.has(String(payload?.reasonCode ?? ''))
-              ? '확인된 장소 부족 · 여행봇에 물어보세요'
-              : '코스를 못 찾았어요 · 여행봇에 물어보세요',
-          );
+          const reason = String(payload?.reasonCode ?? '');
+          if (!courseConsent && CONSENT_CAN_HELP.has(reason)) askConsent();
+          else explain('코스를 못 찾았어요', { text: `코스를 못 찾았어요. ${EMPTY_REASON[reason] ?? '고른 조건에 맞는 장소가 아직 부족해요.'}`, error: true, link: failureLink(422) });
         }
       } catch (error) {
         if (disposed) return;
-        setItineraryError(
-          error instanceof Error && error.name === 'AbortError'
+        if (!courseConsent && error instanceof HttpFailure && error.status === 422 && error.code === 'consent_required') {
+          askConsent();
+          return;
+        }
+        explain('코스를 못 만들었어요', {
+          text: error instanceof Error && error.name === 'AbortError'
             ? '코스 생성 시간이 길어졌어요. 여행봇에서 다시 요청해 주세요.'
             : error instanceof HttpFailure
               ? itineraryFailureText(error.status, error.code)
               : '코스를 바로 만들지 못했어요. 여행봇에서 다시 요청할 수 있어요.',
-        );
+          error: true,
+          link: failureLink(error instanceof HttpFailure ? error.status : 0),
+        });
       } finally {
         if (!disposed) setIsItineraryLoading(false);
         clearTimeout(timeout);
@@ -412,7 +454,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [apiBase, autoGenerate, budget, duration, hasPreferences, purposes, selectedArtists, selectedRegions]);
+  }, [apiBase, autoGenerate, budget, courseConsent, duration, hasPreferences, purposes, selectedArtists, selectedRegions]);
 
   const send = useCallback(async (rawText: string, consent = false) => {
     const text = rawText.trim();
@@ -439,10 +481,10 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
         signal: controller.signal,
       });
       if (!response.ok) {
-        const problem = await response.json().catch(() => null);
-        if (response.status === 422 && problem?.detail?.code === 'consent_required') {
+        const problem = await readProblem(response);
+        if (!consent && response.status === 422 && refusalCode(problem?.detail) === 'consent_required') {
           // The server says why (no artist-linked place, or only places with unconfirmed hours).
-          const serverText = placeText(problem?.detail?.message);
+          const serverText = placeText(problem?.detail?.message) ?? placeText(problem?.detail);
           const artistCase = serverText?.includes('아티스트') ?? false;
           setMessages((current) => [...current, {
             id: pendingId,
@@ -479,6 +521,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
             ? chatFailureText(error.status, error.problem)
             : '여행봇 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
         error: true,
+        link: error instanceof HttpFailure ? failureLink(error.status) : undefined,
       }]);
     } finally {
       clearTimeout(timeout);
@@ -595,11 +638,16 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
                       </View>
                     ) : null}
                     {item.notice ? <Text style={styles.courseNotice}>{item.notice}</Text> : null}
-                    {item.consentFor ? (
+                    {item.link && onNavigate ? (
+                      <Pressable accessibilityRole="button" onPress={() => onNavigate(item.link!.path)} style={styles.consentButton}>
+                        <Text style={styles.consentButtonText}>{item.link.label}</Text>
+                      </Pressable>
+                    ) : null}
+                    {item.consentFor || (item.courseConsent && !courseConsent) ? (
                       <Pressable
                         accessibilityRole="button"
                         disabled={isSending}
-                        onPress={() => void send(item.consentFor ?? '', true)}
+                        onPress={() => (item.consentFor ? void send(item.consentFor, true) : setCourseConsent(true))}
                         style={styles.consentButton}
                       >
                         <Text style={styles.consentButtonText}>{item.consentLabel ?? '일반 장소로 코스 받기'}</Text>
@@ -624,7 +672,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
                 ) : undefined}
               />
 
-              {messages.length === 0 ? (
+              {!messages.some((message) => message.role === 'user') ? (
                 <View accessibilityLabel="추천 질문" style={styles.suggestions}>
                   {SUGGESTIONS.map((suggestion) => (
                     <Pressable key={suggestion} onPress={() => void send(suggestion)} style={styles.suggestionChip}>

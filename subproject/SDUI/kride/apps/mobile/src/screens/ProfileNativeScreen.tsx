@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useTripGate } from '../components/TripGate';
 import { authFetch, useSessionStore } from '@kride/core';
 
 /** Same three tiles as the web profile (AuthFlowScreen.tsx SAVED_KINDS). */
@@ -72,6 +73,7 @@ type Props = {
  */
 export default function ProfileNativeScreen({ apiBase, onNavigate }: Props) {
   const sessionUser = useSessionStore((s) => s.user);
+  const trips = useTripGate({ apiBase, onNavigate });
   const [profile, setProfile] = useState<ProfileInfo | null>(null);
   const [counts, setCounts] = useState<SavedCounts>(EMPTY_COUNTS);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -151,7 +153,7 @@ export default function ProfileNativeScreen({ apiBase, onNavigate }: Props) {
         </View>
 
         <View className="border-t border-gray-100">
-          <MenuRow label="내 여행" onPress={() => onNavigate('/TRIP_LOG')} />
+          <MenuRow label="내 여행" onPress={() => trips.open('/TRIP_LOG')} />
           <MenuRow label="내 목록 보기" onPress={() => onNavigate('/KPOP_SAVED_ITEMS')} />
           <MenuRow label="홈으로" onPress={() => onNavigate('/MAIN_PAGE')} />
         </View>
@@ -186,6 +188,7 @@ export default function ProfileNativeScreen({ apiBase, onNavigate }: Props) {
           )}
         </View>
       </View>
+      {trips.notice}
     </ScrollView>
   );
 }
