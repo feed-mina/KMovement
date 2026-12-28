@@ -30,6 +30,8 @@ HERE = Path(__file__).resolve().parent
 # 주소에 값이 있어야 열리는 상세 화면(앱만). (화면ID, 주소 값, 설명, 자료가 오면 보이는 글자)
 DETAIL_SCREENS = [
     ("KPOP_ARTIST_DETAIL", "artistId=bts", "아티스트 상세", "공식 채널"),
+    ("ROUTE_PLANNER", "from=saved", "코스 만들기 · 저장한 장소(로그인 전)", "로그인하면 저장한 장소로"),
+    ("ROUTE_PLANNER", "from=ai", "코스 만들기 · AI 코스 조건", "방문 날짜"),
 ]
 
 
@@ -303,7 +305,12 @@ def main() -> int:
     screens = [(sid, desc, "", "") for sid, desc in load_screens(Path(args.screens))]
     screens += [(sid, desc, query, word) for sid, query, desc, word in DETAIL_SCREENS]
     main_texts: list[str] = []
+    opened: set[str] = set()
     for i, (sid, desc, query, word) in enumerate(screens, 1):
+        # 같은 화면을 다른 주소 값으로 또 열면 이름을 나눠 적는다(예: ROUTE_PLANNER?from=saved).
+        key = f"{sid}?{query}" if sid in opened else sid
+        opened.add(sid)
+        name = re.sub(r"\W+", "_", key)
         uri = None if sid == "MAIN_PAGE" else f"kride://{sid}" + (f"?{query}" if query else "")
         cold_start(uri)
         status, xml, secs = wait_ready()
@@ -328,28 +335,28 @@ def main() -> int:
             status = "same_as_main"
         if status == "ok" and is_blank(texts):
             status = "blank"
-        top = out / f"{i:02d}_{sid}.png"
+        top = out / f"{i:02d}_{name}.png"
         screencap(top)
         files = [top.name]
         hidden = invisible_texts(xml, top) if status == "ok" else []
         if status == "ok":
             swipe_up(w, h)
-            more = out / f"{i:02d}_{sid}_scrolled.png"
+            more = out / f"{i:02d}_{name}_scrolled.png"
             screencap(more)
             files.append(more.name)
-        (out / f"{i:02d}_{sid}.xml").write_text(xml, encoding="utf-8")
-        entry = {"index": i, "screen": sid, "desc": desc, "status": status,
+        (out / f"{i:02d}_{name}.xml").write_text(xml, encoding="utf-8")
+        entry = {"index": i, "screen": key, "desc": desc, "status": status,
                  "seconds": round(secs, 1), "texts": texts[:60], "invisible": hidden, "files": files, "retried": retried}
         results["screens"].append(entry)
-        print(f"[화면] {sid:18s} {status:14s} {secs:5.1f}초 글자 {len(texts)}개 안보임 {len(hidden)}개 :: {' | '.join(texts[:8])}")
+        print(f"[화면] {key:18s} {status:14s} {secs:5.1f}초 글자 {len(texts)}개 안보임 {len(hidden)}개 :: {' | '.join(texts[:8])}")
         if hidden:
             print(f"       안 보이는 글자: {' | '.join(hidden[:8])}")
         if status == "crashed":
-            save_crash(out / f"{i:02d}_{sid}_crash.txt")
+            save_crash(out / f"{i:02d}_{name}_crash.txt")
         if status != "ok":
             # 멈춤·빈 화면 원인을 보려고 그때의 기기 기록을 남긴다.
             log = adb("logcat", "-d", "-t", "1500", timeout=30).stdout.decode("utf-8", "replace")
-            (out / f"{i:02d}_{sid}_logcat.txt").write_text(log, encoding="utf-8")
+            (out / f"{i:02d}_{name}_logcat.txt").write_text(log, encoding="utf-8")
 
     # 2) 첫 화면 버튼 하나씩 누르기 (처음 보이는 곳 + 한 번 내린 곳)
     cold_start()

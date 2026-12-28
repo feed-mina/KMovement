@@ -64,7 +64,7 @@ describe('HomeNativeScreen', () => {
     fireEvent.press(screen.getByText('조건만 고르고 코스 받기'));
     fireEvent.press(screen.getByLabelText('커뮤니티 열기'));
     fireEvent.press(screen.getByText('AI 영어 채팅'));
-    expect(go.mock.calls.map((call) => call[0])).toEqual(['/KPOP_EXPLORE?q=IVE', '/KRIDE_INTRO1', '/COMMUNITY_LIST', '/AI_ENGLISH_CHAT_PAGE']);
+    expect(go.mock.calls.map((call) => call[0])).toEqual(['/KPOP_EXPLORE?q=IVE', '/ROUTE_PLANNER', '/COMMUNITY_LIST', '/AI_ENGLISH_CHAT_PAGE']);
   });
 
   it('leaves the plain note in place when a count cannot be read', async () => {

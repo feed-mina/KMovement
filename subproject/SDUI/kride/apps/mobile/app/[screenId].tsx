@@ -19,6 +19,7 @@ import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
 import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
 import ProfileNativeScreen from '../src/screens/ProfileNativeScreen';
+import RoutePlannerNativeScreen from '../src/screens/RoutePlannerNativeScreen';
 import { EmptyScreenNotice, LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
 import { LightSurfaceContext } from '../src/tone';
 import {
@@ -241,6 +242,11 @@ export default function MobileScreen() {
         onNavigate={(path) => goTo(path)}
       />
     );
+  }
+
+  // 코스 만들기: ?from=saved opens on 저장한 장소, the web's own address for it.
+  if (sid === 'ROUTE_PLANNER') {
+    return <RoutePlannerNativeScreen key={from || ''} apiBase={apiBase} initialMode={from} onNavigate={(path) => goTo(path)} />;
   }
 
   // The web draws KPOP_PRODUCTS with its own code (PublicProductCatalogScreen);
