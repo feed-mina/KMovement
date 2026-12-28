@@ -1,6 +1,5 @@
-import { authFetch, useSessionStore } from '@kride/core';
 import { TRAVEL_AREAS } from '../travelAreas';
-import { formatClock, type CourseStop as SavedStop, type SavedPlace, type VisitHours } from './savedCourse';
+import type { SavedPlace, VisitHours } from './savedCourse';
 import type { TourRow } from './courseStops';
 
 /** Server calls of the course builder. The addresses and bodies are the web's. */
@@ -30,12 +29,6 @@ export const fetchTourCourse = async (apiBase: string, region: string): Promise<
   return { rows: rows.slice(0, 12), fallback: true };
 };
 
-/** The server refuses the call when this is not the account the login belongs to, so accounts never mix. */
-const accountHeader = (): Record<string, string> => {
-  const account = useSessionStore.getState().user?.userSqno;
-  return account ? { 'X-Kride-Travel-Account': String(account) } : {};
-};
-
 const HOURS_LIMIT = 30; // what one /visit-hours call answers for
 
 export const fetchVisitHours = async (apiBase: string, places: SavedPlace[]): Promise<Record<string, VisitHours>> => {
@@ -53,36 +46,4 @@ export const fetchVisitHours = async (apiBase: string, places: SavedPlace[]): Pr
     }),
   );
   return Object.assign({}, ...answers);
-};
-
-/** The server keeps up to this many stops in one trip. */
-export const TRIP_STOP_LIMIT = 40;
-
-/** The server's shape for a retry-safe key: sending the same key twice keeps one trip. */
-export const newTripKey = () => `trip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9) || '0'}`;
-
-/** 여행 시작하기: writes the course to the account as a trip, as the web's createTrip does. Closed places stay out. */
-export const startSavedTrip = async (apiBase: string, date: string, stops: SavedStop[], key: string): Promise<void> => {
-  const response = await authFetch(`${apiBase}/api/v1/travel/me/trips`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...accountHeader(), 'X-Kride-Travel-Trip-Key': key },
-    body: JSON.stringify({
-      title: `${date} 저장 장소 코스`,
-      travelDate: date,
-      source: 'saved',
-      stops: stops
-        .filter((stop) => stop.status !== 'closed-day')
-        .map(({ place, arrive }) => ({
-          id: place.id,
-          title: place.title,
-          addr: place.addr ?? undefined,
-          lat: place.lat,
-          lng: place.lng,
-          areaCode: place.areaCode ?? undefined,
-          status: 'PLANNED',
-          plannedTime: formatClock(arrive),
-        })),
-    }),
-  });
-  if (!response.ok) throw new HttpError(response.status);
 };

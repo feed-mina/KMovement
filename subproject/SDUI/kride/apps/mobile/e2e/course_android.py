@@ -50,6 +50,7 @@ COURSE = {
                    "evening": {"places": [ai_place("e", "통인시장", 37.5807, 126.9700, "18:00–21:00")]}}],
 }
 requests: list[dict] = []
+kept_trip: dict = {}
 
 
 def sent_to(part: str) -> list[dict]:
@@ -77,7 +78,10 @@ class FakeServer(BaseHTTPRequestHandler):
         elif self.path == "/api/kride/visit-hours":
             reply = {"hours": HOURS}
         elif "/me/trips" in self.path:
-            reply = {"data": {"id": 1}}
+            # 진짜 서버처럼 받은 여행을 갖고 있다가 다시 읽어 준다. 안 그러면 앱은 다른 곳에서 지운 여행으로 안다.
+            if self.command != "GET":
+                kept_trip.update(body, id=1)
+            reply = {"data": dict(kept_trip) if self.command != "GET" else [dict(kept_trip)] if kept_trip else []}
         elif self.path == "/api/kride/recommend/itinerary":
             agreed = body["acknowledgeUnverifiedConditions"]
             reply = COURSE if agreed else {"status": "empty_candidates", "reasonCode": "no_verified_candidates", "itinerary": []}
@@ -152,7 +156,7 @@ def run(out: Path) -> None:
     cold_start(f"kride://kakao-callback?accessToken=h.{claims}.s")
     wait_ready()
 
-    print("[1] 저장한 장소: 탐색의 버튼으로 들어가 계정의 장소를 순서대로 잇고, 여행으로 저장한다")
+    print("[1] 저장한 장소: 탐색의 버튼으로 들어가 계정의 장소를 순서대로 잇고, 여행을 시작해 계정에 저장한다")
     cold_start("kride://TOUR_EXPLORE?category=HOLY")
     wait_text("저장한 3곳으로 코스 만들기", 90)
     screencap(out / "course_00_explore.png")
@@ -165,13 +169,22 @@ def run(out: Path) -> None:
     scroll_to("3. 명동교자")
     screencap(out / "course_02_saved_list.png")
     tap(scroll_to("여행 시작하기"))
-    wait_text("이 여행을 계정에 저장했어요")
-    screencap(out / "course_03_trip_saved.png")
-    trip = sent_to("/me/trips")[-1]
+    wait_text("2곳 중 0곳 방문")
+    screencap(out / "course_03_trip_live.png")
+    time.sleep(3)
+    trip = next((r for r in sent_to("/me/trips") if r["method"] == "POST"), None)
+    check(trip is not None, "시작한 여행을 계정에 보냈다")
     times = [(s["id"], s["plannedTime"]) for s in trip["body"]["stops"]]
     print("  보낸 여행:", times, trip["trip_key"])
     check([key for key, _ in times] == ["B", "A"], "일찍 여는 곳부터 가까운 순서로, 쉬는 곳은 빼고 보냈다")
     check(times[0][1] == "10:00" and trip["trip_key"].startswith("trip-"), "출발 시각 10:00과 여행 열쇠를 보냈다")
+    check(trip["auth"].startswith("Bearer h.") and trip["account"] == "7", "여행도 로그인과 회원 번호를 함께 보냈다")
+    tap(scroll_to("도착했어요 ✓"))
+    wait_text("2곳 중 1곳 방문")
+    time.sleep(3)
+    check([s["status"] for s in kept_trip.get("stops", [])] == ["VISITED", "PLANNED"], "도착한 곳이 계정에도 다녀온 곳으로 저장됐다")
+    scroll_to("여행 기록은 내 계정에 저장돼요.")
+    screencap(out / "course_03_trip_kept.png")
 
     print("[2] 길찾기: 카카오맵 주소를 연다")
     cold_start("kride://ROUTE_PLANNER?from=saved")

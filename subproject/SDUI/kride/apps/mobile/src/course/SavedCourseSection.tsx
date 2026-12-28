@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import KrideTileMap from '../components/KrideTileMap';
-import { WEB_ONLY_SCREENS } from '../screenPolicy';
 import { refreshSavedPlaces } from '../travel/savedPlaces';
-import { HttpError, TRIP_STOP_LIMIT, fetchVisitHours, newTripKey, startSavedTrip } from './courseApi';
+import { startTrip } from '../travel/tripStore';
+import { MAX_STOPS } from '../travel/trips';
+import { fetchVisitHours } from './courseApi';
 import { kakaoDirections } from './courseStops';
 import { upcomingDates } from './dates';
 import {
@@ -23,7 +24,7 @@ const START_TIMES = [9, 10, 11, 13, 15].map((hour) => hour * 60);
 
 type Props = { apiBase: string; onNavigate: (path: string) => void; onLogin: () => void };
 type Hours = { status: 'loading' | 'error' | 'ready'; byId: Record<string, VisitHours> };
-type Trip = { status: 'idle' | 'saving' | 'saved' } | { status: 'error'; text: string };
+type TripState = 'idle' | 'starting' | 'started' | 'failed';
 
 /** 저장한 장소 코스: the ♥ places of 탐색 (the account's, or the phone's before a login) in the nearest order, checked against that day's opening hours. */
 export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Props) {
@@ -35,8 +36,7 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
   const dates = useMemo(() => upcomingDates(), []);
   const [date, setDate] = useState(dates[0].value);
   const [start, setStart] = useState(DEFAULT_START_MINUTES);
-  const [trip, setTrip] = useState<Trip>({ status: 'idle' });
-  const tripKey = useRef('');
+  const [trip, setTrip] = useState<TripState>('idle');
 
   useEffect(() => {
     if (!list.length) return undefined;
@@ -54,29 +54,20 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
   const pins = useMemo(() => stops.map(({ place }) => ({ id: place.id, lat: place.lat, lng: place.lng, name: place.title })), [stops]);
   const openCount = stops.filter((stop) => stop.status !== 'closed-day').length;
 
-  // Another date, time or list makes another trip, so the next press must not overwrite the one already kept.
+  // Another date, time or list makes another trip, so the button comes back.
   useEffect(() => {
-    tripKey.current = '';
-    setTrip({ status: 'idle' });
+    setTrip('idle');
   }, [stops]);
 
-  const startTrip = async () => {
-    if (trip.status === 'saving') return;
-    tripKey.current = tripKey.current || newTripKey();
-    const key = tripKey.current;
-    setTrip({ status: 'saving' });
-    try {
-      await startSavedTrip(apiBase, date, stops, key);
-      if (tripKey.current !== key) return;
-      setTrip({ status: 'saved' });
-      if (!WEB_ONLY_SCREENS.TRIP_LIVE) onNavigate('/TRIP_LIVE');
-    } catch (error) {
-      if (tripKey.current !== key) return;
-      setTrip({
-        status: 'error',
-        text: error instanceof HttpError && error.status === 401 ? '로그인이 끝났어요. 다시 로그인해 주세요.' : '여행을 저장하지 못했어요. 다시 눌러 주세요.',
-      });
-    }
+  const beginTrip = async () => {
+    if (trip === 'starting') return;
+    setTrip('starting');
+    const places = stops
+      .filter((stop) => stop.status !== 'closed-day')
+      .map(({ place, arrive }) => ({ ...place, addr: place.addr ?? undefined, areaCode: place.areaCode ?? undefined, plannedTime: formatClock(arrive) }));
+    const started = await startTrip({ title: `${date} 저장 장소 코스`, travelDate: date, source: 'saved', places });
+    setTrip(started ? 'started' : 'failed');
+    if (started) onNavigate('/TRIP_LIVE');
   };
 
   if (sync === 'loading' || (sync === 'syncing' && list.length === 0)) {
@@ -189,21 +180,18 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
       <Text className="mt-3 text-xs leading-5 text-gray-600">한 곳에 1시간 머물고 1km에 15분 걸린다고 어림한 시각이에요.</Text>
 
       <View className="mt-5 gap-3">
-        {trip.status === 'saved' ? (
+        {trip === 'started' ? (
           <>
             {/* Same place and height as the button just pressed: a taller card put its words below the screen. */}
             <View className="min-h-12 items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-3">
-              <Text accessibilityLiveRegion="polite" className="text-center font-bold text-gray-900">이 여행을 계정에 저장했어요</Text>
+              <Text accessibilityLiveRegion="polite" className="text-center font-bold text-gray-900">이 코스로 여행을 시작했어요</Text>
             </View>
-            {WEB_ONLY_SCREENS.TRIP_LIVE ? (
-              <Text className="text-sm leading-5 text-gray-700">여행 중 모드는 아직 웹에서만 돼요. 웹의 내 여행 기록에서 이 여행을 열어 이어 가세요.</Text>
-            ) : null}
-            <Button label="내 여행 기록 열기" onPress={() => onNavigate('/TRIP_LOG')} />
+            <Button label="여행 중 모드 열기" onPress={() => onNavigate('/TRIP_LIVE')} />
           </>
         ) : openCount === 0 ? (
           <Text className="text-sm leading-5 text-gray-700">이날은 모두 쉬는 곳이라 여행을 시작할 수 없어요. 날짜를 바꿔 주세요.</Text>
-        ) : openCount > TRIP_STOP_LIMIT ? (
-          <Text className="text-sm leading-5 text-gray-700">{`한 여행에는 ${TRIP_STOP_LIMIT}곳까지 넣을 수 있어요. 저장한 장소를 줄이면 여행을 시작할 수 있어요.`}</Text>
+        ) : openCount > MAX_STOPS ? (
+          <Text className="text-sm leading-5 text-gray-700">{`한 여행에는 ${MAX_STOPS}곳까지 넣을 수 있어요. 저장한 장소를 줄이면 여행을 시작할 수 있어요.`}</Text>
         ) : sync === 'guest' ? (
           <>
             <Text className="text-sm leading-5 text-gray-700">여행은 계정에 저장돼요. 로그인하면 바로 시작할 수 있어요.</Text>
@@ -211,12 +199,12 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
           </>
         ) : (
           <Button
-            label={trip.status === 'saving' ? '여행을 저장하는 중…' : '여행 시작하기'}
-            disabled={trip.status === 'saving' || hours.status === 'loading'}
-            onPress={() => void startTrip()}
+            label={trip === 'starting' ? '여행을 시작하는 중…' : '여행 시작하기'}
+            disabled={trip === 'starting' || hours.status === 'loading'}
+            onPress={() => void beginTrip()}
           />
         )}
-        {trip.status === 'error' ? <Text accessibilityLiveRegion="polite" className="text-sm font-semibold text-[#8b0610]">{trip.text}</Text> : null}
+        {trip === 'failed' ? <Text accessibilityLiveRegion="polite" className="text-sm font-semibold text-[#8b0610]">여행을 시작하지 못했어요. 다시 눌러 주세요.</Text> : null}
         <Button quiet label="장소 더 고르기" onPress={() => onNavigate('/TOUR_EXPLORE?category=HOLY')} />
       </View>
     </View>

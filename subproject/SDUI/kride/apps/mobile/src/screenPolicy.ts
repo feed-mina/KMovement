@@ -24,8 +24,6 @@ export const LOGIN_REQUIRED_SCREENS: Record<string, string> = {
 };
 
 export const WEB_ONLY_SCREENS: Record<string, string> = {
-  TRIP_LIVE: '여행 중 모드',
-  TRIP_LOG: '내 여행 기록',
   BENEFITS: '혜택함',
   BLOCK_BOOK: '내 성지 도감',
   BLOCK_PHOTO: '사진으로 블록 만들기',
@@ -90,7 +88,7 @@ export const TABS: TabDef[] = [
     label: '코스 만들기',
     icon: '◫',
     screen: 'ROUTE_PLANNER',
-    matches: (s) => s === 'ROUTE_PLANNER' || isTravelBotScreen(s) || INTRO_STEPS.includes(s),
+    matches: (s) => s === 'ROUTE_PLANNER' || s === 'TRIP_LIVE' || isTravelBotScreen(s) || INTRO_STEPS.includes(s),
   },
   {
     key: 'kpop',
@@ -104,7 +102,7 @@ export const TABS: TabDef[] = [
     label: '마이',
     icon: '◯',
     screen: 'MY_PAGE',
-    matches: (s) => s === 'MY_PAGE' || s === 'LOGIN_PAGE' || s === 'KPOP_SAVED_ITEMS' || s === 'KRIDE_MY_LIST',
+    matches: (s) => s === 'MY_PAGE' || s === 'LOGIN_PAGE' || s === 'KPOP_SAVED_ITEMS' || s === 'KRIDE_MY_LIST' || s === 'TRIP_LOG',
   },
 ];
 

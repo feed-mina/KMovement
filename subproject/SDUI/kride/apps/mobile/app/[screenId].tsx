@@ -15,6 +15,8 @@ import LoginNativeScreen from '../src/screens/LoginNativeScreen';
 import HomeNativeScreen from '../src/screens/HomeNativeScreen';
 import KpopEventsNativeScreen from '../src/screens/KpopEventsNativeScreen';
 import TourExploreNativeScreen from '../src/screens/TourExploreNativeScreen';
+import TripLiveNativeScreen from '../src/screens/TripLiveNativeScreen';
+import TripLogNativeScreen from '../src/screens/TripLogNativeScreen';
 import KpopTabs from '../src/components/KpopTabs';
 import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
@@ -211,6 +213,14 @@ export default function MobileScreen() {
     return <ProfileNativeScreen apiBase={apiBase} onNavigate={goTo} />;
   }
 
+  // 여행 중 모드 · 내 여행 기록: the web's own screens too. Neither needs a login; without one the trips stay on the phone.
+  if (sid === 'TRIP_LIVE') {
+    return <TripLiveNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+  if (sid === 'TRIP_LOG') {
+    return <TripLogNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+
   if (sid === 'LOGIN_PAGE') {
     return (
       <LoginNativeScreen
@@ -268,7 +278,7 @@ export default function MobileScreen() {
   // keyboard-bound composer. The generic page ScrollView made those regions
   // compete for height, so this screen uses its own bounded native layout.
   if (isTravelBotScreen(sid)) {
-    return <KrideFocusNativeScreen apiBase={apiBase} onBack={() => router.back()} />;
+    return <KrideFocusNativeScreen apiBase={apiBase} onBack={() => router.back()} onNavigate={(path) => goTo(path)} />;
   }
 
   // The three language chats are one screen. The key starts over for another

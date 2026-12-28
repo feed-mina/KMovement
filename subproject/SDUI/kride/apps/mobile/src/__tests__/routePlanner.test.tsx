@@ -8,6 +8,7 @@ import { buildAiRequest, emptyProblem } from '../course/aiCourse';
 import { upcomingDates } from '../course/dates';
 import { TABS, WEB_ONLY_SCREENS } from '../screenPolicy';
 import { refreshSavedPlaces, resetSavedPlacesForTest, startSavedPlaces, toggleSavedPlace } from '../travel/savedPlaces';
+import { resetTripsForTest, useTripStore } from '../travel/tripStore';
 import RoutePlannerNativeScreen, { resolveMode } from '../screens/RoutePlannerNativeScreen';
 
 /** 코스 만들기 (ROUTE_PLANNER): 기본 코스 · 저장한 장소 · AI 코스 on one screen, directions in Kakao Map. */
@@ -60,12 +61,11 @@ const COURSE = {
   ],
 };
 
-const world = (over: Partial<Record<'saved' | 'hours' | 'trips' | 'ai', () => Response>> = {}): Handler => (url) => {
+const world = (over: Partial<Record<'saved' | 'hours' | 'ai', () => Response>> = {}): Handler => (url) => {
   if (url.includes('/restaurants')) return answer({ data: FOOD });
   if (url.includes('/me/sync-status')) return answer({ data: { protocol: 2 } });
   if (url.includes('/me/saved-places')) return (over.saved ?? (() => answer({ data: SAVED })))();
   if (url.includes('/visit-hours')) return (over.hours ?? (() => answer({ hours: HOURS })))();
-  if (url.includes('/me/trips')) return (over.trips ?? (() => answer({ data: { id: 9 } })))();
   if (url.includes('/recommend/itinerary')) return (over.ai ?? (() => answer(COURSE)))();
   return answer({}, 404);
 };
@@ -76,6 +76,7 @@ const show = (props: { initialMode?: string; onNavigate?: jest.Mock } = {}) =>
 let openURL: jest.SpyInstance;
 beforeEach(async () => {
   await resetSavedPlacesForTest();
+  resetTripsForTest();
   await AsyncStorage.clear();
   openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
   useSessionStore.setState({ isHydrated: true });
@@ -226,7 +227,8 @@ describe('저장한 장소', () => {
   it('orders the account places, warns about closed ones and starts a trip in the account', async () => {
     await logIn();
     const mock = serve(world());
-    show({ initialMode: 'saved' });
+    const go = jest.fn();
+    show({ initialMode: 'saved', onNavigate: go });
     expect(await screen.findByText('1곳이 이날 쉬거나 도착할 때 문을 닫아요. 날짜나 출발 시각을 바꿔 보세요.')).toBeTruthy();
     expect(callsTo(mock, 'saved-places')[0][1].headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Kride-Travel-Account': '7' });
     // The opening-hours page is public, so the login stays out of it.
@@ -240,33 +242,18 @@ describe('저장한 장소', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('여행 시작하기'));
     });
-    const [call] = callsTo(mock, '/me/trips');
-    expect(call[1].headers['X-Kride-Travel-Trip-Key']).toMatch(/^trip-[a-z0-9]+-[a-z0-9]+$/);
-    const trip = bodyOf(call);
-    expect(trip).toMatchObject({ source: 'saved', travelDate: upcomingDates()[0].value });
-    // 11:00 + an hour there + 21 minutes for 1.4 km.
-    expect(trip.stops.map((stop: any) => [stop.id, stop.plannedTime, stop.status])).toEqual([['A', '11:00', 'PLANNED'], ['B', '12:21', 'PLANNED']]);
-    expect(await screen.findByText('이 여행을 계정에 저장했어요')).toBeTruthy();
-    // Coming back to the app reads the account again. The same places must not clear the trip or ask for the hours again.
+    // The trip is kept on the phone and is the one 여행 중 모드 opens; tripStore sends it to the account.
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/TRIP_LIVE'));
+    const { trips, activeId, owner } = useTripStore.getState();
+    expect(owner).toBe('7');
+    expect(trips).toHaveLength(1);
+    expect(trips[0]).toMatchObject({ id: activeId, source: 'saved', travelDate: upcomingDates()[0].value, pendingSync: true });
+    // 11:00 + an hour there + 21 minutes for 1.4 km. The place closed that day stays out.
+    expect(trips[0].stops.map((stop) => [stop.id, stop.plannedTime, stop.status])).toEqual([['A', '11:00', 'PLANNED'], ['B', '12:21', 'PLANNED']]);
+    // Coming back to the app reads the account again. The same places must not bring the button back (a second trip) or ask for the hours again.
     await act(() => refreshSavedPlaces());
-    expect(screen.getByText('이 여행을 계정에 저장했어요')).toBeTruthy();
+    expect(screen.getByText('이 코스로 여행을 시작했어요')).toBeTruthy();
     expect(callsTo(mock, 'visit-hours')).toHaveLength(1);
-  });
-
-  it('sends the same key when a failed start is pressed again, so one trip is kept', async () => {
-    await logIn();
-    let status = 500;
-    const mock = serve(world({ trips: () => answer({ data: {} }, status) }));
-    show({ initialMode: 'saved' });
-    await screen.findByText(/1곳이 이날/);
-    fireEvent.press(screen.getByText('여행 시작하기'));
-    expect(await screen.findByText('여행을 저장하지 못했어요. 다시 눌러 주세요.')).toBeTruthy();
-    status = 200;
-    fireEvent.press(screen.getByText('여행 시작하기'));
-    expect(await screen.findByText('이 여행을 계정에 저장했어요')).toBeTruthy();
-    const keys = callsTo(mock, '/me/trips').map((call) => call[1].headers['X-Kride-Travel-Trip-Key']);
-    expect(keys).toHaveLength(2);
-    expect(keys[0]).toBe(keys[1]);
   });
 
   it('still orders places when opening hours cannot be read, and guides an empty list', async () => {

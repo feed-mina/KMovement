@@ -231,7 +231,8 @@
         "ok"
       ],
       "contains": [
-        "웹에서 열기"
+        "진행 중인 여행이 없어요",
+        "여행봇에서 코스 받기"
       ],
       "max_seconds": 60,
       "max_invisible": 0
@@ -241,7 +242,8 @@
         "ok"
       ],
       "contains": [
-        "웹에서 열기"
+        "내 여행",
+        "아직 여행 기록이 없어요"
       ],
       "max_seconds": 60,
       "max_invisible": 0
