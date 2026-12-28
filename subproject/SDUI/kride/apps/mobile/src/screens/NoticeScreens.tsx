@@ -2,9 +2,10 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { kakaoAuthorizeUrl } from './LoginNativeScreen';
 
 /**
- * Two notices that replace pages the app used to show blank (2026-12-14
- * screen test): login-only pages opened without a session, and pages the web
- * draws with its own code that the app has no native version of yet.
+ * Notices that replace pages the app used to show blank (2026-12-14 and
+ * 2026-12-27 screen tests): login-only pages opened without a session, pages
+ * the web draws with its own code that the app has no native version of yet,
+ * and pages that have nothing to draw at all.
  */
 
 /** "목록은" / "정보는": picks the topic particle from the last syllable's final consonant. */
@@ -70,12 +71,14 @@ export function LoginRequiredScreen({ title, apiBase, kakaoUrl, onLogin, onHome 
 type WebOnlyProps = {
   title: string;
   webUrl: string;
+  /** The web page asks for a login too; say so before the browser opens. */
+  webLogin?: boolean;
   onHome: () => void;
   /** 주면 '블록 기념품 미리보기' 단추가 생긴다 (성지 탐색 안내에서만 쓴다). */
   onBlockPreview?: () => void;
 };
 
-export function WebOnlyScreen({ title, webUrl, onHome, onBlockPreview }: WebOnlyProps) {
+export function WebOnlyScreen({ title, webUrl, webLogin, onHome, onBlockPreview }: WebOnlyProps) {
   return (
     <ScrollView className="flex-1 bg-[#fdfbf7]" contentContainerClassName="px-5 pb-32 pt-16">
       <Text className="mb-6 text-2xl font-bold text-kride">KRIDE</Text>
@@ -84,7 +87,9 @@ export function WebOnlyScreen({ title, webUrl, onHome, onBlockPreview }: WebOnly
         <Text accessibilityRole="header" className="text-center text-xl font-bold text-gray-900">
           {`${withTopic(title)} 앱에서 준비 중이에요`}
         </Text>
-        <Text className="text-center text-base leading-6 text-gray-600">지금은 웹에서 같은 화면을 쓸 수 있어요.</Text>
+        <Text className="text-center text-base leading-6 text-gray-600">
+          {webLogin ? '지금은 웹에서 로그인한 뒤에 쓸 수 있어요.' : '지금은 웹에서 같은 화면을 쓸 수 있어요.'}
+        </Text>
         {webUrl ? (
           <Pressable
             accessibilityRole="link"
@@ -110,6 +115,34 @@ export function WebOnlyScreen({ title, webUrl, onHome, onBlockPreview }: WebOnly
           onPress={onHome}
         >
           <Text className="text-center font-bold text-gray-800">홈으로</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+}
+
+/**
+ * Last resort for a screen with nothing to draw (no metadata, or only parts the
+ * app does not know). There is no web button: the web page can be empty too
+ * (TUTORIAL_PAGE is), and the server also sends no rows for login-only screens.
+ */
+export function EmptyScreenNotice({ onHome }: { onHome: () => void }) {
+  return (
+    <ScrollView className="flex-1 bg-[#fdfbf7]" contentContainerClassName="px-5 pb-32 pt-16">
+      <Text className="mb-6 text-2xl font-bold text-kride">KRIDE</Text>
+      <View testID="empty-screen" className="items-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-10">
+        <Text accessibilityRole="header" className="text-center text-xl font-bold text-gray-900">
+          아직 볼 수 없는 화면이에요
+        </Text>
+        <Text className="text-center text-base leading-6 text-gray-600">
+          준비 중이거나, 로그인해야 열리는 화면이에요.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          className="mt-3 min-h-12 w-full items-center justify-center rounded-xl bg-kride px-4 py-3"
+          onPress={onHome}
+        >
+          <Text className="text-center font-bold text-white">홈으로</Text>
         </Pressable>
       </View>
     </ScrollView>
