@@ -49,6 +49,9 @@ COURSE = {
                    "afternoon": {"places": [ai_place("a", "북촌한옥마을", 37.5826, 126.9836, "13:00–17:00")]},
                    "evening": {"places": [ai_place("e", "통인시장", 37.5807, 126.9700, "18:00–21:00")]}}],
 }
+# 진짜 서버는 여행봇 답에 지도에 찍을 곳도 함께 보낸다.
+MARKERS = [{"name": "경복궁", "lat": 37.5796, "lng": 126.9770}, {"name": "북촌한옥마을", "lat": 37.5826, "lng": 126.9836},
+           {"name": "통인시장", "lat": 37.5807, "lng": 126.9700}]
 COUPON = {"id": 1, "kind": "COUPON", "title": "남산 카페 음료 할인", "partnerName": "시험 제휴 매장", "benefit": "음료 10% 할인",
           "howToUse": "계산할 때 이 화면을 보여 주세요.", "startsAt": "2020-01-01", "endsAt": "2099-12-31", "totalQty": 50, "remainingQty": 42}
 # 예전 버전의 AI 서버는 동의가 필요하다는 말을 코드 없이 문장으로만 보낸다.
@@ -100,7 +103,7 @@ class FakeServer(BaseHTTPRequestHandler):
             reply = {"data": claims}
         elif self.path == "/api/kride/chat":
             if body["acknowledgeUnverifiedConditions"]:
-                reply = {"intent": "itinerary", "reply": "이 코스를 추천해요.", "itinerary": COURSE}
+                reply = {"intent": "itinerary", "reply": "이 코스를 추천해요.", "itinerary": {**COURSE, "mapData": {"markers": MARKERS}}}
             else:
                 status, reply = 422, {"detail": OLD_CONSENT}
         elif self.path == "/api/kride/recommend/itinerary":
