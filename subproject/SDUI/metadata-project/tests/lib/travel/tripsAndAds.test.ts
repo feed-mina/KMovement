@@ -97,7 +97,7 @@ describe('계정 저장 맞추기', () => {
         mockedFetch.mockImplementation((url: string, init?: RequestInit) => {
             if (url.endsWith('/sync-status')) return syncStatus();
             if (url.endsWith('/saved-places/import')) {
-                expect(JSON.parse(String(init?.body)).places.map((p: { id: string }) => p.id)).toEqual(['a']);
+                expect(JSON.parse(String(init?.body)).places).toEqual([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }]);
                 return ok([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }, { id: 'b', title: '다른 기기', lat: 35.1, lng: 129 }]);
             }
             if (url.endsWith('/saved-places')) return ok([{ id: 'a', title: 'A', lat: 37.5, lng: 127 }, { id: 'b', title: '다른 기기', lat: 35.1, lng: 129 }]);
@@ -164,7 +164,8 @@ describe('계정 저장 맞추기', () => {
         saveTrip({ ...listTrips()[0], title: 'x' });
         pushSavedPlace(local);
         await flush();
-        expect(mockedFetch).toHaveBeenCalledWith('/api/v1/travel/me/saved-places', expect.objectContaining({ method: 'PUT' }));
+        // 숫자 savedAt 이 섞이면 서버가 400 으로 거절한다.
+        expect(mockedFetch).toHaveBeenCalledWith('/api/v1/travel/me/saved-places', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ id: 'a', title: 'A', lat: 37.5, lng: 127 }) }));
         setTripRemote(null);
     });
     it('lost trip response recovers the same server record without a duplicate local row', async () => {
