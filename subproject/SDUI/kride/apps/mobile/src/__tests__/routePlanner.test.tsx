@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useSessionStore } from '@kride/core';
 import { aiStops, groupByDay, kakaoDirections, legLabel, summarize, tourStops } from '../course/courseStops';
-import { buildAiRequest, emptyProblem } from '../course/aiCourse';
+import { buildAiRequest, emptyProblem, refusalCode } from '../course/aiCourse';
 import { upcomingDates } from '../course/dates';
 import { TABS, WEB_ONLY_SCREENS } from '../screenPolicy';
 import { refreshSavedPlaces, resetSavedPlacesForTest, startSavedPlaces, toggleSavedPlace } from '../travel/savedPlaces';
@@ -134,13 +134,33 @@ describe('course rules', () => {
   it('asks for consent only while it can still help', () => {
     const empty = { status: 'empty_candidates', reasonCode: 'no_verified_candidates' };
     expect(emptyProblem(empty, false)?.next).toBe('consent');
-    expect(emptyProblem(empty, true)?.next).toBe('conditions');
+    expect(emptyProblem(empty, true)?.next).toBe('basic');
     expect(emptyProblem({ status: 'empty_result', reasonCode: 'catalog_changed' }, true)?.next).toBe('retry');
     expect(emptyProblem({ status: 'ok' }, false)).toBeUndefined();
+  });
+
+  it('reads the consent request of an older course server, which sends only a sentence', () => {
+    expect(refusalCode('영업시간·휴무일 재확인이 필요한 장소를 사용하려면 동의가 필요해요.')).toBe('consent_required');
+    expect(refusalCode('현재 조건은 지원하지 않습니다.')).toBeUndefined();
+    expect(refusalCode({ code: 'consent_required' })).toBe('consent_required');
+    expect(refusalCode([{ msg: 'field required' }])).toBeUndefined();
+    expect(refusalCode(undefined)).toBeUndefined();
   });
 });
 
 describe('기본 코스', () => {
+  it('saves the course as a trip and opens 여행 중 모드', async () => {
+    serve(world());
+    const go = jest.fn();
+    show({ onNavigate: go });
+    fireEvent.press(await screen.findByText('이 코스로 여행 시작하기'));
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/TRIP_LIVE'));
+    const [trip] = useTripStore.getState().trips;
+    expect(trip.source).toBe('route');
+    expect(trip.stops).toHaveLength(3);
+    expect(trip.stops[0].title).toBe('첫 집');
+  });
+
   it('shows a course without a login and opens directions in Kakao Map', async () => {
     const mock = serve(world());
     show();

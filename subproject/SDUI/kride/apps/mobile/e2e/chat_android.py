@@ -22,6 +22,7 @@ from screen_tour_android import adb, bounds_center, cold_start, dump_xml, parse,
 PORT = 8787
 FIRST = "はい、"
 REST = "このグッズは千円です。(이 굿즈는 천 엔이에요.)"
+REST_SENT = REST.replace("千円", "**千円**")  # AI 는 굵은 글씨를 별표로 표시해 보낸다. 화면에는 별표가 없어야 한다
 requests: list[dict] = []
 
 
@@ -67,7 +68,7 @@ class FakeServer(BaseHTTPRequestHandler):
                 time.sleep(0.5)
                 self.chunk(b": waiting\n\n")
             # 글자 하나(3바이트)의 가운데에서 잘라 보낸다.
-            rest = b"data: " + json.dumps({"content": REST}, ensure_ascii=False).encode() + b"\n\ndata: [DONE]\n\n"
+            rest = b"data: " + json.dumps({"content": REST_SENT}, ensure_ascii=False).encode() + b"\n\ndata: [DONE]\n\n"
             cut = rest.index("千".encode()) + 1
             self.chunk(rest[:cut])
             time.sleep(0.5)
@@ -127,6 +128,7 @@ def run(out: Path) -> None:
     screencap(out / "chat_02_writing.png")
     xml = wait_text(FIRST + REST)
     check("멈추기" not in xml, "답이 끝나면 전송 단추로 돌아온다")
+    check(not any("**" in t for t in texts_of(xml)), "굵은 글씨 표시(별표)가 글자로 보이지 않는다")
     screencap(out / "chat_03_answered.png")
     check(requests[0]["language"] == "ja" and requests[0]["auth"].startswith("Bearer h."), "일본어로, 로그인 정보와 함께 보냈다")
 

@@ -15,7 +15,6 @@
  *   kride-unified.css, and the app does the same through SurfaceTone.
  */
 export const LOGIN_REQUIRED_SCREENS: Record<string, string> = {
-  KRIDE_MY_LIST: '내 여행 목록',
   MY_PAGE: '내 정보',
   KPOP_SAVED_ITEMS: '저장한 후보',
   AI_ENGLISH_CHAT_PAGE: 'AI 영어 채팅',
@@ -24,7 +23,6 @@ export const LOGIN_REQUIRED_SCREENS: Record<string, string> = {
 };
 
 export const WEB_ONLY_SCREENS: Record<string, string> = {
-  BENEFITS: '혜택함',
   BLOCK_BOOK: '내 성지 도감',
   BLOCK_PHOTO: '사진으로 블록 만들기',
 };
@@ -39,6 +37,12 @@ export const needsWebLogin = (sid: string) => WEB_LOGIN_SCREENS.includes(sid);
  * the bot lives in the course screen (KRIDE_FOCUS), so both ids open that one.
  */
 export const isTravelBotScreen = (sid: string) => sid === 'KRIDE_FOCUS' || sid === 'KRIDE_CHAT';
+
+/**
+ * 내 여행 목록. The old KRIDE_MY_LIST page never had a list, only a title and a button to the travel bot,
+ * so both ids open the trips that are really saved.
+ */
+export const isTripListScreen = (sid: string) => sid === 'TRIP_LOG' || sid === 'KRIDE_MY_LIST';
 
 type ScreenNode = Record<string, any>;
 
@@ -102,7 +106,7 @@ export const TABS: TabDef[] = [
     label: '마이',
     icon: '◯',
     screen: 'MY_PAGE',
-    matches: (s) => s === 'MY_PAGE' || s === 'LOGIN_PAGE' || s === 'KPOP_SAVED_ITEMS' || s === 'KRIDE_MY_LIST' || s === 'TRIP_LOG',
+    matches: (s) => s === 'MY_PAGE' || s === 'LOGIN_PAGE' || s === 'KPOP_SAVED_ITEMS' || isTripListScreen(s) || s === 'BENEFITS',
   },
 ];
 

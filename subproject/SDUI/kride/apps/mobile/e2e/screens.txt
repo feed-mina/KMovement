@@ -6,7 +6,7 @@ KRIDE_INTRO2 둘러보기 2
 KRIDE_INTRO3 둘러보기 3
 KRIDE_INTRO4 둘러보기 4
 KRIDE_INTRO5 둘러보기 5
-KRIDE_MY_LIST 내 목록
+KRIDE_MY_LIST 내 여행 목록
 KRIDE_FOCUS 집중 화면(지도·대화)
 KPOP_EXPLORE K-POP 탐색
 KPOP_EVENTS 팬 일정
@@ -17,7 +17,7 @@ TOUR_EXPLORE 성지 탐색
 BLOCK_PREVIEW 블록 기념품 미리보기(3D)
 ROUTE_PLANNER 코스 만들기
 TRIP_LIVE 여행 중 모드
-TRIP_LOG 내 여행 기록
+TRIP_LOG 내 여행 목록
 BENEFITS 혜택함
 BLOCK_BOOK 내 성지 도감
 BLOCK_PHOTO 사진으로 블록 만들기

@@ -269,13 +269,36 @@ describe('KrideFocusNativeScreen', () => {
     expect(screen.getByText('3개 장소')).toBeTruthy();
   });
 
-  it('does not leave the map badge on 추천 동선 준비 중 after an empty first course', async () => {
-    (global.fetch as jest.Mock).mockImplementationOnce(async () => ({
-      ok: true,
-      json: async () => ({ itinerary: [], mapData: { markers: [] }, status: 'empty_candidates', reasonCode: 'no_verified_candidates' }),
-    }));
-    const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" />);
-    await waitFor(() => expect(screen.getByText('확인된 장소 부족 · 여행봇에 물어보세요')).toBeTruthy());
+  const firstCourse = (answers: any[]) => {
+    const mock = global.fetch as jest.Mock;
+    answers.forEach((answer) => mock.mockImplementationOnce(async () => answer));
+    const onNavigate = jest.fn();
+    const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" onNavigate={onNavigate} />);
+    return { screen, onNavigate, bodies: () => mock.mock.calls.filter(([url]) => String(url).includes('/recommend/itinerary')).map(([, init]) => JSON.parse(init.body)) };
+  };
+  const COURSE_OK = {
+    ok: true,
+    json: async () => ({ status: 'ok', itinerary: [{ day: 1, morning: { places: [{ name: '경복궁', lat: 37.57, lon: 126.97 }] } }], mapData: { markers: [{ name: '경복궁', lat: 37.57, lng: 126.97 }] } }),
+  };
+
+  it.each([
+    ['an empty course', { ok: true, json: async () => ({ itinerary: [], mapData: { markers: [] }, status: 'empty_candidates', reasonCode: 'no_verified_candidates' }) }],
+    ['the plain sentence of an older server', { ok: false, status: 422, json: async () => ({ detail: '재확인이 필요한 장소를 사용하려면 동의가 필요해요.' }) }],
+  ])('asks for the consent with a button after %s, and makes the course with it', async (_name, refused) => {
+    const { screen, bodies } = firstCourse([refused, COURSE_OK]);
+    await waitFor(() => expect(screen.getByText('확인된 장소 부족')).toBeTruthy());
     expect(screen.queryByText('추천 동선 준비 중')).toBeNull();
+    fireEvent.press(screen.getByText('확인 필요 장소로 코스 받기'));
+    await waitFor(() => expect(screen.getByText('1개 장소')).toBeTruthy());
+    expect(bodies().map((body) => body.acknowledgeUnverifiedConditions)).toEqual([false, true]);
+    expect(screen.queryByText('확인 필요 장소로 코스 받기')).toBeNull();
+  });
+
+  it('leads to the conditions when no course can be found, and does not ask for the consent twice', async () => {
+    const empty = { ok: true, json: async () => ({ itinerary: [], status: 'empty_candidates' }) };
+    const { screen, onNavigate } = firstCourse([empty]);
+    fireEvent.press(await screen.findByText('조건 다시 고르기'));
+    expect(onNavigate).toHaveBeenCalledWith('/ROUTE_PLANNER?from=ai');
+    expect(screen.queryByText('확인 필요 장소로 코스 받기')).toBeNull();
   });
 });

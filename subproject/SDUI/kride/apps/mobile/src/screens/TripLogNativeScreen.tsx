@@ -95,7 +95,7 @@ function TripDetail({ trip, onNavigate }: { trip: Trip; onNavigate: (path: strin
 
 type Props = { apiBase: string; onNavigate: (path: string) => void };
 
-/** TRIP_LOG (내 여행 기록), the app's version of the web's TripLogScreen. */
+/** TRIP_LOG (내 여행 목록), the app's version of the web's TripLogScreen. */
 export default function TripLogNativeScreen({ apiBase, onNavigate }: Props) {
   const { ready, unreadable, trips, guestCanMove, save, refresh } = useTrips(apiBase);
   const list = sortTrips(trips);
@@ -113,7 +113,7 @@ export default function TripLogNativeScreen({ apiBase, onNavigate }: Props) {
       {ready && list.length === 0 ? (
         <TripsEmpty
           title={save === 'saving' ? '계정의 여행을 불러오는 중…' : '아직 여행 기록이 없어요'}
-          text="코스를 받고 「이 코스로 여행 시작하기」를 누르면, 장소마다 다녀옴 · 건너뜀 · 메모가 여기에 남아요."
+          text="먼저 여행을 저장해 주세요. 코스를 만들고 「여행 시작하기」를 누르면, 장소마다 다녀옴 · 건너뜀 · 메모가 여기에 남아요."
           guest={save === 'guest' ? '/TRIP_LOG' : null}
           onNavigate={onNavigate}
         />

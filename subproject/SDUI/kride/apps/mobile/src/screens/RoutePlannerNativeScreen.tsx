@@ -284,7 +284,7 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
           >
             {ai.notice ? <Text className="text-xs leading-5 text-gray-600">{ai.notice}</Text> : null}
           </Panel>
-          <CourseResult stops={ai.stops} apiBase={apiBase} />
+          <CourseResult stops={ai.stops} apiBase={apiBase} title={`${visitDate} ${region} AI 코스`} travelDate={visitDate} onNavigate={onNavigate} />
         </View>
       ) : null}
 
@@ -302,7 +302,7 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
       {mode === 'tour' && tour.status === 'ready' ? (
         <View>
           {tour.fallback ? <Text className="mt-6 text-sm leading-5 text-gray-700">관광공사 맛집 자료를 받지 못해서, 이 지역의 성지 장소로 보여 드려요.</Text> : null}
-          <CourseResult stops={tour.stops} apiBase={apiBase} />
+          <CourseResult key={region} stops={tour.stops} apiBase={apiBase} title={`${dates[0].value} ${region} 기본 코스`} travelDate={dates[0].value} onNavigate={onNavigate} />
         </View>
       ) : null}
 

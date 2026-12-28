@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import ChatText from '../components/ChatText';
 import { ChatFailure, MESSAGE_LIMIT, askLanguageChat, buildChatMessage, type ChatLanguage, type ChatTurn } from '../languageChat';
 
 type LanguageText = { name: string; about: string; placeholder: string; suggestions: string[] };
@@ -53,7 +54,7 @@ const Turn = ({ turn, onRetry }: { turn: ChatTurn; onRetry?: () => void }) => {
       <View
         className={`max-w-[92%] gap-2 self-start rounded-2xl rounded-bl-sm border px-4 py-3 ${failed ? 'border-[#f5c2c5] bg-[#fff0f1]' : 'border-gray-200 bg-white'}`}
       >
-        {turn.answer ? <Text selectable className="text-base leading-6 text-gray-900">{turn.answer}</Text> : null}
+        {turn.answer ? <ChatText answer={turn.answer} /> : null}
         {note ? (
           <Text accessibilityLiveRegion="polite" className={`text-sm leading-5 ${failed ? 'text-[#8b0610]' : 'text-gray-600'}`}>{note}</Text>
         ) : null}

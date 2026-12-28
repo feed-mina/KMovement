@@ -4,7 +4,8 @@ import { ArrivalCardLeaf } from '../arrivalCard';
 import KrideTileMap from '../components/KrideTileMap';
 import { groupByDay, hasPoint, kakaoDirections, legLabel, summarize, type CourseStop } from './courseStops';
 import { haversineKm } from './savedCourse';
-import { openMap } from './ui';
+import { startTrip } from '../travel/tripStore';
+import { Button, openMap } from './ui';
 
 const LinkText = ({ label, accessibilityLabel, role = 'link', onPress }: { label: string; accessibilityLabel: string; role?: 'link' | 'button'; onPress: () => void }) => (
   <Pressable accessibilityRole={role} accessibilityLabel={accessibilityLabel} className="min-h-11 justify-center" onPress={onPress}>
@@ -69,8 +70,19 @@ const Fact = ({ value, label }: { value: string; label: string }) => (
   </View>
 );
 
-/** A finished 기본 or AI course: totals, the map with numbered pins, then the places in order. */
-export default function CourseResult({ stops, apiBase }: { stops: CourseStop[]; apiBase: string }) {
+type Props = { stops: CourseStop[]; apiBase: string; title: string; travelDate: string; onNavigate: (path: string) => void };
+
+/** A finished 기본 or AI course: totals, the map with numbered pins, the places in order, and the button that saves it as a trip. */
+export default function CourseResult({ stops, apiBase, title, travelDate, onNavigate }: Props) {
+  const [trip, setTrip] = useState<'idle' | 'saving' | 'failed'>('idle');
+  const start = async () => {
+    if (trip === 'saving') return;
+    setTrip('saving');
+    const places = stops.filter(hasPoint).map(({ id, name, address, lat, lng, when }) => ({ id, title: name, addr: address, lat, lng, plannedTime: /\d{2}:\d{2}/.exec(when ?? '')?.[0] }));
+    const saved = await startTrip({ title, travelDate, source: 'route', places });
+    setTrip(saved ? 'idle' : 'failed');
+    if (saved) onNavigate('/TRIP_LIVE');
+  };
   const pins = useMemo(() => stops.filter(hasPoint).map(({ id, lat, lng, name }) => ({ id, lat, lng, name })), [stops]);
   const total = useMemo(() => summarize(stops), [stops]);
   const days = useMemo(() => groupByDay(stops), [stops]);
@@ -94,6 +106,8 @@ export default function CourseResult({ stops, apiBase }: { stops: CourseStop[]; 
           ))}
         </View>
       ))}
+      {pins.length > 0 ? <Button label={trip === 'saving' ? '여행을 저장하는 중…' : '이 코스로 여행 시작하기'} disabled={trip === 'saving'} onPress={() => void start()} /> : null}
+      {trip === 'failed' ? <Text accessibilityLiveRegion="polite" className="text-sm font-semibold text-[#8b0610]">여행을 저장하지 못했어요. 다시 눌러 주세요.</Text> : null}
       <Text className="text-xs leading-5 text-gray-600">걸리는 시간은 1km에 15분, 한 곳에 45분으로 어림한 값이에요. 길찾기는 카카오맵에서 열려요.</Text>
     </View>
   );

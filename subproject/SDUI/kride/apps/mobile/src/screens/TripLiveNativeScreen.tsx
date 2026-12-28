@@ -75,7 +75,7 @@ export default function TripLiveNativeScreen({ apiBase, onNavigate }: Props) {
           text={
             unfinished.length
               ? '아직 마치지 않은 여행이에요. 고르면 다음에 갈 곳부터 보여 드려요.'
-              : '코스를 받은 뒤 「이 코스로 여행 시작하기」를 누르면, 다음에 갈 곳과 돌발 상황 카드를 여기서 보여 드려요.'
+              : '먼저 여행을 저장해 주세요. 코스를 만들고 「여행 시작하기」를 누르면, 다음에 갈 곳과 돌발 상황 카드를 여기서 보여 드려요.'
           }
           first={unfinished.map((t) => (
             <TripButton key={t.id} label={`${t.title} · ${t.travelDate}`} hint={`${t.title} 이어 가기`} primary onPress={() => setActiveTrip(t.id)} />
@@ -83,7 +83,7 @@ export default function TripLiveNativeScreen({ apiBase, onNavigate }: Props) {
           guest={save === 'guest' ? '/TRIP_LIVE' : null}
           onNavigate={onNavigate}
         >
-          <TripButton label="내 여행 기록" onPress={() => onNavigate('/TRIP_LOG')} />
+          <TripButton label="내 여행 목록" onPress={() => onNavigate('/TRIP_LOG')} />
         </TripsEmpty>
       </Page>
     );
