@@ -19,6 +19,13 @@ ROUTE_PLANNER 코스 만들기
 TRIP_LIVE 여행 중 모드
 TRIP_LOG 내 여행 기록
 BENEFITS 혜택함
+BLOCK_BOOK 내 성지 도감
+BLOCK_PHOTO 사진으로 블록 만들기
+AI_ENGLISH_CHAT_PAGE AI 영어 채팅
+AI_JAPANESE_CHAT_PAGE AI 일본어 채팅
+AI_KOREAN_CHAT_PAGE AI 한국어 채팅
+KRIDE_CHAT 여행봇(코스 화면의 대화)
+TUTORIAL_PAGE 사용법 안내(보여 줄 내용이 없는 화면)
 COMMUNITY_LIST 커뮤니티
 LOGIN_PAGE 로그인
 REGISTER_PAGE 회원가입

@@ -7,12 +7,15 @@ import {
   LOGIN_REQUIRED_SCREENS,
   TABS,
   WEB_ONLY_SCREENS,
+  hasDrawableNode,
   introStep,
+  isTravelBotScreen,
+  needsWebLogin,
   screenFromPath,
   showsTabBar,
   webScreenUrl,
 } from '../screenPolicy';
-import { LoginRequiredScreen, WebOnlyScreen, withTopic } from '../screens/NoticeScreens';
+import { EmptyScreenNotice, LoginRequiredScreen, WebOnlyScreen, withTopic } from '../screens/NoticeScreens';
 import LoginNativeScreen, { kakaoAuthorizeUrl, safeReturnTo } from '../screens/LoginNativeScreen';
 import KpopExploreNativeScreen from '../screens/KpopExploreNativeScreen';
 import { koreanLabel } from '../formLeaves';
@@ -28,8 +31,21 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
     expect(LOGIN_REQUIRED_SCREENS.KPOP_AI_FIND).toBeUndefined();
   });
 
-  it('lists the five web-only screens and builds their web address', () => {
-    expect(Object.keys(WEB_ONLY_SCREENS)).toEqual(['TOUR_EXPLORE', 'ROUTE_PLANNER', 'TRIP_LIVE', 'TRIP_LOG', 'BENEFITS']);
+  it('lists the web-only screens and builds their web address', () => {
+    expect(Object.keys(WEB_ONLY_SCREENS)).toEqual([
+      'TOUR_EXPLORE',
+      'ROUTE_PLANNER',
+      'TRIP_LIVE',
+      'TRIP_LOG',
+      'BENEFITS',
+      'BLOCK_BOOK',
+      'BLOCK_PHOTO',
+      'AI_ENGLISH_CHAT_PAGE',
+      'AI_JAPANESE_CHAT_PAGE',
+      'AI_KOREAN_CHAT_PAGE',
+    ]);
+    expect(needsWebLogin('AI_ENGLISH_CHAT_PAGE')).toBe(true);
+    expect(needsWebLogin('BLOCK_BOOK')).toBe(false);
     expect(webScreenUrl('TRIP_LOG', 'https://api.example/')).toBe('https://api.example/view/TRIP_LOG');
     expect(webScreenUrl('TRIP_LOG', 'not a url')).toBe('');
   });
@@ -43,6 +59,50 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
     expect(introStep('MAIN_PAGE')).toBe(0);
     expect(screenFromPath('/KPOP_EVENTS?artistId=1')).toBe('KPOP_EVENTS');
     expect(screenFromPath('/')).toBe('MAIN_PAGE');
+  });
+});
+
+describe('screens that used to come out blank (2026-12-27 screen guide)', () => {
+  const known = { INPUT: () => null };
+
+  it('opens the travel bot of the course screen for the web chat id, and never calls it web-only', () => {
+    expect(isTravelBotScreen('KRIDE_CHAT')).toBe(true);
+    expect(isTravelBotScreen('KRIDE_FOCUS')).toBe(true);
+    expect(isTravelBotScreen('AI_ENGLISH_CHAT_PAGE')).toBe(false);
+    expect(WEB_ONLY_SCREENS.KRIDE_CHAT).toBeUndefined();
+    expect(TABS.find((t) => t.matches('KRIDE_CHAT'))?.key).toBe('course');
+  });
+
+  it('sees when a screen has nothing the app can draw', () => {
+    expect(hasDrawableNode([], known)).toBe(false);
+    expect(hasDrawableNode(undefined, known)).toBe(false);
+    // AI_INTERVIEW_PAGE for a signed-in user: a group holding a data source and a part the app lacks.
+    expect(
+      hasDrawableNode(
+        [{ component_type: 'GROUP', children: [{ component_type: 'DATA_SOURCE' }, { component_type: 'AI_INTERVIEW' }] }],
+        known,
+      ),
+    ).toBe(false);
+    expect(hasDrawableNode([{ componentType: 'TEXT', isVisible: 'false' }], known)).toBe(false);
+  });
+
+  it('leaves screens with any drawable part alone', () => {
+    expect(hasDrawableNode([{ componentType: 'GROUP', children: [{ componentType: 'text' }] }], known)).toBe(true);
+    expect(hasDrawableNode([{ component_type: 'AI_INTERVIEW' }, { component_type: 'INPUT' }], known)).toBe(true);
+  });
+
+  it('says so instead of leaving the page blank, with a way home', () => {
+    const onHome = jest.fn();
+    render(<EmptyScreenNotice onHome={onHome} />);
+    expect(screen.getByText('아직 볼 수 없는 화면이에요')).toBeTruthy();
+    fireEvent.press(screen.getByText('홈으로'));
+    expect(onHome).toHaveBeenCalled();
+  });
+
+  it('tells about the web login before opening the browser', () => {
+    render(<WebOnlyScreen title="AI 영어 채팅" webUrl="https://web.example/view/AI_ENGLISH_CHAT_PAGE" webLogin onHome={jest.fn()} />);
+    expect(screen.getByText('AI 영어 채팅은 앱에서 준비 중이에요')).toBeTruthy();
+    expect(screen.getByText('지금은 웹에서 로그인한 뒤에 쓸 수 있어요.')).toBeTruthy();
   });
 });
 

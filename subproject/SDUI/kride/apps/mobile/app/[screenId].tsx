@@ -15,15 +15,18 @@ import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
 import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
 import ProfileNativeScreen from '../src/screens/ProfileNativeScreen';
-import { LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
+import { EmptyScreenNotice, LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
 import { LightSurfaceContext } from '../src/tone';
 import {
   BLOCK_PREVIEW_SCREEN,
   INTRO_STEPS,
   LOGIN_REQUIRED_SCREENS,
   WEB_ONLY_SCREENS,
+  hasDrawableNode,
   introStep,
   isLightSurfaceScreen,
+  isTravelBotScreen,
+  needsWebLogin,
   webScreenUrl,
 } from '../src/screenPolicy';
 
@@ -43,6 +46,7 @@ const MOBILE_ROUTE_ALIASES: Record<string, string> = {
   '/set-time': '/SET_TIME_PAGE',
   '/tutorial': '/TUTORIAL_PAGE',
   '/community': '/COMMUNITY_LIST',
+  '/CHAT': '/KRIDE_CHAT',
 };
 
 /** The Kakao authorize URL the LOGIN_PAGE metadata carries on its kakao button, if any. */
@@ -159,6 +163,7 @@ export default function MobileScreen() {
       <WebOnlyScreen
         title={WEB_ONLY_SCREENS[sid]}
         webUrl={webScreenUrl(sid, apiBase)}
+        webLogin={needsWebLogin(sid)}
         onHome={goHome}
         // 블록 기념품은 성지에서 받는 것이라, 성지 탐색 안내에서 미리보기로 들어가게 한다.
         onBlockPreview={sid === 'TOUR_EXPLORE' ? () => router.push('/BLOCK_PREVIEW' as never) : undefined}
@@ -228,7 +233,7 @@ export default function MobileScreen() {
   // The focus screen owns a map, an independently scrollable chat thread and a
   // keyboard-bound composer. The generic page ScrollView made those regions
   // compete for height, so this screen uses its own bounded native layout.
-  if (sid === 'KRIDE_FOCUS') {
+  if (isTravelBotScreen(sid)) {
     return <KrideFocusNativeScreen apiBase={apiBase} onBack={() => router.back()} />;
   }
 
@@ -266,6 +271,13 @@ export default function MobileScreen() {
         </Text>
       </View>
     );
+  }
+
+  // Nothing in this screen's metadata can be drawn: say so instead of leaving
+  // the page blank. A saved login is read first, because the server sends
+  // login-only rows once the session is back.
+  if (data && isHydrated && !hasDrawableNode(data, mobileComponentMap)) {
+    return <EmptyScreenNotice onHome={goHome} />;
   }
 
   const step = introStep(sid);
