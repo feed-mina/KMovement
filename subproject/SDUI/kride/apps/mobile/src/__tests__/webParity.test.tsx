@@ -34,8 +34,6 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
   it('lists the web-only screens and builds their web address', () => {
     expect(Object.keys(WEB_ONLY_SCREENS)).toEqual([
       'ROUTE_PLANNER',
-      'TRIP_LIVE',
-      'TRIP_LOG',
       'BENEFITS',
       'BLOCK_BOOK',
       'BLOCK_PHOTO',
@@ -45,8 +43,8 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
     ]);
     expect(needsWebLogin('AI_ENGLISH_CHAT_PAGE')).toBe(true);
     expect(needsWebLogin('BLOCK_BOOK')).toBe(false);
-    expect(webScreenUrl('TRIP_LOG', 'https://api.example/')).toBe('https://api.example/view/TRIP_LOG');
-    expect(webScreenUrl('TRIP_LOG', 'not a url')).toBe('');
+    expect(webScreenUrl('BENEFITS', 'https://api.example/')).toBe('https://api.example/view/BENEFITS');
+    expect(webScreenUrl('BENEFITS', 'not a url')).toBe('');
   });
 
   it('has the web tab order and hides the bar on onboarding steps only', () => {

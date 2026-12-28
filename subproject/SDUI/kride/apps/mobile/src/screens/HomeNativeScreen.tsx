@@ -30,6 +30,8 @@ const TILES: Tile[] = [
 
 const APP_TOOLS: Tile[] = [
   { path: '/KRIDE_FOCUS', icon: '🧭', title: '여행봇', note: '물어보고 코스 받기' },
+  { path: '/TRIP_LIVE', icon: '📍', title: '여행 중 모드', note: '다음 장소 · 비 · 웨이팅 대체' },
+  { path: '/TRIP_LOG', icon: '📒', title: '내 여행 기록', note: '다녀옴 · 건너뜀 · 메모' },
   { path: '/KRIDE_MY_LIST', icon: '♥', title: '내 여행 목록', note: '저장한 코스 다시 보기' },
   { path: '/COMMUNITY_LIST', icon: '💬', title: '커뮤니티', note: '다른 팬의 여행 이야기' },
   { path: '/BLOCK_PREVIEW', icon: '🧱', title: '블록 기념품', note: '미리보기' },
@@ -37,8 +39,6 @@ const APP_TOOLS: Tile[] = [
 
 /** Pages the app can only hand over to the web; the arrow and the heading say so before the press. */
 const WEB_TOOLS = [
-  { path: '/TRIP_LIVE', title: '여행 중 모드', note: '비 · 웨이팅 · 임시 휴무 대체' },
-  { path: '/TRIP_LOG', title: '내 여행 기록', note: '갔다 · 건너뜀 · 메모' },
   { path: '/BENEFITS', title: '혜택함', note: '쿠폰 · 샘플' },
   { path: '/AI_ENGLISH_CHAT_PAGE', title: 'AI 영어 채팅', note: '프리미엄 · 로그인 필요' },
   { path: '/AI_JAPANESE_CHAT_PAGE', title: 'AI 일본어 채팅', note: '프리미엄 · 로그인 필요' },

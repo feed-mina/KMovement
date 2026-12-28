@@ -17,6 +17,8 @@ import { authFetch, useOnboardingStore } from '@kride/core';
 import KrideMap from '../components/KrideMap';
 import NativeItineraryLoadingPanel from '../components/NativeItineraryLoadingPanel';
 import { ArrivalCardLeaf } from '../arrivalCard';
+import { startTrip } from '../travel/tripStore';
+import { placesOfCourse, todayInSeoul, type TripPlace } from '../travel/trips';
 
 type MarkerData = { id?: string; lat: number; lng: number; name?: string };
 export type CoursePlace = {
@@ -52,6 +54,8 @@ type ChatPayload = {
 type Props = {
   apiBase: string;
   onBack?: () => void;
+  /** Opens another screen; without it the course has no "여행 시작하기" button. */
+  onNavigate?: (path: string) => void;
   autoGenerate?: boolean;
 };
 
@@ -297,7 +301,7 @@ export const placeMapUrl = (place: CoursePlace) => (
 
 const messageId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate = true }: Props) {
+export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, autoGenerate = true }: Props) {
   const duration = useOnboardingStore((state) => state.duration);
   const selectedArtists = useOnboardingStore((state) => state.selectedArtists);
   const selectedRegions = useOnboardingStore((state) => state.selectedRegions);
@@ -315,6 +319,9 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
   const [itineraryError, setItineraryError] = useState<string | null>(null);
   // What the map badge says after a chat answer that drew nothing.
   const [mapNote, setMapNote] = useState<string | null>(null);
+  // The course the map shows now; recommended places are not a course, so they clear it.
+  const [course, setCourse] = useState<TripPlace[]>([]);
+  const [tripState, setTripState] = useState<'idle' | 'starting' | 'failed'>('idle');
   const chatAbortRef = useRef<AbortController | null>(null);
   const itineraryAbortRef = useRef<AbortController | null>(null);
 
@@ -371,7 +378,10 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
             markers: payload?.markers,
           },
         });
-        if (!disposed && nextMarkers.length > 0) setMarkers(nextMarkers);
+        if (!disposed && nextMarkers.length > 0) {
+          setMarkers(nextMarkers);
+          setCourse(placesOfCourse(payload?.itinerary));
+        }
         // An empty course used to leave the badge on "추천 동선 준비 중" for good.
         if (!disposed && nextMarkers.length === 0) {
           setItineraryError(
@@ -451,7 +461,10 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
       const json = await response.json();
       const payload: ChatPayload = json?.data ?? json;
       const nextMarkers = extractChatMarkers(payload);
-      if (nextMarkers.length > 0) setMarkers(nextMarkers);
+      if (nextMarkers.length > 0) {
+        setMarkers(nextMarkers);
+        setCourse(placesOfCourse(daysOf(payload.itinerary)));
+      }
       const answer = chatAnswer(payload, { text, consented: consent });
       setMapNote(nextMarkers.length > 0 ? null : answer.consentFor ? '확인된 장소 부족' : answer.error ? '코스를 못 찾았어요' : null);
       setMessages((current) => [...current, { id: pendingId, role: 'assistant', ...answer }]);
@@ -473,6 +486,15 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
       setIsSending(false);
     }
   }, [apiBase, isSending, requestContext]);
+
+  const beginTrip = async () => {
+    if (tripState === 'starting') return;
+    setTripState('starting');
+    const today = todayInSeoul();
+    const trip = await startTrip({ title: `${today} 여행봇 코스`, travelDate: today, source: 'route', places: course });
+    setTripState(trip ? 'idle' : 'failed');
+    if (trip) onNavigate?.('/TRIP_LIVE');
+  };
 
   return (
     <SafeAreaView testID="kride-focus-screen" edges={['top', 'bottom']} style={styles.safeArea}>
@@ -527,6 +549,15 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
                 </View>
               ))}
             </ScrollView>
+          ) : null}
+
+          {course.length > 0 && onNavigate ? (
+            <View style={styles.tripStart}>
+              <Pressable accessibilityRole="button" disabled={tripState === 'starting'} onPress={() => void beginTrip()} style={styles.tripStartButton}>
+                <Text style={styles.tripStartText}>{`이 코스로 여행 시작하기 · ${course.length}곳`}</Text>
+              </Pressable>
+              {tripState === 'failed' ? <Text style={styles.tripStartError}>여행을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.</Text> : null}
+            </View>
           ) : null}
 
           {chatOpen ? (
@@ -664,6 +695,10 @@ const styles = StyleSheet.create({
   arrivals: { gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
   arrivalItem: { width: 280 },
   arrivalPlace: { color: '#e4e4e7', fontSize: 12, fontWeight: '600' },
+  tripStart: { gap: 6, paddingBottom: 8, paddingHorizontal: 12 },
+  tripStartButton: { alignItems: 'center', backgroundColor: '#e50914', borderRadius: 14, justifyContent: 'center', minHeight: 48 },
+  tripStartText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
+  tripStartError: { color: '#fecaca', fontSize: 12, textAlign: 'center' },
   map: { flex: 1 },
   mapBadge: {
     backgroundColor: 'rgba(9, 9, 11, 0.82)',

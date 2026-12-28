@@ -3,7 +3,8 @@
 
 에뮬레이터(또는 adb 로 연결된 휴대폰)에서 앱을 켜고
   1) screens.txt 의 화면을 하나씩 kride://화면ID 로 열어 사진을 찍고,
-  2) 첫 화면(MAIN_PAGE)의 누를 수 있는 버튼을 하나씩 눌러 어디로 가는지 사진을 찍는다.
+  2) 첫 화면(MAIN_PAGE)의 누를 수 있는 버튼을 하나씩 눌러 어디로 가는지 사진을 찍고,
+  3) 여행 중 모드 · 내 여행 기록을 시험용 여행으로 눌러 본다(앱을 껐다 켜도 이어지는지).
 결과는 OUT_DIR 아래에 사진(png)과 results.json 으로 남는다.
 
 --check 를 주면 expectations.json 의 기준으로 합격/불합격을 가르고, 불합격이 있으면 1로 끝난다.
@@ -14,8 +15,10 @@ import argparse
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -268,6 +271,102 @@ def wait_server(base: str, total: int = 180) -> bool:
         time.sleep(15)
 
 
+def seed_trip() -> bool:
+    """로그인하지 않은 사람의 여행 하나를 앱 저장 상자(AsyncStorage)에 넣는다. 관리자 권한이 있는 에뮬레이터에서만 된다.
+
+    여행은 여행봇이 짠 코스로 시작하는데 여행봇은 로그인이 필요해서, 자동 시험에서는 저장된 여행에서 시작한다.
+    """
+    adb("root", timeout=30)
+    adb("wait-for-device", timeout=60)
+    if sh("id -u").strip() != "0":
+        return False
+    places = [("광장시장", 37.5701, 126.9996, "10:00"), ("북촌한옥마을", 37.5826, 126.9836, "13:00"), ("남산타워", 37.5512, 126.9882, "16:00")]
+    stops = [{"id": f"e2e-{i}", "title": t, "addr": "서울특별시", "lat": lat, "lng": lng, "areaCode": "1",
+              "plannedTime": at, "status": "PLANNED"} for i, (t, lat, lng, at) in enumerate(places)]
+    trip = {"id": "trip-e2e-1", "title": "화면 시험 여행", "travelDate": time.strftime("%Y-%m-%d"), "createdAt": 1, "source": "route", "stops": stops}
+    with tempfile.TemporaryDirectory() as tmp:
+        file = Path(tmp) / "RKStorage"
+        db = sqlite3.connect(file)
+        db.execute("CREATE TABLE catalystLocalStorage (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        db.execute("INSERT INTO catalystLocalStorage VALUES (?, ?)",
+                   ("kride.trips.v1:guest", json.dumps({"trips": [trip], "activeId": trip["id"], "deletes": []}, ensure_ascii=False)))
+        db.execute("PRAGMA user_version = 1")
+        db.commit()
+        db.close()
+        adb("shell", f"am force-stop {PKG}")
+        adb("push", str(file), "/data/local/tmp/RKStorage")
+    home = f"/data/data/{PKG}"
+    sh(f"mkdir -p {home}/databases && rm -f {home}/databases/RKStorage* && cp /data/local/tmp/RKStorage {home}/databases/RKStorage"
+       f" && chown -R $(stat -c %u:%g {home}) {home}/databases && chmod 771 {home}/databases && chmod 660 {home}/databases/RKStorage"
+       f" && restorecon -R {home}/databases; rm -f /data/local/tmp/RKStorage")
+    return "RKStorage" in sh(f"ls {home}/databases")
+
+
+def trip_flow(out: Path, w: int, h: int) -> dict:
+    """여행 중 모드를 실제로 눌러 본다: 도착 → 앱 끄고 켜기 → 이어지는지 → 다른 곳으로 바꾸기 → 기록과 메모."""
+    result: dict = {"steps": [], "failures": [], "files": [], "invisible": []}
+    if not seed_trip():
+        result["skipped"] = "관리자 권한이 없는 기기라 시험용 여행을 넣지 못함"
+        print("[여행] 건너뜀:", result["skipped"])
+        return result
+
+    def look(name: str, *words: str, timeout: int = 45) -> str:
+        """글자가 모두 보일 때까지 기다렸다가 사진을 남긴다."""
+        end = time.time() + timeout
+        xml = ""
+        while time.time() < end:
+            xml = dump_xml() or xml
+            if words and all(word in xml for word in words):
+                break
+            time.sleep(1.5)
+        shot = out / f"trip_{len(result['files']) + 1:02d}_{name}.png"
+        screencap(shot)
+        result["files"].append(shot.name)
+        missing = [word for word in words if word not in xml]
+        result["steps"].append({"name": name, "ok": not missing, "texts": texts_of(xml)[:40]})
+        result["failures"] += [f"여행 {name}: '{word}' 글자가 안 보임" for word in missing]
+        result["invisible"] += invisible_texts(xml, shot)
+        print(f"[여행] {name:14s} {'ok' if not missing else '없는 글자: ' + ', '.join(missing)}")
+        return xml
+
+    def press(label: str) -> bool:
+        """글자가 붙은 버튼을 누른다. 안 보이면 두 번까지 내려 본다."""
+        for _ in range(3):
+            root = parse(dump_xml())
+            # 글 칸은 안내 글("메모 남기기")과 이름("광장시장 메모")을 따로 갖고 있어 둘 다 본다.
+            hits = [bounds_center(n.get("bounds", "")) for n in (root.iter("node") if root is not None else [])
+                    if n.get("package") == PKG and n.get("clickable") == "true"
+                    and any(label in (c.get("text") or "") + "\n" + (c.get("content-desc") or "") for c in n.iter("node"))]
+            hit = next((c for c in reversed(hits) if c), None)
+            if hit:
+                adb("shell", f"input tap {hit[0]} {hit[1]}")
+                time.sleep(2)
+                return True
+            swipe_up(w, h)
+        result["failures"].append(f"여행: '{label}' 버튼을 못 찾음")
+        return False
+
+    cold_start("kride://TRIP_LIVE")
+    look("시작", "다음: 광장시장", "3곳 중 0곳 방문", "도착했어요")
+    press("도착했어요")
+    look("도착", "다음: 북촌한옥마을", "3곳 중 1곳 방문")
+    cold_start("kride://TRIP_LIVE")
+    look("껐다 켠 뒤", "다음: 북촌한옥마을", "3곳 중 1곳 방문")
+    if press("대신 갈 곳 보기"):
+        swipe_up(w, h)
+        look("대신 갈 곳", "근처 대체 장소")
+    cold_start("kride://TRIP_LOG")
+    look("기록", "화면 시험 여행", "3곳 중 1곳 방문", "다녀옴", "진행 중")
+    if press("광장시장 메모"):
+        adb("shell", "input text good")
+        time.sleep(2)
+        cold_start("kride://TRIP_LOG")
+        look("메모", "good")
+    if press("기록 지우기"):
+        look("지우기 전 물음", "이 여행 기록을 지울까요?")
+    return result
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.environ.get("OUT_DIR", "artifacts/screen-tour/app"))
@@ -397,6 +496,9 @@ def main() -> int:
         results["taps"].append(entry)
         print(f"[버튼] {t['label'][:24]:24s} → {status:12s} 앞 화면 {fg} :: {' | '.join(after[:6])}")
 
+    # 3) 여행 중 모드 · 내 여행 기록을 실제로 눌러 보기 (저장된 여행으로 시작)
+    results["trip"] = trip_flow(out, w, h)
+
     (out / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
     log = adb("logcat", "-d", "-t", "3000", timeout=30).stdout.decode("utf-8", "replace")
     (out / "logcat.txt").write_text(log, encoding="utf-8")
@@ -445,6 +547,10 @@ def run_checks(results: dict, exp_path: Path) -> int:
             key = next((k for k in known if k in t["label"]), None)
             msg = f"버튼 '{t['label']}': {t['status']}"
             (warnings if key else failures).append(msg + (f" · 알려진 문제: {known[key]}" if key else ""))
+    trip = results.get("trip", {})
+    failures += trip.get("failures", [])
+    if trip.get("invisible"):
+        failures.append(f"여행 화면: 안 보이는 글자 {' | '.join(trip['invisible'][:4])}")
     print()
     if warnings:
         print(f"알려진 문제 {len(warnings)}건(불합격으로 치지 않음, 고치면 expectations.json 의 known_issues 에서 지운다):")

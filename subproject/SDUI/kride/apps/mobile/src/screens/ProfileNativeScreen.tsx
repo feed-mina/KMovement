@@ -151,6 +151,7 @@ export default function ProfileNativeScreen({ apiBase, onNavigate }: Props) {
         </View>
 
         <View className="border-t border-gray-100">
+          <MenuRow label="내 여행" onPress={() => onNavigate('/TRIP_LOG')} />
           <MenuRow label="내 목록 보기" onPress={() => onNavigate('/KPOP_SAVED_ITEMS')} />
           <MenuRow label="홈으로" onPress={() => onNavigate('/MAIN_PAGE')} />
         </View>

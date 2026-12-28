@@ -19,6 +19,8 @@ import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
 import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
 import ProfileNativeScreen from '../src/screens/ProfileNativeScreen';
+import TripLiveNativeScreen from '../src/screens/TripLiveNativeScreen';
+import TripLogNativeScreen from '../src/screens/TripLogNativeScreen';
 import { EmptyScreenNotice, LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
 import { LightSurfaceContext } from '../src/tone';
 import {
@@ -243,6 +245,14 @@ export default function MobileScreen() {
     );
   }
 
+  // 여행 중 모드 · 내 여행 기록: the web's own screens too. Neither needs a login; without one the trips stay on the phone.
+  if (sid === 'TRIP_LIVE') {
+    return <TripLiveNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+  if (sid === 'TRIP_LOG') {
+    return <TripLogNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+
   // The web draws KPOP_PRODUCTS with its own code (PublicProductCatalogScreen);
   // the metadata version was a dark box that called a list the server refused.
   if (sid === 'KPOP_PRODUCTS') {
@@ -259,7 +269,7 @@ export default function MobileScreen() {
   // keyboard-bound composer. The generic page ScrollView made those regions
   // compete for height, so this screen uses its own bounded native layout.
   if (isTravelBotScreen(sid)) {
-    return <KrideFocusNativeScreen apiBase={apiBase} onBack={() => router.back()} />;
+    return <KrideFocusNativeScreen apiBase={apiBase} onBack={() => router.back()} onNavigate={(path) => goTo(path)} />;
   }
 
   // COMMUNITY_LIST predates the newer SDUI screen migrations and is already
