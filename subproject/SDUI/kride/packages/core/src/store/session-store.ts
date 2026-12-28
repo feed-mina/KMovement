@@ -51,12 +51,41 @@ interface SessionState {
   clearSession: () => Promise<void>;
 }
 
-const toUser = (tokens: SessionTokens): SessionUser => ({
-  userId: tokens.userId ?? null,
-  userSqno: tokens.userSqno ?? null,
-  email: tokens.email ?? null,
-  role: tokens.role ?? null,
-});
+/**
+ * Who the access token belongs to, read from the token itself. The Kakao
+ * return link carries only the tokens and the role, so without this a Kakao
+ * login never knew its own user number. Nothing is trusted on the strength of
+ * this: the server checks the token again on every request.
+ */
+const userFromToken = (accessToken: string): Partial<SessionUser> => {
+  try {
+    const part = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(part.padEnd(Math.ceil(part.length / 4) * 4, "="));
+    const json = decodeURIComponent(
+      Array.from(binary, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`).join(""),
+    );
+    const claims = JSON.parse(json) as Record<string, unknown>;
+    const str = (value: unknown) => (typeof value === "string" && value ? value : null);
+    return {
+      userId: str(claims.userId),
+      userSqno: Number.isSafeInteger(claims.userSqno) ? (claims.userSqno as number) : null,
+      email: str(claims.email) ?? str(claims.sub),
+      role: str(claims.role),
+    };
+  } catch {
+    return {}; // Not a token we can read; keep what the login gave us.
+  }
+};
+
+const toUser = (tokens: SessionTokens): SessionUser => {
+  const claims = userFromToken(tokens.accessToken);
+  return {
+    userId: tokens.userId ?? claims.userId ?? null,
+    userSqno: tokens.userSqno ?? claims.userSqno ?? null,
+    email: tokens.email ?? claims.email ?? null,
+    role: tokens.role ?? claims.role ?? null,
+  };
+};
 
 export const useSessionStore = create<SessionState>()((set) => ({
   accessToken: null,
@@ -134,10 +163,11 @@ export const hydrateSession = async (): Promise<void> => {
       return;
     }
 
-    let user: SessionUser | null = null;
+    // Sessions kept by 0.3.11 and earlier may lack the user number (Kakao).
+    let user: SessionUser = toUser({ accessToken });
     if (rawUser) {
       try {
-        user = JSON.parse(rawUser) as SessionUser;
+        user = toUser({ ...(JSON.parse(rawUser) as SessionUser), accessToken });
       } catch {
         // Corrupt record: keep the token, drop the profile.
       }
@@ -154,6 +184,14 @@ export const hydrateSession = async (): Promise<void> => {
     useSessionStore.setState({ isHydrated: true });
   }
 };
+
+/**
+ * Cache key for data that depends on who is asking. It must not contain the
+ * access token: that changes every hour when the login is renewed, and a new
+ * key would throw the open screen back to its loading state.
+ */
+export const sessionCacheKey = (state: Pick<SessionState, "accessToken" | "user">): string =>
+  state.accessToken ? `${state.user?.userSqno ?? "member"}:${state.user?.role ?? ""}` : "guest";
 
 /** `Authorization: Bearer …` header for authenticated calls, or `{}` when logged out. */
 export const authHeader = (): Record<string, string> => {

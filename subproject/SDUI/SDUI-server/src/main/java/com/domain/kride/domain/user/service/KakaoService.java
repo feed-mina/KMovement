@@ -91,7 +91,7 @@ public class KakaoService {
 
     @Transactional
     public TokenResponse registerKakaoUser(KakaoUserInfo kakaoUserInfo, String accessToken,
-                                            String refreshToken, LocalDateTime tokenExpiresAt) {
+                                            String refreshToken, LocalDateTime tokenExpiresAt, boolean app) {
         log.info("KAKAOSERVICE-사용자 확인: {}", kakaoUserInfo.getEmail());
 
         User user = userRepository.findByEmail(kakaoUserInfo.getEmail())
@@ -126,7 +126,7 @@ public class KakaoService {
                             .build());
                 });
 
-        return jwtUtil.generateTokens(user);
+        return jwtUtil.generateTokens(user, app);
     }
 
     /**

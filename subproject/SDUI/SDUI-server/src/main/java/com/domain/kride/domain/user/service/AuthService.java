@@ -78,7 +78,7 @@ public class AuthService {
     }
 
     @Transactional
-    public TokenResponse login(LoginRequest loginRequest) {
+    public TokenResponse login(LoginRequest loginRequest, boolean app) {
         // 탈퇴한 유저가 delYn ='N' 이면 계정정보가 없다 . 또는 에러가 나면 계정정보가 없다라고 떠야한다.
 
         //  이메일로 사용자 조회
@@ -110,7 +110,7 @@ public class AuthService {
         // 5. JWT 발급
 
         // 5. JWT 발급
-        return jwtUtil.generateTokens(user);
+        return jwtUtil.generateTokens(user, app);
     }
 
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { authHeader, useSessionStore } from '@kride/core';
+import { authFetch, useSessionStore } from '@kride/core';
 
 /** Same three tiles as the web profile (AuthFlowScreen.tsx SAVED_KINDS). */
 export const SAVED_KINDS = [
@@ -32,7 +32,7 @@ export const initialsOf = (value: string) => {
 /** Who is logged in, from /api/auth/me. Falls back to what the login kept on the device. */
 export const fetchProfile = async (apiBase: string, signal?: AbortSignal): Promise<ProfileInfo | null> => {
   try {
-    const res = await fetch(`${apiBase}/api/auth/me`, { headers: authHeader(), signal });
+    const res = await authFetch(`${apiBase}/api/auth/me`, { signal });
     if (!res.ok) return null;
     const body = await res.json();
     if (!body || body.isLoggedIn === false) return null;
@@ -50,7 +50,7 @@ export const fetchProfile = async (apiBase: string, signal?: AbortSignal): Promi
 /** Saved count for one kind (same address the web uses). null when it can't be read. */
 export const fetchSavedCount = async (apiBase: string, kind: SavedKind, signal?: AbortSignal) => {
   try {
-    const res = await fetch(`${apiBase}/api/v1/kpop/me/saved/${kind}?page=1`, { headers: authHeader(), signal });
+    const res = await authFetch(`${apiBase}/api/v1/kpop/me/saved/${kind}?page=1`, { signal });
     if (!res.ok) return null;
     const total = (await res.json())?.data?.totalCount;
     return typeof total === 'number' ? total : null;
@@ -102,7 +102,7 @@ export default function ProfileNativeScreen({ apiBase, onNavigate }: Props) {
     setLoggingOut(true);
     try {
       // Tell the server first (drops the refresh token); clear the device either way.
-      await fetch(`${apiBase}/api/auth/logout`, { method: 'POST', headers: authHeader() }).catch(() => undefined);
+      await authFetch(`${apiBase}/api/auth/logout`, { method: 'POST', headers: { 'X-Platform': 'app' } }).catch(() => undefined);
     } finally {
       await useSessionStore.getState().clearSession();
       setLoggingOut(false);

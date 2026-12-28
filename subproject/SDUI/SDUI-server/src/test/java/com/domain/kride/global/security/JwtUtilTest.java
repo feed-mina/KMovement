@@ -117,7 +117,7 @@ class JwtUtilTest {
         User user = testUser;
 
         // When
-        var tokenResponse = jwtUtil.generateTokens(user);
+        var tokenResponse = jwtUtil.generateTokens(user, false);
 
         // Then
         assertThat(tokenResponse).isNotNull();
@@ -154,5 +154,20 @@ class JwtUtilTest {
         assertThat(token).isNotNull();
         Claims claims = jwtUtil.validateToken(token);
         assertThat(claims.get("role")).isNull();
+    }
+
+    @Test
+    @DisplayName("generateTokens: 웹과 앱의 갱신 토큰은 서로를 덮어쓰지 않는다")
+    void generateTokens_keepsWebAndAppApart() {
+        Long id = testUser.getUserSqno();
+        String app = jwtUtil.generateTokens(testUser, true).getRefreshToken();
+        String web = jwtUtil.generateTokens(testUser, false).getRefreshToken();
+
+        assertThat(jwtUtil.validateToken(app).get("client", String.class)).isEqualTo("app");
+        assertThat(jwtUtil.validateToken(web).get("client")).isNull();
+        assertThat(refreshTokenRepository.findById(id + ":app")).get()
+                .satisfies(saved -> assertThat(saved.getRefreshToken()).isEqualTo(app));
+        assertThat(refreshTokenRepository.findById(String.valueOf(id))).get()
+                .satisfies(saved -> assertThat(saved.getRefreshToken()).isEqualTo(web));
     }
 }

@@ -1,5 +1,6 @@
 package com.domain.kride.domain.user.service;
 
+import com.domain.kride.domain.token.domain.RefreshToken;
 import com.domain.kride.domain.token.domain.RefreshTokenRepository;
 import com.domain.kride.domain.user.domain.User;
 import com.domain.kride.domain.user.domain.UserRepository;
@@ -180,8 +181,9 @@ public class PasswordResetService {
 
         redis.delete(USER_KEY + user.getUserSqno());
         redis.delete(FAIL_KEY + tokenHash);
-        // 다른 기기 로그인은 모두 끊는다(리프레시 토큰 삭제).
-        refreshTokenRepository.deleteById(user.getUserSqno());
+        // 다른 기기 로그인은 모두 끊는다(웹과 앱의 리프레시 토큰 삭제).
+        refreshTokenRepository.deleteById(RefreshToken.idFor(user.getUserSqno(), false));
+        refreshTokenRepository.deleteById(RefreshToken.idFor(user.getUserSqno(), true));
         log.info("비밀번호 재설정 완료 userSqno={}", user.getUserSqno());
         return ConfirmResult.CHANGED;
     }

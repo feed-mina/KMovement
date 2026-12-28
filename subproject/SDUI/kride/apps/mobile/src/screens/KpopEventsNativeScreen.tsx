@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { authHeader } from '@kride/core';
+import { authFetch } from '@kride/core';
 import ArtistPhoto from '../components/ArtistPhoto';
 import KpopTabs from '../components/KpopTabs';
 
@@ -75,10 +75,8 @@ export const fetchFanEvents = async (apiBase: string, query: Query, page: number
     `to=${query.to}`,
   ].filter(Boolean).join('&');
   const mine = query.scope === 'mine';
-  const res = await fetch(
-    `${apiBase}/api/v1/kpop/${mine ? 'me/' : ''}event-feed?${params}`,
-    mine ? { headers: { ...authHeader() } } : undefined,
-  );
+  const url = `${apiBase}/api/v1/kpop/${mine ? 'me/' : ''}event-feed?${params}`;
+  const res = mine ? await authFetch(url) : await fetch(url);
   if (res.status === 401 || res.status === 403) throw new Error('login');
   if (!res.ok) throw new Error(String(res.status));
   const data = (await res.json())?.data;
@@ -124,9 +122,9 @@ const EventRow = ({ event, apiBase, onOpen }: { event: FanEvent; apiBase: string
     if (busy) return;
     setBusy(true);
     try {
-      const res = await fetch(`${apiBase}/api/v1/kpop/events/${event.id}/bookmark`, {
+      const res = await authFetch(`${apiBase}/api/v1/kpop/events/${event.id}/bookmark`, {
         method: saved ? 'DELETE' : 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeader() },
+        headers: { 'Content-Type': 'application/json' },
       });
       if (!res.ok) throw new Error(String(res.status));
       setSaved(!saved);

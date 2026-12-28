@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -88,7 +89,7 @@ public class AuthController {
     public ResponseEntity<?> login(
             @RequestHeader(value = "X-Platform", defaultValue = "web") String platform,
             @RequestBody com.domain.kride.domain.user.dto.LoginRequest loginRequest) {
-        TokenResponse tokenResponse = authService.login(loginRequest);
+        TokenResponse tokenResponse = authService.login(loginRequest, RefreshToken.isAppPlatform(platform));
 //  Access Token 쿠키 (수명 1시간)
         ResponseCookie accessTokenCookie = ResponseCookie.from("accessToken", tokenResponse.getAccessToken())
                 .httpOnly(true)
@@ -138,7 +139,7 @@ public class AuthController {
 
         // Browser sessions keep both JWTs in HttpOnly cookies. Native clients
         // explicitly opt in to the token response through X-Platform.
-        if ("mobile".equalsIgnoreCase(platform) || "app".equalsIgnoreCase(platform)) {
+        if (RefreshToken.isAppPlatform(platform)) {
             return response.body(tokenResponse);
         }
         return response.body(Map.of("message", "로그인 성공", "role", tokenResponse.getRole()));
@@ -149,8 +150,10 @@ public class AuthController {
                                      @RequestHeader(value = "Authorization-Refresh", required = false) String headerRT,
                                      @RequestHeader(value = "X-Platform", defaultValue = "web") String platform) {
         try {
-            // 1. 쿠키에 없으면 헤더에서 가져온다 (앱 대응)
-            String refreshToken = (cookieRT != null) ? cookieRT : headerRT;
+            // 1. 앱은 헤더가 먼저다. 앱에 남은 옛 쿠키가 다른 계정의 것일 수 있다. 웹은 쿠키를 쓴다.
+            boolean appRequest = RefreshToken.isAppPlatform(platform);
+            boolean useHeader = cookieRT == null || (appRequest && headerRT != null && !headerRT.isBlank());
+            String refreshToken = useHeader ? headerRT : cookieRT;
 
             if (refreshToken == null || refreshToken.isBlank()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("인증 정보가 없습니다.");
@@ -163,7 +166,8 @@ public class AuthController {
             User user = userRepository.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다."));
             // Redis lookups should use the primary key instead of an unindexed email field.
-            RefreshToken saved = refreshTokenRepository.findById(user.getUserSqno())
+            boolean appToken = RefreshToken.APP_CLIENT.equals(claims.get("client", String.class));
+            RefreshToken saved = refreshTokenRepository.findById(RefreshToken.idFor(user.getUserSqno(), appToken))
                     .orElseThrow(() -> new IllegalArgumentException("로그인 정보가 만료되었습니다."));
 
             if (!saved.getRefreshToken().equals(refreshToken)) {
@@ -171,7 +175,11 @@ public class AuthController {
             }
 
             // Rotate both tokens so active sessions receive a fresh seven-day window.
-            TokenResponse refreshedTokens = jwtUtil.generateTokens(user);
+            // 자리를 나누기 전에 앱이 받은 토큰에는 표시가 없다. 처음 갱신할 때 앱 자리로 옮긴다.
+            if (appRequest && !appToken) {
+                refreshTokenRepository.deleteById(saved.getId());
+            }
+            TokenResponse refreshedTokens = jwtUtil.generateTokens(user, appToken || appRequest);
             ResponseCookie newAccessCookie = ResponseCookie.from("accessToken", refreshedTokens.getAccessToken())
                     .httpOnly(true)
                     .secure(secureCookie)
@@ -190,16 +198,18 @@ public class AuthController {
             ResponseEntity.BodyBuilder response = ResponseEntity.ok()
                     .header(HttpHeaders.SET_COOKIE, newAccessCookie.toString())
                     .header(HttpHeaders.SET_COOKIE, newRefreshCookie.toString());
-            if ("mobile".equalsIgnoreCase(platform) || "app".equalsIgnoreCase(platform)) {
-                return response.body(Map.of(
-                        "accessToken", refreshedTokens.getAccessToken(),
-                        "refreshToken", refreshedTokens.getRefreshToken()));
+            if (RefreshToken.isAppPlatform(platform)) {
+                return response.body(refreshedTokens);
             }
             return response.body(Map.of("message", "세션 갱신 성공"));
 
         } catch (ExpiredJwtException e) {
             log.info("@@@@@ 리프레시 토큰이 만료");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("리프레시 토큰이 만료됐어요. 다시 로그인 해주세요!");
+        } catch (DataAccessException e) {
+            // 저장소에 잠깐 못 닿은 것이지 토큰이 틀린 것이 아니다. 401 을 주면 앱이 로그아웃해 버린다.
+            log.warn("토큰 갱신 중 저장소 오류: {}", e.getClass().getSimpleName());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("잠시 후 다시 시도해 주세요.");
         } catch (Exception e) {
             log.info("@@@@@ 토큰 오류");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("인증 오류: " + e.getMessage());
@@ -208,9 +218,12 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<?> logout(@AuthenticationPrincipal CustomUserDetails userDetails,
+                                    @RequestHeader(value = "X-Platform", defaultValue = "web") String platform,
                                     HttpServletResponse response) {
         if (userDetails != null) {
-            refreshTokenRepository.deleteById(userDetails.getUserSqno());
+            // 누른 쪽(웹 또는 앱)만 로그아웃한다.
+            refreshTokenRepository.deleteById(
+                    RefreshToken.idFor(userDetails.getUserSqno(), RefreshToken.isAppPlatform(platform)));
         }
         // 1. Access Token 삭제 쿠키
         ResponseCookie accessCookie = ResponseCookie.from("accessToken", "")

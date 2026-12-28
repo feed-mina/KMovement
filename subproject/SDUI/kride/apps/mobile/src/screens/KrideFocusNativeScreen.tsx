@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { authHeader, useOnboardingStore } from '@kride/core';
+import { authFetch, useOnboardingStore } from '@kride/core';
 import KrideMap from '../components/KrideMap';
 import NativeItineraryLoadingPanel from '../components/NativeItineraryLoadingPanel';
 import { ArrivalCardLeaf } from '../arrivalCard';
@@ -344,9 +344,9 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
       try {
         // The web's course address. The old /kride-api/recommend/itinerary is not
         // served by the Hostinger CPU server (404), so the app never got a course.
-        const response = await fetch(`${apiBase}/api/kride/recommend/itinerary`, {
+        const response = await authFetch(`${apiBase}/api/kride/recommend/itinerary`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...authHeader() },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(buildNativeItineraryRequest({
             duration,
             artists: selectedArtists,
@@ -422,9 +422,9 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, autoGenerate =
     try {
       // The web's chat address (/api/kride/chat → CPU /api/public/chat). The old
       // /api/v1/kride/chat proxy forwards cookies only, so the app's login was dropped.
-      const response = await fetch(`${apiBase}/api/kride/chat`, {
+      const response = await authFetch(`${apiBase}/api/kride/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeader() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(buildChatRequest(text, requestContext, consent)),
         signal: controller.signal,
       });

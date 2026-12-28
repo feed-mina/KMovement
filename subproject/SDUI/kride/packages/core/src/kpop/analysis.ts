@@ -1,4 +1,4 @@
-import { authHeader } from "../store/session-store";
+import { authFetch } from "../lib/authFetch";
 
 export const KPOP_ANALYSIS_CONTENT_TYPES = [
   "image/jpeg",
@@ -87,12 +87,11 @@ const ownedRequest = async <T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> => {
-  const response = await fetch(joinApi(apiBase, path), {
+  const response = await authFetch(joinApi(apiBase, path), {
     ...init,
     credentials: "include",
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...authHeader(),
       ...(init.headers ?? {}),
     },
   });
@@ -234,7 +233,7 @@ export async function streamKpopAnalysisJob(
   onSnapshot: (job: KpopAnalysisJob) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(
+  const response = await authFetch(
     joinApi(
       apiBase,
       `/api/v1/kpop/analysis-jobs/${encodeURIComponent(String(jobId))}/stream`,
@@ -242,7 +241,7 @@ export async function streamKpopAnalysisJob(
     {
       method: "GET",
       credentials: "include",
-      headers: { Accept: "text/event-stream", ...authHeader() },
+      headers: { Accept: "text/event-stream" },
       signal,
     },
   );
