@@ -56,6 +56,11 @@ export function fromServerTrip(t: ServerTrip, localId?: string): Trip {
     };
 }
 
+/** 서버의 저장 시각은 날짜 글자라서 숫자 savedAt 을 함께 보내면 400 으로 거절한다. 저장 시각은 서버가 정하니 빼고 보낸다. */
+function toServerPlace({ id, title, addr, lat, lng, areaCode, contentTypeId }: SavedPlace) {
+    return { id, title, addr, lat, lng, areaCode, contentTypeId };
+}
+
 function toServerTrip(t: Trip) {
     return { title: t.title, travelDate: t.travelDate, source: t.source, stops: t.stops };
 }
@@ -200,7 +205,7 @@ function queuePlace(id: string, place: SavedPlace | null): void {
 async function flushPlaces(account: string, signal: AbortSignal): Promise<void> {
     for (const change of pendingPlaces()) {
         if (signal.aborted || travelOwner() !== account) throw new Error('Account changed');
-        if (change.place) await requestFor(account, signal, '/api/v1/travel/me/saved-places', { method: 'PUT', body: json(change.place) });
+        if (change.place) await requestFor(account, signal, '/api/v1/travel/me/saved-places', { method: 'PUT', body: json(toServerPlace(change.place)) });
         else await requestFor(account, signal, '/api/v1/travel/me/saved-places?placeKey=' + encodeURIComponent(change.id), { method: 'DELETE' });
         if (signal.aborted || travelOwner() !== account) throw new Error('Account changed');
         storePending(pendingPlaces().filter(c => c.id !== change.id || JSON.stringify(c) !== JSON.stringify(change)));
@@ -232,7 +237,7 @@ export function syncAccount(account: string, retry = false): Promise<void> {
         if (status?.protocol !== 2) throw new Error('Travel server upgrade required');
         const imported = needsLegacyImport();
         const places = await requestFor<ServerPlace[]>(account, signal, '/api/v1/travel/me/saved-places/import', {
-            method: 'POST', body: json({ places: imported ? readSavedPlaces() : [] }),
+            method: 'POST', body: json({ places: imported ? readSavedPlaces().map(toServerPlace) : [] }),
         });
         if (signal.aborted || travelOwner() !== account || !Array.isArray(places)) throw new Error('Travel sync interrupted');
         // Only the first migration imports the shared browser list; later sessions read server truth.
