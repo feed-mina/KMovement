@@ -264,7 +264,7 @@ export default function KpopEventsNativeScreen({ apiBase, initialArtistId = '', 
 
       <Text className="text-sm font-bold text-[#8b0610]">FAN MOMENTS · 팬 일정</Text>
       <Text accessibilityRole="header" className="mt-2 text-3xl font-extrabold leading-10 text-gray-900">
-        좋아하는 아티스트와 다음에 만날 순간
+        {'좋아하는 아티스트와\n다음에 만날 순간'}
       </Text>
 
       <View className="mt-5 flex-row gap-2">

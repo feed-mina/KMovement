@@ -356,7 +356,7 @@ export default function TourExploreNativeScreen({ apiBase, initialArea, initialC
             ? '장소를 불러오는 중…'
             : state.status === 'error'
               ? '장소를 불러오지 못했어요'
-              : `${district ? `${areaName} ${district.name}` : areaName} ${categoryName} ${matches.length}${state.more && !filter ? '+' : ''}곳`}
+              : `${district ? `${areaName} ${district.name}` : areaName} ${categoryName} ${matches.length}곳${state.more && !filter ? ' 이상' : ''}`}
         </Text>
         <View className="flex-row gap-2">
           <Chip label="목록" on={view === 'list'} onPress={() => setView('list')} />
