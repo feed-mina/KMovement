@@ -105,6 +105,21 @@
       "max_seconds": 60,
       "max_invisible": 0
     },
+    "KPOP_ARTIST_DETAIL": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "BTS",
+        "공식 채널",
+        "BTS 일정"
+      ],
+      "not_contains": [
+        "상세 보기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
     "KPOP_EVENTS": {
       "status": [
         "ok"

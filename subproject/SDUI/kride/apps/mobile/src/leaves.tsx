@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Linking, Pressable, Text, View } from 'react-native';
 import { authHeader, type SduiLeafProps } from '@kride/core';
 import { useToned } from './tone';
 
@@ -130,8 +130,94 @@ const actionError = (error: unknown) =>
     ? '로그인 후 이용해 주세요.'
     : '요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 
+/**
+ * The same card draws both the list and the detail screen (V82 metadata reuses
+ * ARTIST_CARD / EVENT_CARD). Same rule as the web's KpopCards: a `_detail`
+ * component is the detail itself, so it must not offer "상세 보기" again.
+ */
+const isDetailCard = (meta?: Record<string, any>) =>
+  String(meta?.componentId || meta?.component_id || '').includes('_detail');
+
+const httpsUrl = (value: unknown) => (typeof value === 'string' && /^https:\/\/\S+$/.test(value) ? value : '');
+
+const artistChannels = (data?: Record<string, any>) =>
+  [
+    { label: '공식 사이트', url: httpsUrl(data?.officialUrl || data?.official_url) },
+    { label: 'Instagram', url: httpsUrl(data?.instagramUrl || data?.instagram_url) },
+    { label: 'YouTube', url: httpsUrl(data?.youtubeUrl || data?.youtube_url) },
+    { label: 'X', url: httpsUrl(data?.xUrl || data?.x_url) },
+  ].filter((channel) => channel.url);
+
+/** Calendar day in Korea, the same day the server uses to call an event past. */
+const koreaToday = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+const EVENTS_SHOWN = 5;
+
+/** Channels and events the artist detail API already returns; the web's detail page shows them too. */
+const ArtistDetailBody: React.FC<Pick<SduiLeafProps, 'data' | 'meta' | 'onAction'>> = ({ data, meta, onAction }) => {
+  const [showAll, setShowAll] = useState(false);
+  const name = String(kpopName(data));
+  const channels = artistChannels(data);
+  const events: Record<string, any>[] = Array.isArray(data?.events) ? data.events : [];
+  const today = koreaToday();
+  const shown = showAll ? events : events.slice(0, EVENTS_SHOWN);
+
+  return (
+    <View className="gap-3 border-t border-neutral-200 p-4">
+      <Text accessibilityRole="header" className="text-base font-bold text-neutral-950">공식 채널</Text>
+      {channels.length > 0 ? (
+        <View className="flex-row flex-wrap gap-2">
+          {channels.map((channel) => (
+            <Pressable
+              key={channel.label}
+              accessibilityRole="link"
+              accessibilityLabel={`${name} ${channel.label} 열기`}
+              className="min-h-12 justify-center rounded-full border border-neutral-300 px-4 py-2"
+              onPress={() => void Linking.openURL(channel.url)}
+            >
+              <Text className="font-semibold text-neutral-800">{channel.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <Text className="text-sm text-neutral-600">등록된 공식 채널이 아직 없습니다.</Text>
+      )}
+
+      <Text accessibilityRole="header" className="mt-2 text-base font-bold text-neutral-950">{`${name} 일정`}</Text>
+      {events.length === 0 ? (
+        <Text className="text-sm text-neutral-600">아직 확인된 일정이 없어요.</Text>
+      ) : null}
+      {shown.map((event) => {
+        const title = String(event.titleKo || event.titleEn || '일정');
+        const date = typeof event.date === 'string' ? event.date : '';
+        const past = Boolean(date) && date < today;
+        return (
+          <Pressable
+            key={String(event.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${title} 일정 보기`}
+            className="min-h-12 justify-center rounded-xl border border-neutral-200 px-4 py-3"
+            onPress={() => onAction?.({ ...meta, actionType: 'ROUTE', actionUrl: `/kpop/event?eventId=${event.id}` }, event)}
+          >
+            <Text className="font-semibold text-neutral-950">{title}</Text>
+            <Text className="mt-1 text-xs text-neutral-600">
+              {[past ? '지난 일정' : '', date, event.region, event.venue].filter(Boolean).join(' · ')}
+            </Text>
+          </Pressable>
+        );
+      })}
+      {!showAll && events.length > EVENTS_SHOWN ? (
+        <Pressable accessibilityRole="button" className="min-h-12 items-center justify-center" onPress={() => setShowAll(true)}>
+          <Text className="font-semibold text-kride">{`일정 ${events.length - EVENTS_SHOWN}개 더 보기`}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+};
+
 export const ArtistCardLeaf: React.FC<SduiLeafProps> = ({ data, meta, onAction, apiBase = '' }) => {
   const name = kpopName(data);
+  const isDetail = isDetailCard(meta);
   const imageUrl = data?.imageUrl || data?.image_url;
   const [followed, setFollowed] = useState(Boolean(data?.followed));
   const [busy, setBusy] = useState(false);
@@ -171,19 +257,21 @@ export const ArtistCardLeaf: React.FC<SduiLeafProps> = ({ data, meta, onAction, 
       <View className="gap-2 p-4">
         <Text className="text-xs font-semibold uppercase text-kride">아티스트</Text>
         <Text accessibilityRole="header" className="text-lg font-bold text-neutral-950">{String(name)}</Text>
-        <Text className="text-sm text-neutral-600" numberOfLines={2}>
+        <Text className="text-sm text-neutral-600" numberOfLines={isDetail ? undefined : 2}>
           {String(data?.profile || '이벤트, 팬 동선, 근거가 확인된 상품 후보 소식을 확인해 보세요.')}
         </Text>
         <View className="mt-2 flex-row gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${name} 상세 보기`}
-            accessibilityHint="아티스트 상세 화면으로 이동합니다."
-            className="min-h-12 justify-center rounded-full border border-kride px-4 py-2"
-            onPress={() => onAction?.({ ...meta, actionType: 'ROUTE', actionUrl: `/kpop/artists?artistId=${data?.id}` }, data)}
-          >
-            <Text className="font-semibold text-kride">상세 보기</Text>
-          </Pressable>
+          {isDetail ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${name} 상세 보기`}
+              accessibilityHint="아티스트 상세 화면으로 이동합니다."
+              className="min-h-12 justify-center rounded-full border border-kride px-4 py-2"
+              onPress={() => onAction?.({ ...meta, actionType: 'ROUTE', actionUrl: `/kpop/artists?artistId=${data?.id}` }, data)}
+            >
+              <Text className="font-semibold text-kride">상세 보기</Text>
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${name} ${followed ? '팔로우 취소' : '팔로우'}`}
@@ -197,12 +285,15 @@ export const ArtistCardLeaf: React.FC<SduiLeafProps> = ({ data, meta, onAction, 
         </View>
         {status ? <Text accessibilityLiveRegion="polite" className="text-xs text-neutral-700">{status}</Text> : null}
       </View>
+      {isDetail && data?.id ? <ArtistDetailBody data={data} meta={meta} onAction={onAction} /> : null}
     </View>
   );
 };
 
 export const EventCardLeaf: React.FC<SduiLeafProps> = ({ data, meta, onAction, apiBase = '' }) => {
   const title = data?.titleKo || data?.title_ko || data?.titleEn || data?.title || 'K-POP event';
+  const isDetail = isDetailCard(meta);
+  const sourceUrl = httpsUrl(data?.officialUrl || data?.official_url);
   const [bookmarked, setBookmarked] = useState(Boolean(data?.bookmarked));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -228,22 +319,40 @@ export const EventCardLeaf: React.FC<SduiLeafProps> = ({ data, meta, onAction, a
         {String(data?.artistNameKo || data?.artistName || 'Event')}
       </Text>
       <Text accessibilityRole="header" className="mt-1 text-lg font-bold text-neutral-950">{String(title)}</Text>
-      <Text className="mt-2 text-sm text-neutral-600" numberOfLines={2}>
+      <Text className="mt-2 text-sm text-neutral-600" numberOfLines={isDetail ? undefined : 2}>
         {[data?.region, data?.venue, data?.date].filter(Boolean).join(' - ')}
       </Text>
+      {isDetail && data?.ended === true ? (
+        <Text className="mt-2 text-sm font-semibold text-neutral-700">종료된 일정 · 행사 날짜 지남</Text>
+      ) : null}
+      {isDetail && data?.description ? (
+        <Text className="mt-2 text-sm leading-5 text-neutral-700">{String(data.description)}</Text>
+      ) : null}
+      {isDetail && sourceUrl ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`${title} 일정 출처 열기`}
+          className="mt-2 min-h-12 justify-center"
+          onPress={() => void Linking.openURL(sourceUrl)}
+        >
+          <Text className="font-semibold text-kride">일정 출처 확인</Text>
+        </Pressable>
+      ) : null}
       <Text className="mt-2 text-xs text-neutral-500" numberOfLines={2}>
         공식 또는 운영 검수를 거친 링크인지 확인한 뒤 이용해 주세요.
       </Text>
       <View className="mt-3 flex-row gap-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${title} 상세 보기`}
-          accessibilityHint="이벤트 상세 화면으로 이동합니다."
-          className="min-h-12 justify-center rounded-full border border-kride px-4 py-2"
-          onPress={() => onAction?.({ ...meta, actionType: 'ROUTE', actionUrl: `/kpop/event?eventId=${data?.id}` }, data)}
-        >
-          <Text className="font-semibold text-kride">상세 보기</Text>
-        </Pressable>
+        {isDetail ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${title} 상세 보기`}
+            accessibilityHint="이벤트 상세 화면으로 이동합니다."
+            className="min-h-12 justify-center rounded-full border border-kride px-4 py-2"
+            onPress={() => onAction?.({ ...meta, actionType: 'ROUTE', actionUrl: `/kpop/event?eventId=${data?.id}` }, data)}
+          >
+            <Text className="font-semibold text-kride">상세 보기</Text>
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${title} ${bookmarked ? '저장 취소' : '저장'}`}
