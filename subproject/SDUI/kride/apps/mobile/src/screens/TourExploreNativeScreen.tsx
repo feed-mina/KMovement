@@ -548,7 +548,7 @@ export default function TourExploreNativeScreen({ apiBase, initialArea, initialC
             className="min-h-12 items-center justify-center rounded-xl bg-kride px-4 py-3"
             onPress={() => onNavigate('/ROUTE_PLANNER?from=saved')}
           >
-            <Text className="font-bold text-white">{`♥ 저장한 ${saved.places.length}곳으로 코스 만들기`}</Text>
+            <Text className="font-bold text-white">{`저장한 ${saved.places.length}곳으로 코스 만들기`}</Text>
           </Pressable>
         </View>
       ) : null}

@@ -62,7 +62,7 @@ describe('♡ on the 탐색 screen', () => {
     const pressed = await screen.findByLabelText('가문 저장 취소');
     expect(pressed.props.accessibilityState).toEqual({ selected: true });
     expect(screen.getByText('♥ 저장 1곳 · 이 휴대폰에 보관 중이에요. 로그인하면 계정으로 옮겨요.')).toBeTruthy();
-    fireEvent.press(screen.getByText('♥ 저장한 1곳으로 코스 만들기'));
+    fireEvent.press(screen.getByText('저장한 1곳으로 코스 만들기'));
     fireEvent.press(screen.getByText('로그인하기'));
     expect(go.mock.calls.map((call) => call[0])).toEqual(['/ROUTE_PLANNER?from=saved', '/LOGIN_PAGE?returnTo=%2FTOUR_EXPLORE']);
     expect(sent).toEqual([]);
