@@ -24,7 +24,6 @@ export const LOGIN_REQUIRED_SCREENS: Record<string, string> = {
 };
 
 export const WEB_ONLY_SCREENS: Record<string, string> = {
-  ROUTE_PLANNER: '코스 만들기',
   BENEFITS: '혜택함',
   BLOCK_BOOK: '내 성지 도감',
   BLOCK_PHOTO: '사진으로 블록 만들기',
@@ -79,8 +78,7 @@ export type TabDef = { key: string; label: string; icon: string; screen: string;
 
 /**
  * Same five tabs as the web nav (KrideNav.tsx KRIDE_TABS). "코스 만들기" opens
- * the onboarding wizard, the course builder that works in the app; the web's
- * ROUTE_PLANNER is still web-only.
+ * ROUTE_PLANNER as on the web; the five onboarding steps are one press further.
  */
 export const TABS: TabDef[] = [
   { key: 'home', label: '홈', icon: '⌂', screen: 'MAIN_PAGE', matches: (s) => s === 'MAIN_PAGE' },
@@ -89,7 +87,7 @@ export const TABS: TabDef[] = [
     key: 'course',
     label: '코스 만들기',
     icon: '◫',
-    screen: 'KRIDE_INTRO1',
+    screen: 'ROUTE_PLANNER',
     matches: (s) => s === 'ROUTE_PLANNER' || s === 'TRIP_LIVE' || isTravelBotScreen(s) || INTRO_STEPS.includes(s),
   },
   {

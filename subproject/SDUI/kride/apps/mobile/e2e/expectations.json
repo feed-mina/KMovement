@@ -194,7 +194,34 @@
         "ok"
       ],
       "contains": [
+        "어떤 코스를 받을까요?",
+        "저장한 장소",
+        "AI 코스",
+        "방문지"
+      ],
+      "not_contains": [
         "웹에서 열기"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "ROUTE_PLANNER?from=saved": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "로그인하면 저장한 장소로 코스를 만들어요"
+      ],
+      "max_seconds": 60,
+      "max_invisible": 0
+    },
+    "ROUTE_PLANNER?from=ai": {
+      "status": [
+        "ok"
+      ],
+      "contains": [
+        "방문 날짜",
+        "한 사람 방문비"
       ],
       "max_seconds": 60,
       "max_invisible": 0

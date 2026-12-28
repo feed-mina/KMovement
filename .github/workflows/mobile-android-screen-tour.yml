@@ -3,7 +3,8 @@ name: Android screen tour
 # 앱 화면을 하나씩 열고 첫 화면 버튼을 눌러 보며 사진을 찍는다(에뮬레이터).
 # 같은 화면을 웹사이트에서도 휴대폰 크기로 찍어 나란히 비교할 수 있게 한다.
 # - 앱·공통 엔진·이 테스트를 바꾸는 PR 마다, 그리고 수동 실행(workflow_dispatch) 때 돈다.
-# - chat-tour: 로그인해야 쓰는 AI 언어 채팅은 가짜 서버로 따로 써 본다(e2e/chat_android.py). 진짜 AI 는 부르지 않는다.
+# - chat-tour: 로그인해야 쓰는 AI 언어 채팅과 코스 만들기는 가짜 서버로 따로 써 본다(e2e/chat_android.py, e2e/course_android.py).
+#   진짜 AI 는 부르지 않는다. 앱을 한 번만 만들려고 한 작업에서 차례로 돌린다.
 # - check: true 면 e2e/expectations.json 기준 자동 화면 테스트로 합격/불합격을 가른다.
 # - publish: true 면 사진과 결과를 screen-tour/results 브랜치에 올린다(아티팩트를 못 받는 곳에서도 git 으로 받게).
 
@@ -174,7 +175,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Use the language chat
+      - name: Use the language chat and the course builder
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -190,6 +191,7 @@ jobs:
             sleep 25
             adb shell input keyevent KEYCODE_HOME || true
             python3 subproject/SDUI/kride/apps/mobile/e2e/chat_android.py --apk subproject/SDUI/kride/apps/mobile/android/app/build/outputs/apk/release/app-release.apk --out artifacts/screen-tour/chat
+            python3 subproject/SDUI/kride/apps/mobile/e2e/course_android.py --apk subproject/SDUI/kride/apps/mobile/android/app/build/outputs/apk/release/app-release.apk --out artifacts/screen-tour/chat
 
       - name: Upload chat tour
         if: always()
