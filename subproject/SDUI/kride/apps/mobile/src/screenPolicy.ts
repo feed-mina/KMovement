@@ -18,6 +18,9 @@ export const LOGIN_REQUIRED_SCREENS: Record<string, string> = {
   KRIDE_MY_LIST: '내 여행 목록',
   MY_PAGE: '내 정보',
   KPOP_SAVED_ITEMS: '저장한 후보',
+  AI_ENGLISH_CHAT_PAGE: 'AI 영어 채팅',
+  AI_JAPANESE_CHAT_PAGE: 'AI 일본어 채팅',
+  AI_KOREAN_CHAT_PAGE: 'AI 한국어 채팅',
 };
 
 export const WEB_ONLY_SCREENS: Record<string, string> = {
@@ -25,13 +28,10 @@ export const WEB_ONLY_SCREENS: Record<string, string> = {
   BENEFITS: '혜택함',
   BLOCK_BOOK: '내 성지 도감',
   BLOCK_PHOTO: '사진으로 블록 만들기',
-  AI_ENGLISH_CHAT_PAGE: 'AI 영어 채팅',
-  AI_JAPANESE_CHAT_PAGE: 'AI 일본어 채팅',
-  AI_KOREAN_CHAT_PAGE: 'AI 한국어 채팅',
 };
 
 /** Web-only screens that also ask for a login on the web, so the notice says so before the browser opens. */
-const WEB_LOGIN_SCREENS = ['BLOCK_PHOTO', 'AI_ENGLISH_CHAT_PAGE', 'AI_JAPANESE_CHAT_PAGE', 'AI_KOREAN_CHAT_PAGE'];
+const WEB_LOGIN_SCREENS = ['BLOCK_PHOTO'];
 
 export const needsWebLogin = (sid: string) => WEB_LOGIN_SCREENS.includes(sid);
 
