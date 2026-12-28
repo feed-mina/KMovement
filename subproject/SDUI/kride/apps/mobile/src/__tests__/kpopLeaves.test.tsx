@@ -30,7 +30,8 @@ describe('K-POP mobile cards', () => {
       />,
     );
 
-    expect(screen.getByLabelText('BTS 아티스트 이미지 없음')).toBeTruthy();
+    // The website ships BTS.jpg, so the card finds it by name even without an address.
+    expect(screen.getByLabelText('BTS 아티스트 이미지').props.source.uri).toContain('https://api.example.com/_next/image');
     fireEvent.press(screen.getByLabelText('BTS 상세 보기'));
     expect(onAction).toHaveBeenCalledWith(
       expect.objectContaining({ actionUrl: '/kpop/artists?artistId=7' }),
@@ -48,6 +49,11 @@ describe('K-POP mobile cards', () => {
         headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
       }),
     );
+  });
+
+  it('shows initials when there is no photo of the artist', () => {
+    const screen = render(<ArtistCardLeaf data={{ id: 8, nameKo: '새 그룹' }} apiBase="https://api.example.com" />);
+    expect(screen.getByLabelText('새 그룹 아티스트 이미지 없음')).toBeTruthy();
   });
 
   it('shows an authentication message when event bookmarking returns 401', async () => {

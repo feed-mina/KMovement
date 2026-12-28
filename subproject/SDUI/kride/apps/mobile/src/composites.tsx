@@ -1,6 +1,6 @@
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import {
   useOnboardingStore,
@@ -8,7 +8,7 @@ import {
   type TravelDuration,
   type TravelPurpose,
 } from '@kride/core';
-import { artistImageCandidates, artistInitials } from './artistImage';
+import ArtistPhoto from './components/ArtistPhoto';
 import { ArrivalCardLeaf, readTransitCoords } from './arrivalCard';
 import { useLightSurface, useToned } from './tone';
 
@@ -133,36 +133,7 @@ export const PurposeCardLeaf: React.FC<SduiLeafProps> = ({ meta, data, onAction 
   );
 };
 
-/** Circle photo with the web's fallbacks: resized photo → original → initials. */
-export const ArtistPhoto: React.FC<{ value: unknown; name: string; apiBase: string }> = ({ value, name, apiBase }) => {
-  const candidates = useMemo(() => artistImageCandidates(value, name, apiBase), [value, name, apiBase]);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => setAttempt(0), [candidates]);
-  const src = candidates[attempt];
-  return (
-    <View className="aspect-square w-full overflow-hidden rounded-full bg-[#fff0f1]">
-      {src ? (
-        <Image
-          testID="artist-photo"
-          source={{ uri: src }}
-          accessibilityLabel={name}
-          className="h-full w-full"
-          resizeMode="cover"
-          onError={() => setAttempt((n) => n + 1)}
-        />
-      ) : (
-        <View
-          testID="artist-initials"
-          accessibilityRole="image"
-          accessibilityLabel={name || '이미지 준비 중'}
-          className="h-full w-full items-center justify-center rounded-full border border-gray-200"
-        >
-          <Text className="text-[22px] font-extrabold text-kride">{artistInitials(name)}</Text>
-        </View>
-      )}
-    </View>
-  );
-};
+export { ArtistPhoto };
 
 /**
  * SELECTION_CARD — INTRO2 artists (`circle`) and INTRO3 regions (`chip`),
@@ -276,19 +247,26 @@ export const RangeInputLeaf: React.FC<SduiLeafProps> = ({ id = '', meta, data, o
   );
 };
 
+/** Web DualRangeSlider's fixed range. V53's INTRO5 row carries no min/max, and
+ *  the old 0–100 fallback sent a course budget of 100 won once the bar moved. */
+const BUDGET = { min: 0, max: 2000000, step: 10000 };
+const won = (value: number) => `₩${value.toLocaleString('ko-KR')}`;
+
 /**
  * Two coordinated native sliders. It keeps the lower handle at or below the
  * upper handle and emits the same `{ min, max }` payload as the web leaf.
  */
 export const DualRangeSliderLeaf: React.FC<SduiLeafProps> = ({ id = '', meta, data, onChange, onAction }) => {
+  const budget = useOnboardingStore((s) => s.budget);
   const setBudget = useOnboardingStore((s) => s.setBudget);
-  const minimum = numberValue(meta?.min ?? data?.min, 0);
-  const maximum = numberValue(meta?.max ?? data?.max, 100);
-  const step = numberValue(meta?.step ?? data?.step, 1);
-  const initialMin = Math.min(maximum, Math.max(minimum, numberValue(data?.minValue ?? data?.min ?? meta?.minValue, minimum)));
-  const initialMax = Math.max(initialMin, Math.min(maximum, numberValue(data?.maxValue ?? data?.max ?? meta?.maxValue, maximum)));
+  const minimum = numberValue(meta?.min ?? data?.min, BUDGET.min);
+  const maximum = numberValue(meta?.max ?? data?.max, BUDGET.max);
+  const step = numberValue(meta?.step ?? data?.step, BUDGET.step);
+  // Start from the budget the course request would really use, so the numbers
+  // on screen are the numbers sent even when nobody touches the bars.
+  const initialMin = Math.min(maximum, Math.max(minimum, numberValue(data?.minValue ?? meta?.minValue ?? budget?.min, minimum)));
+  const initialMax = Math.max(initialMin, Math.min(maximum, numberValue(data?.maxValue ?? meta?.maxValue ?? budget?.max, maximum)));
   const [range, setRange] = useState({ min: initialMin, max: initialMax });
-  const labelClass = useToned('text-sm text-white');
   const commit = (next: { min: number; max: number }) => {
     setRange(next);
     // INTRO5's slider has no action_type, so the store write happens here for
@@ -297,32 +275,35 @@ export const DualRangeSliderLeaf: React.FC<SduiLeafProps> = ({ id = '', meta, da
     onChange?.(id, next);
     onAction?.(meta, next);
   };
+  const bars = [
+    { key: 'min', label: '최소', value: range.min, fit: (v: number) => ({ min: Math.min(v, range.max), max: range.max }) },
+    { key: 'max', label: '최대', value: range.max, fit: (v: number) => ({ min: range.min, max: Math.max(v, range.min) }) },
+  ];
   return (
-    <View className="gap-2">
-      <Slider
-        minimumValue={minimum}
-        maximumValue={range.max}
-        step={step}
-        value={range.min}
-        minimumTrackTintColor="#e50914"
-        maximumTrackTintColor="#d1d5db"
-        thumbTintColor="#e50914"
-        onSlidingComplete={(min) => commit({ min, max: range.max })}
-      />
-      <Slider
-        minimumValue={range.min}
-        maximumValue={maximum}
-        step={step}
-        value={range.max}
-        minimumTrackTintColor="#e50914"
-        maximumTrackTintColor="#d1d5db"
-        thumbTintColor="#e50914"
-        onSlidingComplete={(max) => commit({ min: range.min, max })}
-      />
-      <View className="flex-row justify-between">
-        <Text className={labelClass}>{range.min.toLocaleString('ko-KR')}</Text>
-        <Text className={labelClass}>{range.max.toLocaleString('ko-KR')}</Text>
-      </View>
+    <View className="gap-3 py-2">
+      <Text accessibilityLiveRegion="polite" className="text-center text-xl font-extrabold text-gray-900">
+        {`${won(range.min)} ~ ${won(range.max)}`}
+      </Text>
+      {bars.map((bar) => (
+        <View key={bar.key} className="gap-1">
+          <View className="flex-row justify-between">
+            <Text className="text-sm font-semibold text-gray-600">{bar.label}</Text>
+            <Text className="text-sm font-bold text-gray-900">{won(bar.value)}</Text>
+          </View>
+          <Slider
+            testID={`budget-${bar.key}`}
+            accessibilityLabel={`${bar.label} 예산`}
+            minimumValue={minimum}
+            maximumValue={maximum}
+            step={step}
+            value={bar.value}
+            minimumTrackTintColor="#e50914"
+            maximumTrackTintColor="#d1d5db"
+            thumbTintColor="#e50914"
+            onSlidingComplete={(value) => commit(bar.fit(value))}
+          />
+        </View>
+      ))}
     </View>
   );
 };

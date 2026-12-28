@@ -116,12 +116,14 @@ const CLASS_MAP: Record<string, string> = {
   'grid-item-intro2_artist_grid': 'w-1/3 px-0.5 pb-5',
   'grid-item-intro3_region_grid': 'w-1/4 p-1.5',
 
-  'kpop-screen': 'w-full gap-5 bg-[#141414]',
-  'kpop-title': 'text-3xl font-extrabold text-white',
-  'kpop-subtitle': 'text-sm leading-5 text-neutral-300',
+  // Light like the web's K-POP pages; this used to be a black box (#141414).
+  'kpop-screen': 'w-full gap-5',
+  'kpop-title': 'text-3xl font-extrabold leading-10 text-gray-900',
+  'kpop-subtitle': 'text-sm leading-5 text-gray-600',
   'kpop-grid': 'w-full gap-3',
   'kpop-list': 'w-full gap-3',
   'kpop-primary-btn': 'mt-2 bg-kride',
+  'kpop-back-btn': 'border border-gray-300 bg-white',
 };
 
 /**
@@ -183,7 +185,8 @@ const buttonTextClassName = (className?: string) => {
     names.has('signup-nav') ||
     names.has('diary-nav2') ||
     names.has('diary-btn-secondary') ||
-    names.has('resend-link')
+    names.has('resend-link') ||
+    names.has('kpop-back-btn')
   ) {
     return 'text-center font-bold text-gray-950';
   }
