@@ -27,7 +27,14 @@ const jsonResponse = (status: number, body: unknown) =>
 
 describe('screen policy (2026-12-14 app/web diff guide)', () => {
   it('keeps the AI find page out of the login-only list for now', () => {
-    expect(Object.keys(LOGIN_REQUIRED_SCREENS)).toEqual(['KRIDE_MY_LIST', 'MY_PAGE', 'KPOP_SAVED_ITEMS']);
+    expect(Object.keys(LOGIN_REQUIRED_SCREENS)).toEqual([
+      'KRIDE_MY_LIST',
+      'MY_PAGE',
+      'KPOP_SAVED_ITEMS',
+      'AI_ENGLISH_CHAT_PAGE',
+      'AI_JAPANESE_CHAT_PAGE',
+      'AI_KOREAN_CHAT_PAGE',
+    ]);
     expect(LOGIN_REQUIRED_SCREENS.KPOP_AI_FIND).toBeUndefined();
   });
 
@@ -38,11 +45,8 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
       'BENEFITS',
       'BLOCK_BOOK',
       'BLOCK_PHOTO',
-      'AI_ENGLISH_CHAT_PAGE',
-      'AI_JAPANESE_CHAT_PAGE',
-      'AI_KOREAN_CHAT_PAGE',
     ]);
-    expect(needsWebLogin('AI_ENGLISH_CHAT_PAGE')).toBe(true);
+    expect(needsWebLogin('BLOCK_PHOTO')).toBe(true);
     expect(needsWebLogin('BLOCK_BOOK')).toBe(false);
     expect(webScreenUrl('TRIP_LOG', 'https://api.example/')).toBe('https://api.example/view/TRIP_LOG');
     expect(webScreenUrl('TRIP_LOG', 'not a url')).toBe('');
@@ -98,8 +102,8 @@ describe('screens that used to come out blank (2026-12-27 screen guide)', () => 
   });
 
   it('tells about the web login before opening the browser', () => {
-    render(<WebOnlyScreen title="AI 영어 채팅" webUrl="https://web.example/view/AI_ENGLISH_CHAT_PAGE" webLogin onHome={jest.fn()} />);
-    expect(screen.getByText('AI 영어 채팅은 앱에서 준비 중이에요')).toBeTruthy();
+    render(<WebOnlyScreen title="사진으로 블록 만들기" webUrl="https://web.example/view/BLOCK_PHOTO" webLogin onHome={jest.fn()} />);
+    expect(screen.getByText('사진으로 블록 만들기는 앱에서 준비 중이에요')).toBeTruthy();
     expect(screen.getByText('지금은 웹에서 로그인한 뒤에 쓸 수 있어요.')).toBeTruthy();
   });
 });

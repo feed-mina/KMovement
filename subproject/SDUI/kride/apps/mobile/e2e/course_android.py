@@ -2,7 +2,7 @@
 """코스 만들기 화면을 로그인한 채로 에뮬레이터에서 써 보는 테스트.
 
 저장한 장소 코스와 AI 코스는 로그인해야 나오고, AI 코스는 시험 계정과 사용료가 든다. 그래서 진짜 서버 대신
-이 컴퓨터에 작은 가짜 서버를 띄우고, 그 주소(http://10.0.2.2:8788)로 만든 시험용 앱으로 끝까지 눌러 본다.
+이 컴퓨터에 작은 가짜 서버를 띄우고, 그 주소(http://10.0.2.2:8787)로 만든 시험용 앱으로 끝까지 눌러 본다.
 진짜 계정과 진짜 AI 답은 확인하지 않는다.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from screen_tour_android import adb, bounds_center, cold_start, dump_xml, parse, screen_size, screencap, texts_of, wait_ready
 
-PORT = 8788
+PORT = 8787  # chat_android.py 와 같은 시험용 앱을 쓴다
 SAVED = [
     {"id": "A", "title": "남산서울타워", "addr": "서울특별시 용산구", "lat": 37.5512, "lng": 126.9882, "areaCode": "1"},
     {"id": "B", "title": "광장시장", "addr": "서울특별시 종로구", "lat": 37.5701, "lng": 126.9996, "areaCode": "1"},

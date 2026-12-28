@@ -7,6 +7,7 @@ import { rnPrimitives } from '../src/primitives';
 import { mobileComponentMap } from '../src/componentMap';
 import AddressSearchModal from '../src/components/AddressSearchModal';
 import KrideFocusNativeScreen from '../src/screens/KrideFocusNativeScreen';
+import LanguageChatNativeScreen from '../src/screens/LanguageChatNativeScreen';
 import CommunityNativeScreen from '../src/screens/CommunityNativeScreen';
 import { toAppExternalUrl } from '../src/kakaoLogin';
 import { publicApiOrigin, summarizeMobileFailure } from '../src/mobileDiagnostics';
@@ -21,6 +22,7 @@ import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
 import ProfileNativeScreen from '../src/screens/ProfileNativeScreen';
 import RoutePlannerNativeScreen from '../src/screens/RoutePlannerNativeScreen';
 import { EmptyScreenNotice, LoginRequiredScreen, WebOnlyScreen } from '../src/screens/NoticeScreens';
+import { CHAT_SCREENS } from '../src/languageChat';
 import { LightSurfaceContext } from '../src/tone';
 import {
   BLOCK_PREVIEW_SCREEN,
@@ -154,6 +156,7 @@ export default function MobileScreen() {
   const page = usePageHook(sid, metadata, EMPTY_OBJ, navigation, routeParams, runtime);
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
   const isHydrated = useSessionStore((state) => state.isHydrated);
+  const userSqno = useSessionStore((state) => state.user?.userSqno);
   const goTo = useMemo(
     () => (path: string, replace?: boolean) => {
       const normalized = normalizeMobileRoute(path) as never;
@@ -266,6 +269,12 @@ export default function MobileScreen() {
   // compete for height, so this screen uses its own bounded native layout.
   if (isTravelBotScreen(sid)) {
     return <KrideFocusNativeScreen apiBase={apiBase} onBack={() => router.back()} />;
+  }
+
+  // The three language chats are one screen. The key starts over for another
+  // account, so nobody sees the conversation of the person before them.
+  if (CHAT_SCREENS[sid]) {
+    return <LanguageChatNativeScreen key={`${sid}:${userSqno}`} apiBase={apiBase} initialLanguage={CHAT_SCREENS[sid]} />;
   }
 
   // COMMUNITY_LIST predates the newer SDUI screen migrations and is already
