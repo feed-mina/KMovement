@@ -205,12 +205,16 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
 
       <View className="mt-5 gap-3">
         {trip.status === 'saved' ? (
-          <Panel
-            title="이 여행을 계정에 저장했어요"
-            text={WEB_ONLY_SCREENS.TRIP_LIVE ? '여행 중 모드는 아직 웹에서만 돼요. 웹의 내 여행 기록에서 이 여행을 열어 이어 가세요.' : undefined}
-          >
+          <>
+            {/* Same place and height as the button just pressed: a taller card put its words below the screen. */}
+            <View className="min-h-12 items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-3">
+              <Text accessibilityLiveRegion="polite" className="text-center font-bold text-gray-900">이 여행을 계정에 저장했어요</Text>
+            </View>
+            {WEB_ONLY_SCREENS.TRIP_LIVE ? (
+              <Text className="text-sm leading-5 text-gray-700">여행 중 모드는 아직 웹에서만 돼요. 웹의 내 여행 기록에서 이 여행을 열어 이어 가세요.</Text>
+            ) : null}
             <Button label="내 여행 기록 열기" onPress={() => onNavigate('/TRIP_LOG')} />
-          </Panel>
+          </>
         ) : openCount === 0 ? (
           <Text className="text-sm leading-5 text-gray-700">이날은 모두 쉬는 곳이라 여행을 시작할 수 없어요. 날짜를 바꿔 주세요.</Text>
         ) : openCount > TRIP_STOP_LIMIT ? (
