@@ -14,6 +14,9 @@ module.exports = {
   // Keep tests on Jest's filesystem crawler. A failing Watchman child process
   // can print its full inherited environment on Windows.
   watchman: false,
+  // The first render in each file also compiles React Native. On a busy CI machine
+  // with no cache that alone passed jest's 5 seconds and failed a healthy test.
+  testTimeout: 20_000,
   // testRegex rather than jest's default testMatch globs: `**` skips path
   // segments that start with a dot, so glob discovery finds nothing when the
   // checkout lives under a dot-directory (e.g. a worktree in `.claude/`).
