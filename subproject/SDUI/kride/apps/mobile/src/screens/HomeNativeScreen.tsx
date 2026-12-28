@@ -149,7 +149,7 @@ export default function HomeNativeScreen({ apiBase, onNavigate }: Props) {
         <Pressable
           accessibilityRole="button"
           className="mt-5 min-h-14 items-center justify-center rounded-2xl bg-kride px-4 py-3"
-          onPress={() => onNavigate('/KRIDE_INTRO1')}
+          onPress={() => onNavigate('/ROUTE_PLANNER')}
         >
           <Text className="text-base font-bold text-white">조건만 고르고 코스 받기</Text>
         </Pressable>
