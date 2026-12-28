@@ -294,6 +294,17 @@ describe('KrideFocusNativeScreen', () => {
     expect(screen.queryByText('확인 필요 장소로 코스 받기')).toBeNull();
   });
 
+  it('gives the chat a consent button too when an older server sends only a sentence', async () => {
+    const refused = { ok: false, status: 422, json: async () => ({ detail: '재확인이 필요한 장소를 사용하려면 동의가 필요해요.' }) };
+    const mock = global.fetch as jest.Mock;
+    const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" autoGenerate={false} />);
+    mock.mockImplementationOnce(async () => refused);
+    fireEvent.press(screen.getByText('서울 하루 코스 추천'));
+    fireEvent.press(await screen.findByText('확인 필요 장소로 코스 받기'));
+    await waitFor(() => expect(mock.mock.calls.filter(([url]) => String(url).endsWith('/api/kride/chat'))).toHaveLength(2));
+    expect(JSON.parse(mock.mock.calls[1][1].body).acknowledgeUnverifiedConditions).toBe(true);
+  });
+
   it('leads to the conditions when no course can be found, and does not ask for the consent twice', async () => {
     const empty = { ok: true, json: async () => ({ itinerary: [], status: 'empty_candidates' }) };
     const { screen, onNavigate } = firstCourse([empty]);

@@ -111,6 +111,16 @@ export const itineraryFailureText = (status: number, code?: string) => {
   return '코스를 바로 만들지 못했어요. 여행봇에서 다시 요청할 수 있어요.';
 };
 
+/** Why the server refused. An answer that cannot be read leaves a line in the phone's log, as the screen can only say "try again". */
+const readProblem = async (response: Response) => {
+  try {
+    return await response.json();
+  } catch (error) {
+    console.warn(`refusal ${response.status} could not be read: ${String(error)}`);
+    return null;
+  }
+};
+
 /** The button under a refused course, so the message never is the end of the road. */
 const failureLink = (status: number): ChatMessage['link'] => {
   if (status === 401) return { label: '로그인하기', path: `/LOGIN_PAGE?returnTo=${encodeURIComponent('/KRIDE_FOCUS')}` };
@@ -392,7 +402,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
           signal: controller.signal,
         });
         if (!response.ok) {
-          const problem = await response.json().catch(() => null);
+          const problem = await readProblem(response);
           throw new HttpFailure(response.status, refusalCode(problem?.detail));
         }
 
@@ -471,7 +481,7 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
         signal: controller.signal,
       });
       if (!response.ok) {
-        const problem = await response.json().catch(() => null);
+        const problem = await readProblem(response);
         if (!consent && response.status === 422 && refusalCode(problem?.detail) === 'consent_required') {
           // The server says why (no artist-linked place, or only places with unconfirmed hours).
           const serverText = placeText(problem?.detail?.message) ?? placeText(problem?.detail);

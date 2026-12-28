@@ -295,7 +295,9 @@ def main() -> int:
     except Failed as error:
         screencap(out / "course_failed.png")
         (out / "course_failed.xml").write_text(dump_xml(), encoding="utf-8")
-        (out / "logcat.txt").write_text(adb("logcat", "-d", "-t", "3000").stdout.decode("utf-8", "replace"), encoding="utf-8")
+        log = adb("logcat", "-d", "-t", "3000").stdout.decode("utf-8", "replace")
+        (out / "logcat.txt").write_text(log, encoding="utf-8")
+        print("앱이 남긴 말:", *[line for line in log.splitlines() if "ReactNativeJS" in line or "NativeResponse" in line][-15:], sep="\n  ")
         print(json.dumps(requests[-12:], ensure_ascii=False, indent=1))
         print(f"::error::코스 만들기 테스트 불합격: {error}")
         return 1
