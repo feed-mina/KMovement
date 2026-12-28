@@ -56,7 +56,7 @@ COUPON = {"id": 1, "kind": "COUPON", "title": "남산 카페 음료 할인", "pa
           "howToUse": "계산할 때 이 화면을 보여 주세요.", "startsAt": "2020-01-01", "endsAt": "2099-12-31", "totalQty": 50, "remainingQty": 42}
 # 예전 버전의 AI 서버는 동의가 필요하다는 말을 코드 없이 문장으로만 보낸다.
 OLD_CONSENT = "영업시간·휴무일 재확인이 필요한 장소를 사용하려면 동의가 필요해요."
-claims: list[dict] = []
+coupon_claims: list[dict] = []
 requests: list[dict] = []
 kept_trip: dict = {}
 
@@ -94,13 +94,13 @@ class FakeServer(BaseHTTPRequestHandler):
         elif self.path.endswith("/travel/promotions"):
             reply = {"data": [COUPON]}
         elif self.path.endswith("/promotions/1/claim"):
-            claims.append({"claimId": 1, "promotionId": 1, "status": "ISSUED"})
-            reply = {"data": claims[0]}
-        elif self.path.endswith("/promotion-claims/1/use"):
-            claims[0]["status"] = "USED"
-            reply = {"data": claims[0]}
-        elif self.path.endswith("/me/promotion-claims"):
-            reply = {"data": claims}
+            coupon_claims.append({"claimId": 1, "promotionId": 1, "status": "ISSUED"})
+            reply = {"data": coupon_claims[0]}
+        elif self.path.endswith("/promotion-coupon_claims/1/use"):
+            coupon_claims[0]["status"] = "USED"
+            reply = {"data": coupon_claims[0]}
+        elif self.path.endswith("/me/promotion-coupon_claims"):
+            reply = {"data": coupon_claims}
         elif self.path == "/api/kride/chat":
             if body["acknowledgeUnverifiedConditions"]:
                 reply = {"intent": "itinerary", "reply": "이 코스를 추천해요.", "itinerary": {**COURSE, "mapData": {"markers": MARKERS}}}
@@ -279,7 +279,7 @@ def run(out: Path) -> None:
     screencap(out / "fix_08_confirm.png")
     tap(scroll_to("네, 사용했어요"))
     wait_text("사용 완료로 바꿨어요")
-    check(claims[0]["status"] == "USED", "서버에도 사용 완료로 남았다")
+    check(coupon_claims[0]["status"] == "USED", "서버에도 사용 완료로 남았다")
 
 
 def main() -> int:
