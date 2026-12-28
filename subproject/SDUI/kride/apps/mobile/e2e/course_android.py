@@ -70,7 +70,9 @@ class FakeServer(BaseHTTPRequestHandler):
                          "account": self.headers.get("X-Kride-Travel-Account", ""),
                          "trip_key": self.headers.get("X-Kride-Travel-Trip-Key", "")})
         reply: dict = {"data": []}
-        if "/me/saved-places" in self.path:
+        if "/me/sync-status" in self.path:
+            reply = {"data": {"protocol": 2}}
+        elif "/me/saved-places" in self.path:
             reply = {"data": SAVED}
         elif self.path == "/api/kride/visit-hours":
             reply = {"hours": HOURS}
@@ -150,8 +152,11 @@ def run(out: Path) -> None:
     cold_start(f"kride://kakao-callback?accessToken=h.{claims}.s")
     wait_ready()
 
-    print("[1] 저장한 장소: 계정의 장소를 순서대로 잇고, 여행으로 저장한다")
-    cold_start("kride://ROUTE_PLANNER?from=saved")
+    print("[1] 저장한 장소: 탐색의 버튼으로 들어가 계정의 장소를 순서대로 잇고, 여행으로 저장한다")
+    cold_start("kride://TOUR_EXPLORE?category=HOLY")
+    wait_text("저장한 3곳으로 코스 만들기", 90)
+    screencap(out / "course_00_explore.png")
+    tap(scroll_to("저장한 3곳으로 코스 만들기"))
     xml = wait_text("1곳이 이날 쉬거나", 90)
     check("저장한 3곳 코스" in xml, "계정의 세 곳을 읽었다")
     asked = sent_to("/me/saved-places")[-1]

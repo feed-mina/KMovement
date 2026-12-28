@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { useSessionStore } from '@kride/core';
 import KrideTileMap from '../components/KrideTileMap';
 import { WEB_ONLY_SCREENS } from '../screenPolicy';
-import { HttpError, TRIP_STOP_LIMIT, fetchSavedPlaces, fetchVisitHours, newTripKey, startSavedTrip } from './courseApi';
+import { refreshSavedPlaces } from '../travel/savedPlaces';
+import { HttpError, TRIP_STOP_LIMIT, fetchVisitHours, newTripKey, startSavedTrip } from './courseApi';
 import { kakaoDirections } from './courseStops';
 import { upcomingDates } from './dates';
 import {
@@ -16,23 +16,22 @@ import {
   type SavedPlace,
   type VisitHours,
 } from './savedCourse';
+import { useSavedPlaces } from '../travel/useSavedPlaces';
 import { Button, Choice, ChoiceRow, Panel, openMap } from './ui';
 
 const START_TIMES = [9, 10, 11, 13, 15].map((hour) => hour * 60);
 
 type Props = { apiBase: string; onNavigate: (path: string) => void; onLogin: () => void };
-type Places = { status: 'loading' } | { status: 'login' } | { status: 'error' } | { status: 'ready'; places: SavedPlace[] };
 type Hours = { status: 'loading' | 'error' | 'ready'; byId: Record<string, VisitHours> };
 type Trip = { status: 'idle' | 'saving' | 'saved' } | { status: 'error'; text: string };
 
-/** 저장한 장소 코스: the account's ♥ places in the nearest order, checked against that day's opening hours. */
+/** 저장한 장소 코스: the ♥ places of 탐색 (the account's, or the phone's before a login) in the nearest order, checked against that day's opening hours. */
 export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Props) {
-  const isHydrated = useSessionStore((state) => state.isHydrated);
-  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
-  const account = useSessionStore((state) => state.user?.userSqno ?? null);
-  const [places, setPlaces] = useState<Places>({ status: 'loading' });
+  const { sync, places } = useSavedPlaces(apiBase);
+  // Every sync makes a new list. Only other places may make another course (and clear a trip just kept).
+  const content = JSON.stringify(places);
+  const list = useMemo<SavedPlace[]>(() => JSON.parse(content), [content]);
   const [hours, setHours] = useState<Hours>({ status: 'loading', byId: {} });
-  const [retry, setRetry] = useState(0);
   const dates = useMemo(() => upcomingDates(), []);
   const [date, setDate] = useState(dates[0].value);
   const [start, setStart] = useState(DEFAULT_START_MINUTES);
@@ -40,24 +39,7 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
   const tripKey = useRef('');
 
   useEffect(() => {
-    if (!isHydrated) return undefined;
-    if (!isLoggedIn) {
-      setPlaces({ status: 'login' });
-      return undefined;
-    }
-    let active = true;
-    setPlaces({ status: 'loading' });
-    fetchSavedPlaces(apiBase)
-      .then((list) => active && setPlaces({ status: 'ready', places: list }))
-      .catch((error) => active && setPlaces({ status: error instanceof HttpError && error.status === 401 ? 'login' : 'error' }));
-    return () => {
-      active = false;
-    };
-  }, [apiBase, isHydrated, isLoggedIn, account, retry]);
-
-  const list = places.status === 'ready' ? places.places : null;
-  useEffect(() => {
-    if (!list?.length) return undefined;
+    if (!list.length) return undefined;
     let active = true;
     setHours({ status: 'loading', byId: {} });
     fetchVisitHours(apiBase, list)
@@ -68,7 +50,7 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
     };
   }, [apiBase, list]);
 
-  const stops = useMemo(() => (list ? buildCourse(list, hours.byId, date, start) : []), [list, hours.byId, date, start]);
+  const stops = useMemo(() => buildCourse(list, hours.byId, date, start), [list, hours.byId, date, start]);
   const pins = useMemo(() => stops.map(({ place }) => ({ id: place.id, lat: place.lat, lng: place.lng, name: place.title })), [stops]);
   const openCount = stops.filter((stop) => stop.status !== 'closed-day').length;
 
@@ -97,7 +79,7 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
     }
   };
 
-  if (places.status === 'loading') {
+  if (sync === 'loading' || (sync === 'syncing' && list.length === 0)) {
     return (
       <View className="mt-8 items-center gap-3">
         <ActivityIndicator color="#e50914" />
@@ -105,22 +87,22 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
       </View>
     );
   }
-  if (places.status === 'login') {
+  if (sync === 'relogin' || (sync === 'guest' && list.length === 0)) {
     return (
-      <Panel title="로그인하면 저장한 장소로 코스를 만들어요" text="계정에 ♥로 저장한 장소를 가까운 순서로 잇고, 문 닫는 시간과 겹치는지 알려 드려요.">
+      <Panel title="로그인하면 저장한 장소로 코스를 만들어요" text="♥로 저장한 장소를 가까운 순서로 잇고, 문 닫는 시간과 겹치는지 알려 드려요.">
         <Button label="로그인하기" onPress={onLogin} />
         <Button quiet label="탐색에서 장소 둘러보기" onPress={() => onNavigate('/TOUR_EXPLORE?category=HOLY')} />
       </Panel>
     );
   }
-  if (places.status === 'error') {
+  if (sync === 'error' && list.length === 0) {
     return (
       <Panel title="저장한 장소를 불러오지 못했어요" text="인터넷 연결을 확인한 뒤 다시 시도해 주세요.">
-        <Button label="다시 시도" onPress={() => setRetry((n) => n + 1)} />
+        <Button label="다시 시도" onPress={() => void refreshSavedPlaces()} />
       </Panel>
     );
   }
-  if (places.places.length === 0) {
+  if (list.length === 0) {
     return (
       <Panel title="아직 저장한 장소가 없어요" text="탐색에서 마음에 드는 곳의 ♥를 누르면 여기서 가까운 순서로 이어 드려요.">
         <Button label="탐색에서 장소 고르기" onPress={() => onNavigate('/TOUR_EXPLORE?category=HOLY')} />
@@ -150,7 +132,10 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
         ))}
       </ChoiceRow>
 
-      <Text accessibilityRole="header" className="mt-7 text-xl font-extrabold text-gray-900">{`저장한 ${places.places.length}곳 코스`}</Text>
+      <Text accessibilityRole="header" className="mt-7 text-xl font-extrabold text-gray-900">{`저장한 ${list.length}곳 코스`}</Text>
+      {sync === 'error' ? (
+        <Text accessibilityLiveRegion="polite" className="mt-2 text-sm leading-5 text-gray-700">계정의 목록을 아직 못 읽어서, 이 휴대폰에 있는 목록으로 이었어요.</Text>
+      ) : null}
       <View className={`mt-3 rounded-xl border px-4 py-3 ${conflicts > 0 ? 'border-[#f2d8a7] bg-[#fff6e5]' : 'border-gray-200 bg-white'}`}>
         <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-gray-800">{check}</Text>
       </View>
@@ -219,6 +204,11 @@ export default function SavedCourseSection({ apiBase, onNavigate, onLogin }: Pro
           <Text className="text-sm leading-5 text-gray-700">이날은 모두 쉬는 곳이라 여행을 시작할 수 없어요. 날짜를 바꿔 주세요.</Text>
         ) : openCount > TRIP_STOP_LIMIT ? (
           <Text className="text-sm leading-5 text-gray-700">{`한 여행에는 ${TRIP_STOP_LIMIT}곳까지 넣을 수 있어요. 저장한 장소를 줄이면 여행을 시작할 수 있어요.`}</Text>
+        ) : sync === 'guest' ? (
+          <>
+            <Text className="text-sm leading-5 text-gray-700">여행은 계정에 저장돼요. 로그인하면 바로 시작할 수 있어요.</Text>
+            <Button label="로그인하고 여행 시작하기" onPress={onLogin} />
+          </>
         ) : (
           <Button
             label={trip.status === 'saving' ? '여행을 저장하는 중…' : '여행 시작하기'}

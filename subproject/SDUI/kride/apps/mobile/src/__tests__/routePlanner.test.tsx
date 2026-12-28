@@ -1,11 +1,13 @@
 import React from 'react';
 import { Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useSessionStore } from '@kride/core';
 import { aiStops, groupByDay, kakaoDirections, legLabel, summarize, tourStops } from '../course/courseStops';
 import { buildAiRequest, emptyProblem } from '../course/aiCourse';
 import { upcomingDates } from '../course/dates';
 import { TABS, WEB_ONLY_SCREENS } from '../screenPolicy';
+import { refreshSavedPlaces, resetSavedPlacesForTest, startSavedPlaces, toggleSavedPlace } from '../travel/savedPlaces';
 import RoutePlannerNativeScreen, { resolveMode } from '../screens/RoutePlannerNativeScreen';
 
 /** 코스 만들기 (ROUTE_PLANNER): 기본 코스 · 저장한 장소 · AI 코스 on one screen, directions in Kakao Map. */
@@ -60,6 +62,7 @@ const COURSE = {
 
 const world = (over: Partial<Record<'saved' | 'hours' | 'trips' | 'ai', () => Response>> = {}): Handler => (url) => {
   if (url.includes('/restaurants')) return answer({ data: FOOD });
+  if (url.includes('/me/sync-status')) return answer({ data: { protocol: 2 } });
   if (url.includes('/me/saved-places')) return (over.saved ?? (() => answer({ data: SAVED })))();
   if (url.includes('/visit-hours')) return (over.hours ?? (() => answer({ hours: HOURS })))();
   if (url.includes('/me/trips')) return (over.trips ?? (() => answer({ data: { id: 9 } })))();
@@ -71,7 +74,9 @@ const show = (props: { initialMode?: string; onNavigate?: jest.Mock } = {}) =>
   render(<RoutePlannerNativeScreen apiBase={API} onNavigate={props.onNavigate ?? jest.fn()} initialMode={props.initialMode} />);
 
 let openURL: jest.SpyInstance;
-beforeEach(() => {
+beforeEach(async () => {
+  await resetSavedPlacesForTest();
+  await AsyncStorage.clear();
   openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
   useSessionStore.setState({ isHydrated: true });
 });
@@ -187,6 +192,37 @@ describe('저장한 장소', () => {
     expect(mock).not.toHaveBeenCalled();
   });
 
+  it('makes a course from the hearts kept on the phone before any login, and asks for the login only to start the trip', async () => {
+    const mock = serve(world());
+    startSavedPlaces(API);
+    const [A, B] = SAVED;
+    await waitFor(() => expect(toggleSavedPlace({ ...A, addr: '서울 용산구' })).toBe('added'));
+    toggleSavedPlace({ ...B, addr: '서울 중구' });
+    const go = jest.fn();
+    show({ initialMode: 'saved', onNavigate: go });
+    expect(await screen.findByText('저장한 2곳 코스')).toBeTruthy();
+    expect(screen.queryByText('여행 시작하기')).toBeNull();
+    fireEvent.press(screen.getByText('로그인하고 여행 시작하기'));
+    expect(go).toHaveBeenCalledWith(`/LOGIN_PAGE?returnTo=${encodeURIComponent('/ROUTE_PLANNER?from=saved')}`);
+    expect(callsTo(mock, '/travel/me/')).toHaveLength(0);
+  });
+
+  it('says so when the account cannot be read, and retries', async () => {
+    await logIn();
+    let status = 503;
+    serve(world({ saved: () => answer({ data: SAVED }, status) }));
+    show({ initialMode: 'saved' });
+    fireEvent.press(await screen.findByText('다시 시도'));
+    await screen.findByText('저장한 장소를 불러오지 못했어요');
+    status = 200;
+    fireEvent.press(await screen.findByText('다시 시도'));
+    expect(await screen.findByText('저장한 3곳 코스')).toBeTruthy();
+    status = 503;
+    await act(() => refreshSavedPlaces());
+    expect(screen.getByText('계정의 목록을 아직 못 읽어서, 이 휴대폰에 있는 목록으로 이었어요.')).toBeTruthy();
+    expect(screen.getByText('저장한 3곳 코스')).toBeTruthy();
+  });
+
   it('orders the account places, warns about closed ones and starts a trip in the account', async () => {
     await logIn();
     const mock = serve(world());
@@ -211,6 +247,10 @@ describe('저장한 장소', () => {
     // 11:00 + an hour there + 21 minutes for 1.4 km.
     expect(trip.stops.map((stop: any) => [stop.id, stop.plannedTime, stop.status])).toEqual([['A', '11:00', 'PLANNED'], ['B', '12:21', 'PLANNED']]);
     expect(await screen.findByText('이 여행을 계정에 저장했어요')).toBeTruthy();
+    // Coming back to the app reads the account again. The same places must not clear the trip or ask for the hours again.
+    await act(() => refreshSavedPlaces());
+    expect(screen.getByText('이 여행을 계정에 저장했어요')).toBeTruthy();
+    expect(callsTo(mock, 'visit-hours')).toHaveLength(1);
   });
 
   it('sends the same key when a failed start is pressed again, so one trip is kept', async () => {
@@ -235,6 +275,7 @@ describe('저장한 장소', () => {
     const first = show({ initialMode: 'saved' });
     expect(await screen.findByText('운영시간 자료를 불러오지 못했어요. 순서만 정했어요.')).toBeTruthy();
     first.unmount();
+    await act(() => resetSavedPlacesForTest());
     serve(world({ saved: () => answer({ data: [] }) }));
     const go = jest.fn();
     show({ initialMode: 'saved', onNavigate: go });

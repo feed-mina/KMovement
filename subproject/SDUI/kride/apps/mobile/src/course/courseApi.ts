@@ -36,17 +36,6 @@ const accountHeader = (): Record<string, string> => {
   return account ? { 'X-Kride-Travel-Account': String(account) } : {};
 };
 
-const isPlace = (value: any): value is SavedPlace =>
-  Boolean(value) && typeof value.id === 'string' && typeof value.title === 'string' &&
-  Number.isFinite(value.lat) && Number.isFinite(value.lng) &&
-  Math.abs(value.lat) <= 90 && Math.abs(value.lng) <= 180 && !(value.lat === 0 && value.lng === 0);
-
-/** ♥ places kept in the account, in the server's order: the same list the web shows. */
-export const fetchSavedPlaces = async (apiBase: string): Promise<SavedPlace[]> => {
-  const response = await authFetch(`${apiBase}/api/v1/travel/me/saved-places`, { headers: accountHeader() });
-  return (await readData(response)).filter(isPlace);
-};
-
 const HOURS_LIMIT = 30; // what one /visit-hours call answers for
 
 export const fetchVisitHours = async (apiBase: string, places: SavedPlace[]): Promise<Record<string, VisitHours>> => {
