@@ -19,7 +19,7 @@ import { useRouter } from 'next/navigation';
 import { consumeRouteDraft, rememberRouteDraft } from '@/lib/kride/routeDraft';
 import PhotoVideoCourseLink from '@/components/fields/kride/PhotoVideoCourseLink';
 import { useAuth } from '@/context/AuthContext';
-import { fetchHolyContents, fetchHolyPois, fetchRestaurants, type HolyContentOption, TourPoi } from '@/services/tourApi';
+import { fetchHolyArtists, fetchHolyPois, fetchRestaurants, type HolyArtist, TourPoi } from '@/services/tourApi';
 import KakaoShareButton from '@/components/fields/kride/KakaoShareButton';
 import ArrivalCard from '@/components/fields/kride/ArrivalCard';
 import { readTransitCoords } from '@/lib/transit/arrival';
@@ -66,8 +66,8 @@ export default function RouteScreen(_props: ScreenControllerProps) {
     const [tourFallback, setTourFallback] = useState(false);
     // 성지순례 기본 코스가 고른 조건 그대로 나오지 못했을 때 화면에 적는 한 줄.
     const [holyNotice, setHolyNotice] = useState<'' | 'no-artist-place' | 'no-holy-place'>('');
-    const [artists, setArtists] = useState<HolyContentOption[]>([]);
-    const [artistSqno, setArtistSqno] = useState<number | null>(null);
+    const [artists, setArtists] = useState<HolyArtist[]>([]);
+    const [artistId, setArtistId] = useState<number | null>(null);
     const [tourAttempt, setTourAttempt] = useState(0);
 
     const [mode, setMode] = useState<'tour' | 'ai' | 'road' | 'saved'>('tour');
@@ -151,8 +151,8 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             setTourFallback(true);
         };
         const loadHolyCourse = async () => {
-            if (artistSqno !== null) {
-                const mine = await fetchHolyPois({ areaCode, contentSqno: artistSqno }).catch(() => []);
+            if (artistId !== null) {
+                const mine = await fetchHolyPois({ areaCode, artistId }).catch(() => []);
                 if (!alive) return;
                 if (mine.length > 0) {
                     setPois(mine.slice(0, 12));
@@ -163,7 +163,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             if (!alive) return;
             if (holy.length > 0) {
                 setPois(holy.slice(0, 12));
-                if (artistSqno !== null) setHolyNotice('no-artist-place');
+                if (artistId !== null) setHolyNotice('no-artist-place');
                 return;
             }
             await loadRestaurantCourse(true);
@@ -173,12 +173,12 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             .catch(() => { if (alive) setError('장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); })
             .finally(() => { if (alive) setLoading(false); });
         return () => { alive = false; };
-    }, [tourAttempt, region, purpose, artistSqno]);
+    }, [tourAttempt, region, purpose, artistId]);
 
-    // 성지순례에서 고를 아티스트 목록(장소가 많은 순). 못 받아도 코스는 그대로 나온다.
+    // 성지순례에서 고를 아티스트 목록(성지가 있는 아티스트, 명단 순서). 못 받아도 코스는 그대로 나온다.
     useEffect(() => {
         let alive = true;
-        fetchHolyContents({ category: 'kpop', limit: 50 })
+        fetchHolyArtists()
             .then((list) => { if (alive) setArtists(list); })
             .catch(() => undefined);
         return () => { alive = false; };
@@ -306,9 +306,9 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                     {purpose === HOLY_PURPOSE && mode === 'tour' && artists.length > 0 && (
                         <div className="route-prefs__row">
                             <label className="route-prefs__label" htmlFor="route-artist">아티스트</label>
-                            <select id="route-artist" className="route-prefs__select" value={artistSqno ?? ''} onChange={(e) => { setArtistSqno(e.target.value ? Number(e.target.value) : null); setSelectedStopId(undefined); }}>
+                            <select id="route-artist" className="route-prefs__select" value={artistId ?? ''} onChange={(e) => { setArtistId(e.target.value ? Number(e.target.value) : null); setSelectedStopId(undefined); }}>
                                 <option value="">전체</option>
-                                {artists.map((a) => <option key={a.contentSqno} value={a.contentSqno}>{a.name} ({a.poiCount}곳)</option>)}
+                                {artists.map((a) => <option key={a.artistId} value={a.artistId}>{a.name} ({a.poiCount}곳 · {a.regionCount}개 지역)</option>)}
                             </select>
                         </div>
                     )}
@@ -366,7 +366,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             )}
             {mode === 'tour' && !loading && !error && holyNotice && (
                 <p className="route-tour-fallback" role="status">{holyNotice === 'no-artist-place'
-                    ? `${region}에는 ${artists.find((a) => a.contentSqno === artistSqno)?.name ?? '고른 아티스트'} 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.`
+                    ? `${region}에는 ${artists.find((a) => a.artistId === artistId)?.name ?? '고른 아티스트'} 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.`
                     : `${region}에는 성지 장소가 아직 없어서, 이 지역 맛집으로 보여 드려요.`}</p>
             )}
             {mode === 'tour' && error && (

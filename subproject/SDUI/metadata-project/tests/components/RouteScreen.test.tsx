@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import RouteScreen, { legLabel } from '@/components/plugins/travel/RouteScreen';
-import { fetchHolyContents, fetchHolyPois, fetchRestaurants } from '@/services/tourApi';
+import { fetchHolyArtists, fetchHolyPois, fetchRestaurants } from '@/services/tourApi';
 
 // 지도 SDK 로딩을 피하기 위해 RouteMap을 스텁 처리
 jest.mock('@/components/fields/kride/maps/RouteMap', () => ({
@@ -21,7 +21,7 @@ jest.mock('@/services/tourApi', () => ({
         { contentId: '1', title: '가나돈까스', mapX: 127.0, mapY: 37.5 },
     ])),
     fetchHolyPois: jest.fn(() => Promise.resolve([])),
-    fetchHolyContents: jest.fn(() => Promise.resolve([])),
+    fetchHolyArtists: jest.fn(() => Promise.resolve([])),
 }));
 
 const mockedFetch = jest.fn(() =>
@@ -158,20 +158,20 @@ describe('RouteScreen — 상태 패널', () => {
     });
 
     it('아티스트를 고르면 그 아티스트의 장소만 부르고, 없으면 다른 성지로 바꿔 알려 준다', async () => {
-        (fetchHolyContents as jest.Mock).mockResolvedValueOnce([{ contentSqno: 415, name: '방탄소년단', category: 'kpop', poiCount: 150 }]);
+        (fetchHolyArtists as jest.Mock).mockResolvedValueOnce([{ artistId: 18, name: '태연(Taeyeon)', poiCount: 31, regionCount: 8 }]);
         (fetchHolyPois as jest.Mock).mockResolvedValue([{ contentId: 'h4', title: '다른 성지', mapX: 127.0, mapY: 37.5 }]);
         render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
         const select = await screen.findByLabelText('아티스트');
-        expect(fetchHolyContents).toHaveBeenCalledWith({ category: 'kpop', limit: 50 });
+        expect(screen.getByRole('option', { name: '태연(Taeyeon) (31곳 · 8개 지역)' })).toBeInTheDocument();
 
         (fetchHolyPois as jest.Mock).mockResolvedValueOnce([{ contentId: 'h5', title: '앨범 촬영지', mapX: 127.0, mapY: 37.5 }]);
-        fireEvent.change(select, { target: { value: '415' } });
+        fireEvent.change(select, { target: { value: '18' } });
         expect(await screen.findByRole('button', { name: '앨범 촬영지 지도에서 선택' })).toBeInTheDocument();
-        expect(fetchHolyPois).toHaveBeenLastCalledWith({ areaCode: '1', contentSqno: 415 });
+        expect(fetchHolyPois).toHaveBeenLastCalledWith({ areaCode: '1', artistId: 18 });
 
         (fetchHolyPois as jest.Mock).mockResolvedValueOnce([]);
         fireEvent.click(screen.getByRole('button', { name: '부산' }));
-        expect(await screen.findByText('부산에는 방탄소년단 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.')).toBeInTheDocument();
+        expect(await screen.findByText('부산에는 태연(Taeyeon) 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '다른 성지 지도에서 선택' })).toBeInTheDocument();
     });
 

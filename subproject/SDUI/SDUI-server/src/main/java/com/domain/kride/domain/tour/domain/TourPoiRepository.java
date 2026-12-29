@@ -64,6 +64,66 @@ public interface TourPoiRepository extends JpaRepository<TourPoi, Long> {
     Optional<TourPoi> findFirstBySourceUrlAndReviewStatus(String sourceUrl, String reviewStatus);
 
     /**
+     * 아티스트(:artistId)에 이어진 성지 — 취소(REVOKED)가 아닌 근거가 있는 승인 장소.
+     * 확정 → 비공식 → 확인 필요 순, 그 안에서는 뮤직비디오 → 방송·방문 → 앨범 사진 순으로 돌려준다.
+     * :areaCode 가 빈 문자열이면 전국.
+     */
+    @Query(value = """
+            SELECT p.* FROM tour_poi p
+            JOIN (
+                SELECT e.poi_sqno,
+                       min(CASE e.status WHEN 'VERIFIED' THEN 0 WHEN 'UNOFFICIAL' THEN 1 ELSE 2 END) AS status_rank,
+                       min(CASE e.action WHEN 'MV' THEN 0 WHEN 'CONTENT_VISIT' THEN 1 WHEN 'ALBUM_PHOTO' THEN 2 ELSE 3 END) AS action_rank
+                FROM artist_place_evidence e
+                JOIN artist a ON a.artist_id = e.artist_id AND a.approved_yn = 'Y'
+                WHERE e.artist_id = :artistId AND e.status <> 'REVOKED'
+                GROUP BY e.poi_sqno
+            ) r ON r.poi_sqno = p.poi_sqno
+            WHERE p.source <> :excludedSource
+              AND p.review_status = :reviewStatus
+              AND (:areaCode = '' OR p.area_code = :areaCode)
+            ORDER BY r.status_rank, r.action_rank, p.poi_sqno
+            LIMIT :maxRows
+            """, nativeQuery = true)
+    List<TourPoi> findHolyPoisByArtist(
+            @Param("excludedSource") String excludedSource,
+            @Param("reviewStatus") String reviewStatus,
+            @Param("areaCode") String areaCode,
+            @Param("artistId") Long artistId,
+            @Param("maxRows") int maxRows);
+
+    /** 아티스트 화면용 표시 상태 — 그 아티스트의 근거만 본다. [poi_sqno, 'UNOFFICIAL' | 'PENDING']. */
+    @Query(value = """
+            SELECT e.poi_sqno,
+                   CASE WHEN bool_or(e.status = 'UNOFFICIAL') THEN 'UNOFFICIAL' ELSE 'PENDING' END
+            FROM artist_place_evidence e
+            WHERE e.poi_sqno IN (:poiSqnos) AND e.artist_id = :artistId AND e.status IN ('PENDING', 'UNOFFICIAL')
+              AND NOT EXISTS (
+                    SELECT 1 FROM artist_place_evidence v
+                    WHERE v.poi_sqno = e.poi_sqno AND v.artist_id = :artistId AND v.status = 'VERIFIED'
+                      AND v.verified_at <= now() AND v.review_by > now())
+            GROUP BY e.poi_sqno
+            """, nativeQuery = true)
+    List<Object[]> findEvidenceBadgesForArtist(@Param("poiSqnos") java.util.Collection<Long> poiSqnos,
+                                               @Param("artistId") Long artistId);
+
+    /**
+     * 성지가 있는 공개 아티스트 목록 — [artist_id, name_ko, 장소 수, 지역 수], 명단 순서.
+     * 코스 만들기의 아티스트 선택지에 쓴다.
+     */
+    @Query(value = """
+            SELECT a.artist_id, a.name_ko, count(DISTINCT p.poi_sqno), count(DISTINCT p.area_code)
+            FROM artist a
+            JOIN artist_place_evidence e ON e.artist_id = a.artist_id AND e.status <> 'REVOKED'
+            JOIN tour_poi p ON p.poi_sqno = e.poi_sqno AND p.source <> :excludedSource AND p.review_status = :reviewStatus
+            WHERE a.approved_yn = 'Y'
+            GROUP BY a.artist_id, a.name_ko, a.sort_order
+            ORDER BY a.sort_order, a.artist_id
+            """, nativeQuery = true)
+    List<Object[]> findHolyArtists(@Param("excludedSource") String excludedSource,
+                                   @Param("reviewStatus") String reviewStatus);
+
+    /**
      * 확정(VERIFIED) 근거가 없는 장소의 표시 상태 — [poi_sqno, 'UNOFFICIAL' | 'PENDING'].
      * 비공식(UNOFFICIAL) 근거가 하나라도 있으면 '비공식', 검수 대기(PENDING)뿐이면 '확인 필요'.
      * 유효한 VERIFIED 근거가 하나라도 있으면 제외한다. 근거 행이 없는 장소도 포함하지 않는다.
