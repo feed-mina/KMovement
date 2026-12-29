@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import RouteScreen, { legLabel } from '@/components/plugins/travel/RouteScreen';
-import { fetchHolyPois, fetchRestaurants } from '@/services/tourApi';
+import { fetchHolyContents, fetchHolyPois, fetchRestaurants } from '@/services/tourApi';
 
 // 지도 SDK 로딩을 피하기 위해 RouteMap을 스텁 처리
 jest.mock('@/components/fields/kride/maps/RouteMap', () => ({
@@ -21,6 +21,7 @@ jest.mock('@/services/tourApi', () => ({
         { contentId: '1', title: '가나돈까스', mapX: 127.0, mapY: 37.5 },
     ])),
     fetchHolyPois: jest.fn(() => Promise.resolve([])),
+    fetchHolyContents: jest.fn(() => Promise.resolve([])),
 }));
 
 const mockedFetch = jest.fn(() =>
@@ -99,14 +100,24 @@ describe('RouteScreen — 상태 패널', () => {
         (fetchHolyPois as jest.Mock).mockReset().mockResolvedValue([]);
     });
 
-    it.each(['요청 실패', '빈 응답'])('TourAPI %s 시 같은 지역 성지 맛집을 보여 준다', async (result) => {
-        if (result === '요청 실패') {
-            (fetchRestaurants as jest.Mock).mockRejectedValueOnce(new Error('LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS'));
-        } else {
-            (fetchRestaurants as jest.Mock).mockResolvedValueOnce([]);
-        }
-        (fetchHolyPois as jest.Mock).mockResolvedValueOnce([{ contentId: 'h1', title: '성지 식당', mapX: 127.0, mapY: 37.5 }]);
+    /** 처음 화면(성지순례)을 다 불러온 뒤 맛집투어로 바꾼다. 맛집 코스의 대체 순서를 보는 시험에서 쓴다. */
+    const openFoodCourse = async (prepare: () => void) => {
         render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+        await screen.findByRole('button', { name: '가나돈까스 지도에서 선택' });
+        (fetchHolyPois as jest.Mock).mockClear();
+        prepare();
+        fireEvent.click(screen.getByRole('button', { name: '맛집투어' }));
+    };
+
+    it.each(['요청 실패', '빈 응답'])('맛집투어에서 TourAPI %s 시 같은 지역 성지 맛집을 보여 준다', async (result) => {
+        await openFoodCourse(() => {
+            if (result === '요청 실패') {
+                (fetchRestaurants as jest.Mock).mockRejectedValueOnce(new Error('LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS'));
+            } else {
+                (fetchRestaurants as jest.Mock).mockResolvedValueOnce([]);
+            }
+            (fetchHolyPois as jest.Mock).mockResolvedValueOnce([{ contentId: 'h1', title: '성지 식당', mapX: 127.0, mapY: 37.5 }]);
+        });
         expect(await screen.findByText(/관광공사 자료를 지금 받지 못해서/)).toBeInTheDocument();
         expect(fetchHolyPois).toHaveBeenCalledTimes(1);
         expect(fetchHolyPois).toHaveBeenCalledWith({ areaCode: '1', kind: 'FOOD' });
@@ -115,17 +126,53 @@ describe('RouteScreen — 상태 패널', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
-    it('TourAPI와 성지 맛집이 비어 있으면 같은 지역의 일반 성지를 보여 준다', async () => {
-        (fetchRestaurants as jest.Mock).mockResolvedValueOnce([]);
-        (fetchHolyPois as jest.Mock)
-            .mockResolvedValueOnce([])
-            .mockResolvedValueOnce([{ contentId: 'h2', title: '촬영지 공원', mapX: 127.0, mapY: 37.5 }]);
-        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+    it('맛집투어에서 TourAPI와 성지 맛집이 비어 있으면 같은 지역의 일반 성지를 보여 준다', async () => {
+        await openFoodCourse(() => {
+            (fetchRestaurants as jest.Mock).mockResolvedValueOnce([]);
+            (fetchHolyPois as jest.Mock)
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([{ contentId: 'h2', title: '촬영지 공원', mapX: 127.0, mapY: 37.5 }]);
+        });
 
         expect(await screen.findByRole('button', { name: '촬영지 공원 지도에서 선택' })).toBeInTheDocument();
         expect(fetchHolyPois).toHaveBeenNthCalledWith(1, { areaCode: '1', kind: 'FOOD' });
         expect(fetchHolyPois).toHaveBeenNthCalledWith(2, { areaCode: '1' });
         expect(screen.getByText(/관광공사 자료를 지금 받지 못해서/)).toBeInTheDocument();
+    });
+
+    it('성지순례는 고른 지역의 성지를 먼저 보여 주고 맛집은 부르지 않는다', async () => {
+        (fetchHolyPois as jest.Mock).mockResolvedValueOnce([{ contentId: 'h3', title: '뮤비 촬영지', mapX: 127.0, mapY: 37.5 }]);
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+
+        expect(await screen.findByRole('button', { name: '뮤비 촬영지 지도에서 선택' })).toBeInTheDocument();
+        expect(fetchHolyPois).toHaveBeenCalledWith({ areaCode: '1' });
+        expect(fetchRestaurants).not.toHaveBeenCalled();
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('성지가 없는 지역은 맛집으로 바꿔 보여 주고 그 사실을 적는다', async () => {
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+
+        expect(await screen.findByRole('button', { name: '가나돈까스 지도에서 선택' })).toBeInTheDocument();
+        expect(screen.getByText('서울에는 성지 장소가 아직 없어서, 이 지역 맛집으로 보여 드려요.')).toBeInTheDocument();
+    });
+
+    it('아티스트를 고르면 그 아티스트의 장소만 부르고, 없으면 다른 성지로 바꿔 알려 준다', async () => {
+        (fetchHolyContents as jest.Mock).mockResolvedValueOnce([{ contentSqno: 415, name: '방탄소년단', category: 'kpop', poiCount: 150 }]);
+        (fetchHolyPois as jest.Mock).mockResolvedValue([{ contentId: 'h4', title: '다른 성지', mapX: 127.0, mapY: 37.5 }]);
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+        const select = await screen.findByLabelText('아티스트');
+        expect(fetchHolyContents).toHaveBeenCalledWith({ category: 'kpop', limit: 50 });
+
+        (fetchHolyPois as jest.Mock).mockResolvedValueOnce([{ contentId: 'h5', title: '앨범 촬영지', mapX: 127.0, mapY: 37.5 }]);
+        fireEvent.change(select, { target: { value: '415' } });
+        expect(await screen.findByRole('button', { name: '앨범 촬영지 지도에서 선택' })).toBeInTheDocument();
+        expect(fetchHolyPois).toHaveBeenLastCalledWith({ areaCode: '1', contentSqno: 415 });
+
+        (fetchHolyPois as jest.Mock).mockResolvedValueOnce([]);
+        fireEvent.click(screen.getByRole('button', { name: '부산' }));
+        expect(await screen.findByText('부산에는 방탄소년단 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '다른 성지 지도에서 선택' })).toBeInTheDocument();
     });
 
     it('모든 장소 목록이 비어 있으면 오류 패널을 보이고 다시 시도로 복구한다', async () => {
@@ -134,7 +181,7 @@ describe('RouteScreen — 상태 패널', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent('장소를 불러오지 못했어요');
         expect(screen.queryByTestId('route-map')).not.toBeInTheDocument();
-        expect(fetchHolyPois).toHaveBeenCalledTimes(2);
+        expect(fetchHolyPois).toHaveBeenCalledTimes(1);
         fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
         expect(await screen.findByRole('button', { name: '가나돈까스 지도에서 선택' })).toBeInTheDocument();
