@@ -173,13 +173,43 @@ describe('기본 코스', () => {
 
     fireEvent.press(screen.getByText('제주'));
     await waitFor(() => expect(callsTo(mock, 'restaurants?areaCode=39')).toHaveLength(1));
-    // Purpose belongs to the AI course; it must not ask for the same places again.
+    // 자연·힐링 shows the same 맛집 as 맛집투어, so going between them or through another mode must not ask again.
     await screen.findByText('3곳');
     fireEvent.press(screen.getByText('맛집투어'));
+    await waitFor(() => expect(callsTo(mock, 'restaurants')).toHaveLength(3));
+    await screen.findByText('3곳');
+    fireEvent.press(screen.getByText('자연·힐링'));
     fireEvent.press(screen.getByText('AI 코스'));
     fireEvent.press(screen.getByText('기본 코스'));
     expect(await screen.findByText('3곳')).toBeTruthy();
-    expect(callsTo(mock, 'restaurants')).toHaveLength(2);
+    expect(callsTo(mock, 'restaurants')).toHaveLength(3);
+  });
+
+  it('shows 성지 for 성지순례, the chosen artist first, and says so when it has to show something else', async () => {
+    const HOLY = [{ contentId: 'h', title: '뮤비 촬영지', addr: '서울 중구', mapX: 126.98, mapY: 37.55 }];
+    const MINE = [{ contentId: 'm', title: '앨범 촬영지', addr: '서울 중구', mapX: 126.98, mapY: 37.55 }];
+    const mock = serve((url) => {
+      if (url.includes('/holy/contents')) return answer({ data: [{ contentSqno: 415, name: '방탄소년단', category: 'kpop', poiCount: 150 }] });
+      if (url.includes('contentSqno=415')) return answer({ data: url.includes('areaCode=1&') ? MINE : [] });
+      if (url.includes('/holy?areaCode=39')) return answer({ data: [] });
+      if (url.includes('/holy')) return answer({ data: HOLY });
+      if (url.includes('/restaurants')) return answer({ data: FOOD });
+      return answer({}, 404);
+    });
+    show();
+    expect(await screen.findByText('뮤비 촬영지')).toBeTruthy();
+    expect(callsTo(mock, 'restaurants')).toHaveLength(0);
+
+    fireEvent.press(await screen.findByText('방탄소년단 150곳'));
+    expect(await screen.findByText('앨범 촬영지')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('부산'));
+    expect(await screen.findByText('부산에는 방탄소년단 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('전체'));
+    fireEvent.press(screen.getByText('제주'));
+    expect(await screen.findByText('제주에는 성지 장소가 아직 없어서, 이 지역 맛집으로 보여 드려요.')).toBeTruthy();
+    expect(screen.getByText('3곳')).toBeTruthy();
   });
 
   it('falls back to 성지 when there is no 맛집, and offers a retry when there is nothing', async () => {
@@ -187,6 +217,8 @@ describe('기본 코스', () => {
     serve((url) => (url.includes('/restaurants') || empty ? answer({ data: [] }) : answer({ data: FOOD })));
     show();
     fireEvent.press(await screen.findByText('다시 시도'));
+    expect(await screen.findByText('다시 시도')).toBeTruthy();
+    fireEvent.press(screen.getByText('맛집투어'));
     expect(await screen.findByText('다시 시도')).toBeTruthy();
     empty = false;
     fireEvent.press(screen.getByText('다시 시도'));

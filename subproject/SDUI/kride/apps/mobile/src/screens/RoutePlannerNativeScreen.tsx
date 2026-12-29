@@ -14,21 +14,22 @@ import {
   type AiConditions,
   type AiProblem,
 } from '../course/aiCourse';
-import { fetchTourCourse } from '../course/courseApi';
+import { fetchHolyArtists, fetchTourCourse, type HolyArtist, type HolyNotice } from '../course/courseApi';
 import { aiStops, tourStops, type CourseStop } from '../course/courseStops';
 import { upcomingDates } from '../course/dates';
 import { Button, Choice, ChoiceRow, Panel } from '../course/ui';
 import { TRAVEL_AREAS } from '../travelAreas';
 
 type Mode = 'tour' | 'saved' | 'ai';
+const HOLY_PURPOSE = PURPOSES[0];
 const MODES: Array<{ id: Mode; label: string; note: string }> = [
-  { id: 'tour', label: '기본 코스', note: '고른 지역의 맛집을 가까운 순서로 이어요. 목적과 기간은 AI 코스에만 써요.' },
+  { id: 'tour', label: '기본 코스', note: '고른 지역의 맛집을 가까운 순서로 이어요. 성지순례를 고르면 성지를 이어요. 기간은 AI 코스에만 써요.' },
   { id: 'saved', label: '저장한 장소', note: '탐색에서 ♥ 저장한 장소를 가까운 순서로 잇고 운영시간을 확인해요.' },
   { id: 'ai', label: 'AI 코스', note: '날짜와 예산까지 고르면 AI가 시간대별로 골라 줘요. 로그인이 필요해요.' },
 ];
 export const resolveMode = (value?: string | null): Mode => (value === 'saved' || value === 'ai' ? value : 'tour');
 
-type Tour = { status: 'loading' } | { status: 'error' } | { status: 'ready'; stops: CourseStop[]; fallback: boolean };
+type Tour = { status: 'loading' } | { status: 'error' } | { status: 'ready'; stops: CourseStop[]; fallback: boolean; notice?: HolyNotice };
 type Ai =
   | { status: 'idle' | 'loading' }
   | { status: 'error'; problem: AiProblem }
@@ -68,17 +69,31 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
   const [tour, setTour] = useState<Tour>({ status: 'loading' });
   const [tourTry, setTourTry] = useState(0);
   const tourFor = useRef('');
+  const holyCourse = purpose === HOLY_PURPOSE;
+  const [artists, setArtists] = useState<HolyArtist[]>([]);
+  const [artist, setArtist] = useState<number | null>(null);
+  const wantsArtists = mode === 'tour' && holyCourse;
+  useEffect(() => {
+    if (!wantsArtists) return undefined;
+    let active = true;
+    // The course works without the artist list, so a failure here shows nothing.
+    fetchHolyArtists(apiBase).then((list) => active && setArtists(list)).catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiBase, wantsArtists]);
   useEffect(() => {
     // Coming back from another mode keeps the course that is already there.
-    if (mode !== 'tour' || tourFor.current === region) return undefined;
+    const asked = holyCourse ? `${region}|성지|${artist ?? ''}` : region;
+    if (mode !== 'tour' || tourFor.current === asked) return undefined;
     let active = true;
     setTour({ status: 'loading' });
-    fetchTourCourse(apiBase, region)
-      .then(({ rows, fallback }) => {
+    fetchTourCourse(apiBase, region, holyCourse ? { artist } : undefined)
+      .then(({ rows, fallback, notice }) => {
         const stops = tourStops(rows);
         if (!active) return;
-        tourFor.current = stops.length > 0 ? region : '';
-        setTour(stops.length > 0 ? { status: 'ready', stops, fallback } : { status: 'error' });
+        tourFor.current = stops.length > 0 ? asked : '';
+        setTour(stops.length > 0 ? { status: 'ready', stops, fallback, notice } : { status: 'error' });
       })
       .catch(() => {
         if (active) setTour({ status: 'error' });
@@ -86,7 +101,7 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
     return () => {
       active = false;
     };
-  }, [apiBase, mode, region, tourTry]);
+  }, [apiBase, mode, region, tourTry, holyCourse, artist]);
 
   const [ai, setAi] = useState<Ai>({ status: 'idle' });
   const aiRequest = useRef<AbortController | null>(null);
@@ -197,6 +212,14 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
           <ChoiceRow label="목적">
             {PURPOSES.map((item) => <Choice key={item} label={item} on={purpose === item} disabled={aiBusy} onPress={() => change({ purpose: item })} />)}
           </ChoiceRow>
+          {mode === 'tour' && holyCourse && artists.length > 0 ? (
+            <ChoiceRow label="아티스트">
+              <Choice label="전체" on={artist === null} onPress={() => setArtist(null)} />
+              {artists.map((item) => (
+                <Choice key={item.contentSqno} label={`${item.name} ${item.poiCount}곳`} on={artist === item.contentSqno} onPress={() => setArtist(item.contentSqno)} />
+              ))}
+            </ChoiceRow>
+          ) : null}
           <ChoiceRow label="기간">
             {DURATIONS.map((item) => <Choice key={item} label={item} on={duration === item} disabled={aiBusy} onPress={() => change({ duration: item })} />)}
           </ChoiceRow>
@@ -302,7 +325,14 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
       {mode === 'tour' && tour.status === 'ready' ? (
         <View>
           {tour.fallback ? <Text className="mt-6 text-sm leading-5 text-gray-700">관광공사 맛집 자료를 받지 못해서, 이 지역의 성지 장소로 보여 드려요.</Text> : null}
-          <CourseResult key={region} stops={tour.stops} apiBase={apiBase} title={`${dates[0].value} ${region} 기본 코스`} travelDate={dates[0].value} onNavigate={onNavigate} />
+          {tour.notice ? (
+            <Text accessibilityLiveRegion="polite" className="mt-6 text-sm leading-5 text-gray-700">
+              {tour.notice === 'no-artist-place'
+                ? `${region}에는 ${artists.find((item) => item.contentSqno === artist)?.name ?? '고른 아티스트'} 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.`
+                : `${region}에는 성지 장소가 아직 없어서, 이 지역 맛집으로 보여 드려요.`}
+            </Text>
+          ) : null}
+          <CourseResult key={`${region}|${holyCourse}|${artist}`} stops={tour.stops} apiBase={apiBase} title={`${dates[0].value} ${region} 기본 코스`} travelDate={dates[0].value} onNavigate={onNavigate} />
         </View>
       ) : null}
 
