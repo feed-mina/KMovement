@@ -19,7 +19,7 @@ import { useRouter } from 'next/navigation';
 import { consumeRouteDraft, rememberRouteDraft } from '@/lib/kride/routeDraft';
 import PhotoVideoCourseLink from '@/components/fields/kride/PhotoVideoCourseLink';
 import { useAuth } from '@/context/AuthContext';
-import { fetchHolyPois, fetchRestaurants, TourPoi } from '@/services/tourApi';
+import { fetchHolyContents, fetchHolyPois, fetchRestaurants, type HolyContentOption, TourPoi } from '@/services/tourApi';
 import KakaoShareButton from '@/components/fields/kride/KakaoShareButton';
 import ArrivalCard from '@/components/fields/kride/ArrivalCard';
 import { readTransitCoords } from '@/lib/transit/arrival';
@@ -40,7 +40,8 @@ const REGION_CODES: Record<string, string> = {
     서울: '1', 인천: '2', 대전: '3', 대구: '4', 광주: '5', 부산: '6', 울산: '7', 세종: '8',
     경기: '31', 강원: '32', 충북: '33', 충남: '34', 경북: '35', 경남: '36', 전북: '37', 전남: '38', 제주: '39',
 };
-const PURPOSES = ['성지순례', '맛집투어', '자연·힐링'];
+const HOLY_PURPOSE = '성지순례';
+const PURPOSES = [HOLY_PURPOSE, '맛집투어', '자연·힐링'];
 const DURATIONS = ['당일치기', '1박2일'];
 const SLOT_LABEL: Record<string, string> = { morning: '오전', afternoon: '오후', evening: '저녁' };
 
@@ -63,12 +64,16 @@ export default function RouteScreen(_props: ScreenControllerProps) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [tourFallback, setTourFallback] = useState(false);
+    // 성지순례 기본 코스가 고른 조건 그대로 나오지 못했을 때 화면에 적는 한 줄.
+    const [holyNotice, setHolyNotice] = useState<'' | 'no-artist-place' | 'no-holy-place'>('');
+    const [artists, setArtists] = useState<HolyContentOption[]>([]);
+    const [artistSqno, setArtistSqno] = useState<number | null>(null);
     const [tourAttempt, setTourAttempt] = useState(0);
 
     const [mode, setMode] = useState<'tour' | 'ai' | 'road' | 'saved'>('tour');
     const [savedCount, setSavedCount] = useState(0);
     const [region, setRegion] = useState('서울');
-    const [purpose, setPurpose] = useState('성지순례');
+    const [purpose, setPurpose] = useState(HOLY_PURPOSE);
     const [duration, setDuration] = useState('당일치기');
     const [aiSources, setAiSources] = useState<{id:string;name:string;sourceUrl:string;verifiedAt:string}[]>([]);
     // 하루 코스는 슬롯당 1곳 · 최대 3곳이라 무료·저가 장소 조합이 흔하다.
@@ -124,31 +129,60 @@ export default function RouteScreen(_props: ScreenControllerProps) {
         let alive = true;
         setLoading(true);
         setError(null);
-        // 기본 코스도 고른 지역을 쓴다 (벤치마킹 H5: 조건 → 결과). 목적·기간은 AI 추천에서만 반영된다.
+        // 기본 코스는 고른 지역을 쓰고, 목적이 성지순례면 그 지역의 성지(촬영지·방문지)를 먼저 보여 준다.
         setTourFallback(false);
+        setHolyNotice('');
         const areaCode = REGION_CODES[region] ?? '1';
-        // TourAPI 실패 또는 빈 목록이면 같은 지역 성지 맛집, 일반 성지 순으로 조회한다.
-        fetchRestaurants({ areaCode, numOfRows: 12, pageNo: 1 })
-            .catch(() => [])
-            .then(async (restaurants) => {
+        // 맛집 코스: TourAPI 실패 또는 빈 목록이면 같은 지역 성지 맛집, 일반 성지 순으로 조회한다.
+        const loadRestaurantCourse = async (holyKnownEmpty: boolean) => {
+            const restaurants = await fetchRestaurants({ areaCode, numOfRows: 12, pageNo: 1 }).catch(() => []);
+            if (!alive) return;
+            if (restaurants.length > 0) {
+                setPois(restaurants);
+                return;
+            }
+            if (holyKnownEmpty) throw new Error('empty');
+            const food = await fetchHolyPois({ areaCode, kind: 'FOOD' }).catch(() => []);
+            if (!alive) return;
+            const places = food.length > 0 ? food : await fetchHolyPois({ areaCode });
+            if (!alive) return;
+            if (places.length === 0) throw new Error('empty');
+            setPois(places.slice(0, 12));
+            setTourFallback(true);
+        };
+        const loadHolyCourse = async () => {
+            if (artistSqno !== null) {
+                const mine = await fetchHolyPois({ areaCode, contentSqno: artistSqno }).catch(() => []);
                 if (!alive) return;
-                if (restaurants.length > 0) {
-                    setPois(restaurants);
+                if (mine.length > 0) {
+                    setPois(mine.slice(0, 12));
                     return;
                 }
-
-                const food = await fetchHolyPois({ areaCode, kind: 'FOOD' }).catch(() => []);
-                if (!alive) return;
-                const places = food.length > 0 ? food : await fetchHolyPois({ areaCode });
-                if (!alive) return;
-                if (places.length === 0) throw new Error('empty');
-                setPois(places.slice(0, 12));
-                setTourFallback(true);
-            })
+            }
+            const holy = await fetchHolyPois({ areaCode }).catch(() => []);
+            if (!alive) return;
+            if (holy.length > 0) {
+                setPois(holy.slice(0, 12));
+                if (artistSqno !== null) setHolyNotice('no-artist-place');
+                return;
+            }
+            await loadRestaurantCourse(true);
+            if (alive) setHolyNotice('no-holy-place');
+        };
+        (purpose === HOLY_PURPOSE ? loadHolyCourse() : loadRestaurantCourse(false))
             .catch(() => { if (alive) setError('장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); })
             .finally(() => { if (alive) setLoading(false); });
         return () => { alive = false; };
-    }, [tourAttempt, region]);
+    }, [tourAttempt, region, purpose, artistSqno]);
+
+    // 성지순례에서 고를 아티스트 목록(장소가 많은 순). 못 받아도 코스는 그대로 나온다.
+    useEffect(() => {
+        let alive = true;
+        fetchHolyContents({ category: 'kpop', limit: 50 })
+            .then((list) => { if (alive) setArtists(list); })
+            .catch(() => undefined);
+        return () => { alive = false; };
+    }, []);
 
     const tourData = useMemo(() => tourPoisToRouteMapData(pois), [pois]);
     const aiRouteData = useMemo(() => (aiData ? normalizeRouteMapData(aiData) : null), [aiData]);
@@ -269,6 +303,15 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                             {PURPOSES.map((p) => <MotionButton key={p} type="button" disabled={aiLoading} onClick={() => changePref(setPurpose, p)} aria-pressed={purpose === p} className="route-chip">{p}</MotionButton>)}
                         </div>
                     </div>
+                    {purpose === HOLY_PURPOSE && mode === 'tour' && artists.length > 0 && (
+                        <div className="route-prefs__row">
+                            <label className="route-prefs__label" htmlFor="route-artist">아티스트</label>
+                            <select id="route-artist" className="route-prefs__select" value={artistSqno ?? ''} onChange={(e) => { setArtistSqno(e.target.value ? Number(e.target.value) : null); setSelectedStopId(undefined); }}>
+                                <option value="">전체</option>
+                                {artists.map((a) => <option key={a.contentSqno} value={a.contentSqno}>{a.name} ({a.poiCount}곳)</option>)}
+                            </select>
+                        </div>
+                    )}
                     <div className="route-prefs__row">
                         <span className="route-prefs__label">기간</span>
                         <div className="route-prefs__chips" role="group" aria-label="기간">
@@ -281,7 +324,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                             <MotionButton type="button" onClick={requestAiCourse} aria-pressed={mode === 'ai'} className="route-seg__btn"><span>AI 코스</span>{!isLoggedIn && <span className="route-seg__badge">로그인</span>}</MotionButton>
                             <MotionButton type="button" onClick={() => setMode('saved')} aria-pressed={mode === 'saved'} className="route-seg__btn"><span>저장한 장소</span>{savedCount > 0 && <span className="route-seg__badge">♥ {savedCount}</span>}</MotionButton>
                         </div>
-                        <p className="route-prefs__hint">{mode === 'saved' ? '탐색에서 ♥ 저장한 장소를 가까운 순서로 잇고 운영시간을 확인해요 · 지역·목적은 쓰지 않아요' : mode === 'ai' ? '조건을 확인한 뒤 코스 만들기를 눌러 주세요' : '기본 코스는 고른 지역의 맛집을 가까운 순으로 이어요 · 목적·기간은 AI 코스에 반영'}</p>
+                        <p className="route-prefs__hint">{mode === 'saved' ? '탐색에서 ♥ 저장한 장소를 가까운 순서로 잇고 운영시간을 확인해요 · 지역·목적은 쓰지 않아요' : mode === 'ai' ? '조건을 확인한 뒤 코스 만들기를 눌러 주세요' : purpose === HOLY_PURPOSE ? '기본 코스는 고른 지역의 성지를 가까운 순으로 이어요 · 아티스트를 고르면 그 장소만 · 기간은 AI 코스에 반영' : '기본 코스는 고른 지역의 맛집을 가까운 순으로 이어요 · 목적·기간은 AI 코스에 반영'}</p>
                     </div>
                     {mode === 'ai' && <section className="route-ai-form" aria-label="AI 코스 안내">
                     <div className="route-ai-intro"><span className="route-ai-eyebrow">나에게 맞는 하루 여행</span><h2>어떤 하루를 보내고 싶으세요?</h2><p>방문 날짜와 예산을 고르면, 확인된 장소를 바탕으로 코스를 제안해요.</p><span className="route-ai-support">현재 서울 · 당일치기 지원</span></div>
@@ -320,6 +363,11 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             {mode === 'tour' && loading && <RouteSkeleton label="기본 코스를 불러오는 중" />}
             {mode === 'tour' && !loading && !error && tourFallback && (
                 <p className="route-tour-fallback" role="status">관광공사 자료를 지금 받지 못해서, 우리가 모아 둔 이 지역 성지 장소로 보여 드려요.</p>
+            )}
+            {mode === 'tour' && !loading && !error && holyNotice && (
+                <p className="route-tour-fallback" role="status">{holyNotice === 'no-artist-place'
+                    ? `${region}에는 ${artists.find((a) => a.contentSqno === artistSqno)?.name ?? '고른 아티스트'} 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.`
+                    : `${region}에는 성지 장소가 아직 없어서, 이 지역 맛집으로 보여 드려요.`}</p>
             )}
             {mode === 'tour' && error && (
                 <KrideStatePanel

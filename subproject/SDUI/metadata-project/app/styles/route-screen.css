@@ -59,6 +59,8 @@
 .route-prefs { display: grid; gap: 8px; padding: 12px 14px; background: var(--surface-card); }
 .route-prefs__row { display: flex; align-items: center; gap: 10px; }
 .route-prefs__label { flex: none; width: 32px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--semantic-accent-strong); }
+.route-prefs__row label.route-prefs__label { width: auto; }
+.route-prefs__select { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border-strong, #b8c2d2); border-radius: 10px; background: var(--surface-card, #fff); color: var(--text-strong, #172033); font: inherit; font-size: 16px; }
 .route-prefs__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .route-prefs__foot .route-prefs__hint { margin: 0; flex: 1 1 220px; }
 .route-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface-subtle); }
