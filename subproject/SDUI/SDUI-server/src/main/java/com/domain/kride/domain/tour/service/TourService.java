@@ -121,17 +121,46 @@ public class TourService {
         return pois;
     }
 
+    /** 아티스트에 이어진 성지 — 확정·비공식·확인 필요 순. areaCode 가 없으면 전국. */
+    public List<HolyPoiDto> getHolyPoisByArtist(String areaCode, Long artistId) {
+        String area = areaCode == null ? "" : areaCode.trim();
+        List<TourPoi> rows = tourPoiRepository
+                .findHolyPoisByArtist(SOURCE_TOURAPI, REVIEW_APPROVED, area, artistId, HOLY_MAX_RESULTS);
+        java.util.Map<Long, String> badges = badgeMap(rows, ids -> tourPoiRepository.findEvidenceBadgesForArtist(ids, artistId));
+        List<HolyPoiDto> pois = rows.stream()
+                .map(p -> HolyPoiDto.from(p, p.getPoiSqno() == null ? null : badges.get(p.getPoiSqno())))
+                .toList();
+        log.info("[TourService] 아티스트 성지 조회 - area={}, artist={}, {}건", area, artistId, pois.size());
+        return pois;
+    }
+
+    /** 성지가 있는 공개 아티스트 목록(명단 순서). */
+    public List<com.domain.kride.domain.tour.dto.HolyArtistDto> getHolyArtists() {
+        return tourPoiRepository.findHolyArtists(SOURCE_TOURAPI, REVIEW_APPROVED).stream()
+                .filter(row -> row != null && row.length >= 4 && row[0] != null && row[1] != null)
+                .map(row -> new com.domain.kride.domain.tour.dto.HolyArtistDto(
+                        ((Number) row[0]).longValue(), row[1].toString(),
+                        row[2] == null ? 0L : ((Number) row[2]).longValue(),
+                        row[3] == null ? 0L : ((Number) row[3]).longValue()))
+                .toList();
+    }
+
     /**
      * 근거 조회가 실패해도 성지 목록은 그대로 보여준다(표시만 빠진다).
      * 작품/아티스트 화면(contentSqno)이면 그 아티스트의 근거만 본다.
      */
     private java.util.Map<Long, String> evidenceBadges(List<TourPoi> rows, Long contentSqno) {
+        return badgeMap(rows, ids -> contentSqno == null
+                ? tourPoiRepository.findEvidenceBadges(ids)
+                : tourPoiRepository.findEvidenceBadgesForContent(ids, contentSqno));
+    }
+
+    private java.util.Map<Long, String> badgeMap(List<TourPoi> rows,
+                                                 java.util.function.Function<List<Long>, List<Object[]>> query) {
         List<Long> ids = rows.stream().map(TourPoi::getPoiSqno).filter(java.util.Objects::nonNull).toList();
         if (ids.isEmpty()) return java.util.Map.of();
         try {
-            List<Object[]> found = contentSqno == null
-                    ? tourPoiRepository.findEvidenceBadges(ids)
-                    : tourPoiRepository.findEvidenceBadgesForContent(ids, contentSqno);
+            List<Object[]> found = query.apply(ids);
             java.util.Map<Long, String> out = new java.util.HashMap<>();
             if (found == null) return out;
             for (Object[] row : found) {

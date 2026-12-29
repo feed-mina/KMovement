@@ -65,6 +65,36 @@ class TourServiceHolyTest {
     }
 
     @Test
+    @DisplayName("아티스트 성지는 그 아티스트의 근거 상태만 붙이고, 지역이 없으면 전국으로 찾는다")
+    void holyByArtistUsesThatArtistsEvidence() {
+        TourPoi verified = holy("holy-v", "확정 성지", "소녀시대");
+        verified.setPoiSqno(20L);
+        TourPoi pending = holy("holy-w", "확인 필요 성지", "소녀시대");
+        pending.setPoiSqno(21L);
+        when(tourPoiRepository.findHolyPoisByArtist(TourService.SOURCE_TOURAPI, TourService.REVIEW_APPROVED, "", 18L, TourService.HOLY_MAX_RESULTS))
+                .thenReturn(List.of(verified, pending));
+        when(tourPoiRepository.findEvidenceBadgesForArtist(List.of(20L, 21L), 18L))
+                .thenReturn(java.util.Collections.singletonList(new Object[]{21L, "PENDING"}));
+
+        List<HolyPoiDto> result = tourService.getHolyPoisByArtist(null, 18L);
+
+        assertThat(result).extracting(HolyPoiDto::title).containsExactly("확정 성지", "확인 필요 성지");
+        assertThat(result).extracting(HolyPoiDto::verificationStatus).containsExactly(null, "PENDING");
+        verify(tourPoiRepository, never()).findEvidenceBadges(any());
+    }
+
+    @Test
+    @DisplayName("아티스트 목록은 이름·장소 수·지역 수를 명단 순서대로 돌려준다")
+    void holyArtistsListsCounts() {
+        when(tourPoiRepository.findHolyArtists(TourService.SOURCE_TOURAPI, TourService.REVIEW_APPROVED))
+                .thenReturn(List.of(new Object[]{1L, "BTS", 51L, 11L}, new Object[]{18L, "태연(Taeyeon)", 31L, 8L}));
+
+        assertThat(tourService.getHolyArtists())
+                .extracting(a -> a.artistId() + ":" + a.name() + ":" + a.poiCount() + ":" + a.regionCount())
+                .containsExactly("1:BTS:51:11", "18:태연(Taeyeon):31:8");
+    }
+
+    @Test
     @DisplayName("근거 상태대로 PENDING('확인 필요')·UNOFFICIAL('비공식')을 붙이고, 근거가 없으면 null")
     void holyMarksPendingAndUnofficialEvidence() {
         TourPoi pending = holy("holy-p", "성지P", "SEVENTEEN");

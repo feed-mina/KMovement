@@ -75,10 +75,11 @@ export async function fetchRestaurants(params: RestaurantQuery = {}): Promise<To
  * 성지(K-컬처) POI 조회 — tour_poi 검수 승인분(V76 파이프라인). #96-A
  * sigunguName: 전국 시드(V90)는 TourAPI 시·군·구 코드가 없어 주소 문자열로 필터한다.
  * contentSqno: 작품/아티스트 링크(V91) 필터. kind='FOOD': 식당·카페 촬영지(성지 맛집, V92)만.
+ * artistId: 그 아티스트에 이어진 성지만(확정·비공식·확인 필요 순). areaCode 와만 함께 쓴다.
  */
 export async function fetchHolyPois(
     params: Pick<TourQuery, 'areaCode' | 'sigunguCode'>
-        & { sigunguName?: string; contentSqno?: number; kind?: 'FOOD' } = {},
+        & { sigunguName?: string; contentSqno?: number; kind?: 'FOOD'; artistId?: number } = {},
 ): Promise<TourPoi[]> {
     const res = await api.get('/api/v1/tour/holy', { params });
     return res.data?.data ?? [];
@@ -89,6 +90,20 @@ export async function fetchHolyContents(
     params: { q?: string; category?: string; limit?: number } = {},
 ): Promise<HolyContentOption[]> {
     const res = await api.get('/api/v1/tour/holy/contents', { params });
+    return res.data?.data ?? [];
+}
+
+/** 성지가 있는 아티스트 — 코스 만들기의 아티스트 선택지. */
+export interface HolyArtist {
+    artistId: number;
+    name: string;
+    poiCount: number;
+    regionCount: number;
+}
+
+/** 성지가 있는 아티스트 목록(명단 순서). */
+export async function fetchHolyArtists(): Promise<HolyArtist[]> {
+    const res = await api.get('/api/v1/tour/holy/artists');
     return res.data?.data ?? [];
 }
 

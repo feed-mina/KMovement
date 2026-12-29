@@ -216,7 +216,7 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
             <ChoiceRow label="아티스트">
               <Choice label="전체" on={artist === null} onPress={() => setArtist(null)} />
               {artists.map((item) => (
-                <Choice key={item.contentSqno} label={`${item.name} ${item.poiCount}곳`} on={artist === item.contentSqno} onPress={() => setArtist(item.contentSqno)} />
+                <Choice key={item.artistId} label={`${item.name} ${item.poiCount}곳`} on={artist === item.artistId} onPress={() => setArtist(item.artistId)} />
               ))}
             </ChoiceRow>
           ) : null}
@@ -328,7 +328,7 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
           {tour.notice ? (
             <Text accessibilityLiveRegion="polite" className="mt-6 text-sm leading-5 text-gray-700">
               {tour.notice === 'no-artist-place'
-                ? `${region}에는 ${artists.find((item) => item.contentSqno === artist)?.name ?? '고른 아티스트'} 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.`
+                ? `${region}에는 ${artists.find((item) => item.artistId === artist)?.name ?? '고른 아티스트'} 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.`
                 : `${region}에는 성지 장소가 아직 없어서, 이 지역 맛집으로 보여 드려요.`}
             </Text>
           ) : null}

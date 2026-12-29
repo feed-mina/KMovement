@@ -53,8 +53,17 @@ public class TourController {
             @RequestParam(required = false) String sigunguCode,
             @RequestParam(required = false) String sigunguName,
             @RequestParam(required = false) Long contentSqno,
-            @RequestParam(required = false) String kind) {
+            @RequestParam(required = false) String kind,
+            @RequestParam(required = false) Long artistId) {
+        // artistId: 그 아티스트에 이어진 성지만(확정·비공식·확인 필요 순). 다른 조건 중 areaCode 만 함께 쓴다.
+        if (artistId != null) return ApiResponse.success(tourService.getHolyPoisByArtist(areaCode, artistId));
         return ApiResponse.success(tourService.getHolyPois(areaCode, sigunguCode, sigunguName, contentSqno, kind));
+    }
+
+    /** GET /api/v1/tour/holy/artists — 성지가 있는 아티스트 목록(코스 만들기의 아티스트 선택지). */
+    @GetMapping("/holy/artists")
+    public ApiResponse<List<com.domain.kride.domain.tour.dto.HolyArtistDto>> getHolyArtists() {
+        return ApiResponse.success(tourService.getHolyArtists());
     }
 
     /**

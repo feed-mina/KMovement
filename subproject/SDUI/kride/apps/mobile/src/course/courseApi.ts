@@ -17,14 +17,14 @@ const readData = async (response: Response) => {
   return data;
 };
 
-export type HolyArtist = { contentSqno: number; name: string; poiCount: number };
+export type HolyArtist = { artistId: number; name: string; poiCount: number; regionCount: number };
 /** Why a 성지순례 course is not what was asked for: the artist has no place there, or the province has no 성지. */
 export type HolyNotice = 'no-artist-place' | 'no-holy-place';
 export type TourCourse = { rows: TourRow[]; fallback: boolean; notice?: HolyNotice };
 
-/** Artists to choose from in a 성지순례 course, those with the most places first. */
+/** Artists to choose from in a 성지순례 course: those with a 성지, in the order of the artist list. */
 export const fetchHolyArtists = (apiBase: string): Promise<HolyArtist[]> =>
-  fetch(`${apiBase}/api/v1/tour/holy/contents?category=kpop&limit=50`).then(readData);
+  fetch(`${apiBase}/api/v1/tour/holy/artists`).then(readData);
 
 /**
  * 기본 코스 places. 성지순례 shows the 성지 of the province (of the chosen artist first), like the web.
@@ -36,7 +36,7 @@ export const fetchTourCourse = async (apiBase: string, region: string, holy?: { 
   let notice: HolyNotice | undefined;
   if (holy) {
     if (holy.artist !== null) {
-      const mine = await list(`holy?areaCode=${area}&contentSqno=${holy.artist}`).catch(() => []);
+      const mine = await list(`holy?areaCode=${area}&artistId=${holy.artist}`).catch(() => []);
       if (mine.length > 0) return { rows: mine.slice(0, 12), fallback: false };
     }
     const places = await list(`holy?areaCode=${area}`).catch(() => []);

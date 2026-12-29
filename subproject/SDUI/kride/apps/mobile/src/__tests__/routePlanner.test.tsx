@@ -189,8 +189,8 @@ describe('기본 코스', () => {
     const HOLY = [{ contentId: 'h', title: '뮤비 촬영지', addr: '서울 중구', mapX: 126.98, mapY: 37.55 }];
     const MINE = [{ contentId: 'm', title: '앨범 촬영지', addr: '서울 중구', mapX: 126.98, mapY: 37.55 }];
     const mock = serve((url) => {
-      if (url.includes('/holy/contents')) return answer({ data: [{ contentSqno: 415, name: '방탄소년단', category: 'kpop', poiCount: 150 }] });
-      if (url.includes('contentSqno=415')) return answer({ data: url.includes('areaCode=1&') ? MINE : [] });
+      if (url.includes('/holy/artists')) return answer({ data: [{ artistId: 18, name: '태연(Taeyeon)', poiCount: 31, regionCount: 8 }] });
+      if (url.includes('artistId=18')) return answer({ data: url.includes('areaCode=1&') ? MINE : [] });
       if (url.includes('/holy?areaCode=39')) return answer({ data: [] });
       if (url.includes('/holy')) return answer({ data: HOLY });
       if (url.includes('/restaurants')) return answer({ data: FOOD });
@@ -200,11 +200,11 @@ describe('기본 코스', () => {
     expect(await screen.findByText('뮤비 촬영지')).toBeTruthy();
     expect(callsTo(mock, 'restaurants')).toHaveLength(0);
 
-    fireEvent.press(await screen.findByText('방탄소년단 150곳'));
+    fireEvent.press(await screen.findByText('태연(Taeyeon) 31곳'));
     expect(await screen.findByText('앨범 촬영지')).toBeTruthy();
 
     fireEvent.press(screen.getByText('부산'));
-    expect(await screen.findByText('부산에는 방탄소년단 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.')).toBeTruthy();
+    expect(await screen.findByText('부산에는 태연(Taeyeon) 장소가 아직 없어서, 이 지역의 다른 성지를 보여 드려요.')).toBeTruthy();
 
     fireEvent.press(screen.getByText('전체'));
     fireEvent.press(screen.getByText('제주'));
