@@ -24,4 +24,11 @@ public class VerifiedVisitCatalogController {
         response.setHeader("Cache-Control", "no-store");
         return ApiResponse.success(catalogService.pendingCatalog());
     }
+
+    /** 여행 기록에서 센 장소별 결과(다녀옴·건너뜀·문 닫힘). 서로 다른 3명 이상일 때만 숫자가 나온다. */
+    @GetMapping("/outcomes")
+    public ApiResponse<?> outcomes(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return ApiResponse.success(catalogService.outcomes());
+    }
 }

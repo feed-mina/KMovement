@@ -143,6 +143,7 @@ export default function TripLiveNativeScreen({ apiBase, onNavigate }: Props) {
               <TripButton label="건너뛰기" onPress={() => mark('SKIPPED')} />
               <TripButton label="길찾기" link onPress={() => open(directionsUrl(next))} />
             </Actions>
+            <Text className="mt-3 text-xs leading-5 text-gray-600">로그인해서 남긴 기록은 같은 장소에 3명 이상 모이면 사람 수만 다음 추천과 AI 채팅에 써요. 이름과 메모는 쓰지 않아요.</Text>
           </View>
 
           <Text accessibilityRole="header" className="mt-7 text-lg font-extrabold text-gray-900">계획대로 안 될 때</Text>

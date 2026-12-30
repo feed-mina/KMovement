@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import RouteScreen, { legLabel } from '@/components/plugins/travel/RouteScreen';
 import { fetchHolyArtists, fetchHolyPois, fetchRestaurants } from '@/services/tourApi';
+import { getActiveTrip } from '@/lib/travel/trips';
 
 // 지도 SDK 로딩을 피하기 위해 RouteMap을 스텁 처리
 jest.mock('@/components/fields/kride/maps/RouteMap', () => ({
@@ -378,4 +379,42 @@ describe('RouteScreen login entry and draft', () => {
   sessionStorage.setItem('kride.route-draft.v1',JSON.stringify({at:Date.now(),draft:{region:'서울',purpose:'맛집투어',duration:'당일치기',budgetMin:12000,budgetMax:45000,visitDate:'2026-11-04',acknowledged:false,responseLocale:'en'}}));
   render(<RouteScreen screenId="ROUTE_PLANNER" refId={null}/>);expect(screen.getByLabelText('방문 날짜')).toHaveValue('2026-11-04');expect(screen.getByLabelText('최소 방문비(원)')).toHaveValue(12000);expect(screen.getByLabelText('안내 언어')).toHaveValue('en');expect(screen.getByRole('checkbox')).not.toBeChecked();expect(mockedFetch).not.toHaveBeenCalled();await act(async () => { await Promise.resolve(); });
  });
+});
+
+// 추천 → 여행 → 결과: AI 코스도 여행으로 시작할 수 있어야 다녀옴·건너뜀 기록이 남는다.
+describe('AI 코스로 여행 시작하기', () => {
+    const spot = (n: number, slot: string) => ({ poiId: `poi:${n}`, name: `장소 ${n}`, address: '서울 종로구', visitTime: slot === 'morning' ? '09:00–09:30' : '13:00–13:30' });
+    const marker = (n: number, slot: string) => ({ id: `poi:${n}`, name: `장소 ${n}`, address: '서울 종로구', lat: 37.5 + n / 100, lng: 127, day: 1, slot, index: n - 1 });
+
+    const makeCourse = async (body: unknown) => {
+        mockedFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => body } as never);
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+        fireEvent.click(screen.getByText('AI 코스'));
+        fireEvent.change(screen.getByLabelText('방문 날짜'), { target: { value: '2026-10-26' } });
+        fireEvent.click(screen.getByRole('checkbox'));
+        fireEvent.click(screen.getByRole('button', { name: '코스 만들기' }));
+    };
+
+    it('추천받은 장소 번호와 시각을 그대로 여행 기록으로 남기고 여행 중 모드로 간다', async () => {
+        await makeCourse({
+            itinerary: [{ day: 1, morning: { places: [spot(1, 'morning')] }, afternoon: { places: [spot(2, 'afternoon')] }, evening: { places: [] } }],
+            mapData: { markers: [marker(1, 'morning'), marker(2, 'afternoon')] },
+        });
+        const button = await screen.findByRole('button', { name: '이 코스로 여행 시작하기' });
+        await waitFor(() => expect(button).toBeEnabled());
+        fireEvent.click(button);
+        expect(mockPush).toHaveBeenCalledWith('/view/TRIP_LIVE');
+        const trip = getActiveTrip();
+        expect(trip).toMatchObject({ source: 'route', travelDate: '2026-10-26', title: '2026-10-26 서울 AI 코스' });
+        expect(trip?.stops.map(({ id, plannedTime, status }) => ({ id, plannedTime, status }))).toEqual([
+            { id: 'poi:1', plannedTime: '09:00', status: 'PLANNED' },
+            { id: 'poi:2', plannedTime: '13:00', status: 'PLANNED' },
+        ]);
+    });
+
+    it('코스가 나오기 전에는 시작 버튼이 없다', () => {
+        render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
+        fireEvent.click(screen.getByText('AI 코스'));
+        expect(screen.queryByRole('button', { name: '이 코스로 여행 시작하기' })).not.toBeInTheDocument();
+    });
 });

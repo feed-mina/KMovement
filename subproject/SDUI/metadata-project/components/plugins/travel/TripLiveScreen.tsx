@@ -144,6 +144,7 @@ function TripLiveScreenContent(_props: ScreenControllerProps) {
                         <MotionButton type="button" className="trip-btn" onClick={() => mark(next, 'SKIPPED')}>건너뛰기</MotionButton>
                         <a className="trip-btn" href={kakaoDirectionsUrl(next)} target="_blank" rel="noopener noreferrer">길찾기</a>
                     </div>
+                    <p className="trip-next__note">로그인해서 남긴 기록은 같은 장소에 3명 이상 모이면 사람 수만 다음 추천과 AI 채팅에 써요. 이름과 메모는 쓰지 않아요.</p>
                 </section>
             )}
 

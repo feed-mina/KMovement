@@ -1,9 +1,13 @@
+import json
 import os
 from types import SimpleNamespace
 from concurrent.futures import ThreadPoolExecutor
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from src.api import place_outcomes as po
+from src.api import public_itinerary as api
 from src.api.public_itinerary import router,ground_plan
 from src.api.itinerary_budget import reserve_budget,record_usage
 
@@ -287,3 +291,138 @@ def test_province_course_matches_full_province_name_and_skips_lookalike_addresse
     ids = [m['id'] for m in result['mapData']['markers']]
     assert ids and 'seoul' not in ids
     assert all(i.startswith('poi:') for i in ids)
+
+
+# ── 여행 기록(다녀옴·건너뜀·문 닫힘)이 추천으로 돌아오는 길 ──
+BASE = 'https://fixture.test'
+
+
+@pytest.fixture(autouse=True)
+def fresh_outcomes(monkeypatch):
+    monkeypatch.delenv('KRIDE_PUBLIC_CATALOG_URL', raising=False)
+    po.reset_cache()
+    yield
+    po.reset_cache()
+
+
+def feed(monkeypatch, rows, status=200):
+    calls = []
+    def get(url, **_):
+        calls.append(url)
+        return httpx.Response(status, json={'data': rows}, request=httpx.Request('GET', url))
+    monkeypatch.setenv('KRIDE_PUBLIC_CATALOG_URL', BASE + '/')
+    monkeypatch.setattr(httpx, 'get', get)
+    return calls
+
+
+def row(identity='poi:1', content=None, visited=0, skipped=0, closed=0):
+    return {'id': identity, 'contentId': content, 'visited': visited, 'skipped': skipped, 'closed': closed}
+
+
+def test_counts_reach_both_ids_of_a_place_and_are_cached(monkeypatch):
+    calls = feed(monkeypatch, [row('poi:7', 'kride-media-007', visited=4), row('curated:seoul:2', visited=3)])
+    rows = po.load_outcomes(BASE, now=1000)
+    assert set(rows) == {'poi:7', 'tour:kride-media-007', 'curated:seoul:2'}
+    assert rows['poi:7'] == {'visited': 4, 'skipped': 0, 'closed': 0}
+    po.load_outcomes(BASE, now=1000 + po.TTL_SECONDS - 1)
+    assert len(calls) == 1
+    po.load_outcomes(BASE, now=1000 + po.TTL_SECONDS)
+    assert len(calls) == 2
+
+
+def test_small_or_malformed_numbers_are_dropped_here_too(monkeypatch):
+    feed(monkeypatch, [row(visited=2, closed=1), row('poi:2', visited='9'), row('poi:3', visited=True), 'x', None,
+                       row('../admin', visited=5), row('poi:4', visited=3, skipped=2)])
+    assert po.load_outcomes(BASE, now=1) == {'poi:4': {'visited': 3, 'skipped': 0, 'closed': 0}}
+
+
+@pytest.mark.parametrize('body,status', [([], 404), ({'no': 'list'}, 200)])
+def test_older_spring_leaves_the_catalog_unchanged_and_is_not_asked_every_time(monkeypatch, body, status):
+    calls = feed(monkeypatch, body, status)
+    catalog = {'poi:1': {'id': 'poi:1'}}
+    assert po.catalog_with_outcomes(catalog) == catalog
+    assert po.catalog_with_outcomes(catalog) == catalog
+    assert len(calls) == 1
+
+
+def test_an_unreachable_server_never_breaks_a_course(monkeypatch):
+    def down(*_, **__):
+        raise httpx.ConnectTimeout('down')
+    monkeypatch.setenv('KRIDE_PUBLIC_CATALOG_URL', BASE)
+    monkeypatch.setattr(httpx, 'get', down)
+    assert po.with_outcomes([{'id': 'poi:1'}]) == [{'id': 'poi:1'}]
+
+
+def test_attaching_does_not_change_the_cached_place_or_the_signed_course(monkeypatch):
+    from src.api.course_context import catalog_revision
+    feed(monkeypatch, [row(visited=3)])
+    place = {'id': 'poi:1', 'name': '곳'}
+    result = po.catalog_with_outcomes({'poi:1': place})
+    assert result['poi:1']['travellerOutcomes']['visited'] == 3
+    assert 'travellerOutcomes' not in place
+    # A new trip record must not expire a course someone is already chatting about.
+    assert catalog_revision(result) == catalog_revision({'poi:1': place})
+
+
+@pytest.mark.parametrize('seen,rank', [
+    ({}, 1), ({'visited': 3}, 0), ({'visited': 6, 'skipped': 3}, 0), ({'visited': 5, 'skipped': 3}, 1),
+    ({'visited': 3, 'skipped': 4}, 2), ({'skipped': 3}, 2), ({'visited': 20, 'closed': 3}, 2)])
+def test_rank(seen, rank):
+    assert po.outcome_rank({'travellerOutcomes': seen} if seen else {}) == rank
+
+
+def test_the_reason_says_how_many_travellers_and_warns_about_closing():
+    place = {'travellerOutcomes': {'visited': 4, 'skipped': 0, 'closed': 3}}
+    text = api.selection_reason(place, 'morning', set())
+    assert '여행 기록에서 4명이 다녀온 곳' in text and '최근 3명이 문이 닫혔다고 기록해 가기 전 확인 필요' in text
+    assert '여행 기록' not in api.selection_reason({}, 'morning', set())
+    assert api._ai_text('travellersVisited가 4라서 골랐어요', 80) is None
+
+
+def place(number, **extra):
+    day = [[0, 1440]]
+    return {'id': f'poi:{number}', 'poi_id': f'poi:{number}', 'name': f'장소 {number}', 'address': '부산 해운대구', 'lat': 35.1, 'lon': 129.1,
+            'visibility': 'PUBLIC', 'visitStatus': 'unverified', 'artistEvidence': [], 'artist': '', 'placeType': 'cafe', 'subCategory': 'cafe',
+            'cost': {'status': 'unknown'},
+            'openingHours': {'status': 'unverified', 'sourceUrl': 'https://example.test/', 'weekly': {str(d): day for d in range(7)}, 'dateOverrides': {}},
+            **extra}
+
+
+def course(monkeypatch, catalog, raw, outcomes=()):
+    """generate_public with the real scope, ranking and schedule; only the model is replaced."""
+    feed(monkeypatch, list(outcomes))
+    monkeypatch.setenv('KRIDE_COURSE_SIGNING_KEY', 'test-key-not-for-production' * 2)
+    monkeypatch.setattr(api, 'public_catalog', lambda **_: catalog)
+    asked = {}
+    def model(_identity, system, prompt):
+        asked.update(system=system, prompt=json.loads(prompt))
+        return raw, None
+    monkeypatch.setattr(api, '_model_course', model)
+    req = api.PublicItineraryRequest(regions=['부산'], purposes=['맛집투어'], visitDate='2026-12-05', acknowledgeUnverifiedConditions=True)
+    return api.generate_public(req, '7'), asked
+
+
+def test_recorded_places_lead_the_course_and_closed_ones_wait_at_the_end(monkeypatch):
+    catalog = {p['id']: p for p in (place(n) for n in range(1, 21))}
+    result, asked = course(monkeypatch, catalog, {}, [row('poi:19', visited=5), row('poi:1', visited=9, closed=3)])
+    offered = [c['poiId'] for c in asked['prompt']['candidates']]
+    assert offered[0] == 'poi:19' and 'poi:1' not in offered  # 15 of 20 are offered
+    assert asked['prompt']['candidates'][0]['travellersVisited'] == 5
+    assert 'travellersVisited' not in asked['prompt']['candidates'][1]
+    assert 'travellersVisited' in asked['system']
+    first = result['itinerary'][0]['morning']['places'][0]
+    assert first['poiId'] == 'poi:19' and '여행 기록에서 5명이 다녀온 곳' in first['selectionReason']
+
+
+def test_a_closed_place_is_still_used_when_there_is_nothing_else_and_says_so(monkeypatch):
+    catalog = {p['id']: p for p in (place(n) for n in range(1, 4))}
+    result, _ = course(monkeypatch, catalog, {}, [row('poi:1', closed=4)])
+    chosen = {s['places'][0]['poiId']: s['places'][0] for k, s in result['itinerary'][0].items() if k != 'day'}
+    assert set(chosen) == {'poi:1', 'poi:2', 'poi:3'}
+    assert '최근 4명이 문이 닫혔다고' in chosen['poi:1']['selectionReason']
+
+
+def test_without_records_nothing_about_the_request_changes(monkeypatch):
+    catalog = {p['id']: p for p in (place(n) for n in range(1, 6))}
+    _, asked = course(monkeypatch, catalog, {})
+    assert 'travellersVisited' not in asked['system'] + json.dumps(asked['prompt'])
