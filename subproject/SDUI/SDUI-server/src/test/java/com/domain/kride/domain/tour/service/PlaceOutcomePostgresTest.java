@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.time.OffsetDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -26,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PlaceOutcomePostgresTest {
     String schema;
     Connection connection;
+    VerifiedVisitCatalogJdbcRepository repository;
     VerifiedVisitCatalogService service;
 
     Connection open() throws Exception {
@@ -51,8 +54,12 @@ class PlaceOutcomePostgresTest {
         sql(migration("V77__b2b_pilot_slots.sql"));
         sql(migration("V131__travel_ops_ads.sql"));
         var jdbc = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
-        service = new VerifiedVisitCatalogService(new VerifiedVisitCatalogJdbcRepository(jdbc, new ObjectMapper()));
+        repository = new VerifiedVisitCatalogJdbcRepository(jdbc, new ObjectMapper());
+        service = new VerifiedVisitCatalogService(repository);
     }
+
+    /** 세는 규칙만 볼 때는 시작 시점을 아주 옛날로 둔다. */
+    List<PlaceOutcome> outcomes() { return repository.findPlaceOutcomes(OffsetDateTime.parse("2000-01-01T00:00:00+09:00")); }
 
     @AfterEach
     void close() throws Exception {
@@ -73,10 +80,10 @@ class PlaceOutcomePostgresTest {
     void theSamePlaceIsCountedOnceUnderItsThreeKeys() throws Exception {
         stop(1, "poi:11", "VISITED", null, 3);
         stop(2, "tour:kride-media-001", "VISITED", null, 3);
-        assertThat(service.outcomes()).isEmpty(); // 두 명까지는 보이지 않는다.
+        assertThat(outcomes()).isEmpty(); // 두 명까지는 보이지 않는다.
         stop(3, "kride-media-001", "VISITED", null, 3);
         stop(3, "poi:11", "VISITED", null, 2); // 같은 사람이 또 가도 한 명.
-        assertThat(service.outcomes()).containsExactly(new PlaceOutcome("poi:11", "kride-media-001", 3, 0, 0));
+        assertThat(outcomes()).containsExactly(new PlaceOutcome("poi:11", "kride-media-001", 3, 0, 0));
     }
 
     @Test
@@ -88,9 +95,9 @@ class PlaceOutcomePostgresTest {
             stop(user, "holy-2", "PLANNED", null, 5);
             stop(user, "holy-2", "REPLACED", user % 2 == 0 ? "rain" : "waiting", 5);
         }
-        assertThat(service.outcomes()).containsExactly(new PlaceOutcome("poi:12", "holy-2", 4, 0, 0));
+        assertThat(outcomes()).containsExactly(new PlaceOutcome("poi:12", "holy-2", 4, 0, 0));
         stop(7, "holy-2", "SKIPPED", "other", 5);
-        assertThat(service.outcomes()).containsExactly(new PlaceOutcome("poi:12", "holy-2", 4, 3, 0));
+        assertThat(outcomes()).containsExactly(new PlaceOutcome("poi:12", "holy-2", 4, 3, 0));
     }
 
     @Test
@@ -103,13 +110,24 @@ class PlaceOutcomePostgresTest {
             stop(user, "poi:99999999999999999999", "VISITED", null, 1);
             stop(user, "curated:seoul:2", "VISITED", null, 1);
         }
-        assertThat(service.outcomes()).containsExactly(
+        assertThat(outcomes()).containsExactly(
                 new PlaceOutcome("curated:seoul:2", null, 3, 0, 0), new PlaceOutcome("poi:13", null, 0, 0, 3));
     }
 
     @Test
+    void recordsFromBeforeTheNoticeAreNotCounted() throws Exception {
+        OffsetDateTime since = OffsetDateTime.now().minusDays(2);
+        for (long user = 1; user <= 3; user++) stop(user, "poi:11", "VISITED", null, 0);
+        sql("UPDATE trip SET created_at = CURRENT_TIMESTAMP - INTERVAL '3 days'"); // 안내 전에 만든 여행
+        for (long user = 1; user <= 3; user++) stop(user, "poi:12", "VISITED", null, 10); // 옛 여행이 뒤늦게 계정에 올라온 것
+        assertThat(repository.findPlaceOutcomes(since)).isEmpty();
+        for (long user = 1; user <= 3; user++) stop(user, "poi:13", "VISITED", null, 0);
+        assertThat(repository.findPlaceOutcomes(since)).containsExactly(new PlaceOutcome("poi:13", null, 3, 0, 0));
+    }
+
+    @Test
     void theAnswerHoldsOnlyPlaceNumbers() throws Exception {
-        for (long user = 1; user <= 3; user++) stop(user, "poi:11", "VISITED", null, 1);
+        for (long user = 1; user <= 3; user++) stop(user, "poi:11", "VISITED", null, 0);
         String body = MockMvcBuilders.standaloneSetup(new VerifiedVisitCatalogController(service)).build()
                 .perform(get("/api/v1/tour/recommendation-catalog/outcomes"))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
