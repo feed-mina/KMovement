@@ -51,8 +51,8 @@ docker stop sdui-backend-lab
 docker rm sdui-backend-lab
 
 # 2. 환경 변수 설정
-export MAIL_PW="xbfkdgfxevqytije"
-export JWT_KEY="d6ac9ecc0a3aa3c395313fb236e0ec10d71ab78fb36f54ba626664eba0b842b1"
+export MAIL_PW="<삭제됨>"
+export JWT_KEY="<삭제됨>"
 
 # 3. Flyway validation 비활성화하고 재시작
 docker run -d \

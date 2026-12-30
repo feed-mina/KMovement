@@ -86,10 +86,10 @@ progress_file_path = '/content/drive/MyDrive/kride/migration_progress.json'
 
 # --- [설정 정보] ---
 SUPABASE_URL = "https://zyixwzkbszsgiltatkog.supabase.co"
-SUPABASE_KEY = "sb_secret_5DkG10rNgJ6Hewaj1CsL0g_5mSAFAit"
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
 NEO4J_URI = "neo4j+s://e6e5a79c.databases.neo4j.io"
 NEO4J_USER = "e6e5a79c"
-NEO4J_PWD = "S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU"
+NEO4J_PWD = os.environ.get("NEO4J_PASSWORD", "")
 
 # 클라이언트 초기화
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
@@ -228,7 +228,7 @@ from supabase import create_client
 
 # --- [설정 정보 입력] ---
 SUPABASE_URL = "https://zyixwzkbszsgiltatkog.supabase.co"
-SUPABASE_KEY = "sb_secret_5DkG10rNgJ6Hewaj1CsL0g_5mSAFAit"
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
 
 # --- [클라이언트 초기화] ---
 supabase_client_for_verification = create_client(SUPABASE_URL, SUPABASE_KEY)
@@ -253,7 +253,7 @@ from neo4j import GraphDatabase
 # --- [설정 정보 입력] ---
 NEO4J_URI = "neo4j+s://e6e5a79c.databases.neo4j.io"
 NEO4J_USER = "e6e5a79c"
-NEO4J_PWD = "S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU"
+NEO4J_PWD = os.environ.get("NEO4J_PASSWORD", "")
 
 # --- [클라이언트 초기화] ---
 neo4j_driver_for_verification = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PWD))
@@ -341,7 +341,7 @@ from pyvis.network import Network
 # 이전 셀의 설정을 재사용합니다.
 # NEO4J_URI = "neo4j+s://e6e5a79c.databases.neo4j.io"
 # NEO4J_USER = "e6e5a79c"
-# NEO4J_PWD = "S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU"
+# NEO4J_PWD = os.environ.get("NEO4J_PASSWORD", "")
 
 # --- [Neo4j 드라이버 초기화] ---
 neo4j_driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PWD))
@@ -1082,7 +1082,7 @@ from neo4j import GraphDatabase
 # ========== Aura DB 접속 정보 (본인 것으로 수정) ==========
 NEO4J_URI      = "neo4j+s://e6e5a79c.databases.neo4j.io" # PLACEHOLDER_URI_FROM_PREVIOUS_CELL
 NEO4J_USER     = "e6e5a79c" # PLACEHOLDER_USER_FROM_PREVIOUS_CELL
-NEO4J_PASSWORD = "S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU" # PLACEHOLDER_PASSWORD_FROM_PREVIOUS_CELL
+NEO4J_PASSWORD = os.environ.get("NEO4J_PASSWORD", "") # PLACEHOLDER_PASSWORD_FROM_PREVIOUS_CELL
 
 driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
 
@@ -1115,7 +1115,7 @@ drive.mount('/content/drive', force_remount=True)
 # --- Neo4j 접속 정보 및 run_query 함수 정의 --- (Ak_6NgD-c8la 셀에서 가져옴)
 NEO4J_URI      = "neo4j+s://e6e5a79c.databases.neo4j.io"
 NEO4J_USER     = "e6e5a79c"
-NEO4J_PASSWORD = "S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU"
+NEO4J_PASSWORD = os.environ.get("NEO4J_PASSWORD", "")
 
 driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
 
@@ -1452,7 +1452,7 @@ from neo4j import GraphDatabase
 # 이전 셀에서 정의된 NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD 변수를 사용합니다.
 NEO4J_URI      = "neo4j+s://e6e5a79c.databases.neo4j.io"
 NEO4J_USER     = "e6e5a79c"
-NEO4J_PASSWORD = "S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU"
+NEO4J_PASSWORD = os.environ.get("NEO4J_PASSWORD", "")
 
 driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
 
@@ -1517,7 +1517,7 @@ from neo4j import GraphDatabase
 # ========== Aura DB 접속 정보 (본인 것으로 수정) ==========
 NEO4J_URI      = "neo4j+s://e6e5a79c.databases.neo4j.io"
 NEO4J_USER     = "e6e5a79c"
-NEO4J_PASSWORD = "S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU"
+NEO4J_PASSWORD = os.environ.get("NEO4J_PASSWORD", "")
 
 driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
 

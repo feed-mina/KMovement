@@ -44,11 +44,10 @@ os.makedirs(RAW_DIR, exist_ok=True)
 OUTPUT_PATH = os.path.join(RAW_DIR, "tourapi_food_nationwide.csv")
 
 # ── API 설정 ─────────────────────────────────────────────────────────────────
-_FALLBACK_KEY = "1982f962b3451ad1a449051bf6266ac560540e346678c51933ae885bc2b4a95e"
 API_KEY = (
     os.environ.get("TOUR_API_KEY")
     or os.environ.get("KMA_API_KEY")
-    or _FALLBACK_KEY
+    or ""
 )
 
 AREA_URL      = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2"
@@ -278,7 +277,7 @@ def main() -> None:
     print("TourAPI 음식점(contentTypeId=39) 전국 수집")
     print("=" * 65)
     print(f"수집 대상: {list(target.keys())} ({len(target)}개 시도)")
-    print(f"API Key  : {'설정됨' if API_KEY != _FALLBACK_KEY else '기본값(KMA_API_KEY)'}")
+    print(f"API Key  : {'설정됨' if API_KEY else '없음 (TOUR_API_KEY 환경변수를 설정하세요)'}")
 
     # Step 1: 수집
     print(f"\n{'─'*65}")

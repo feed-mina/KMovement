@@ -18,7 +18,9 @@ from urllib.parse import urlencode, quote_plus
 from datetime import datetime
 
 # ── Config ──────────────────────────────────────────────
-SERVICE_KEY = "1982f962b3451ad1a449051bf6266ac560540e346678c51933ae885bc2b4a95e"
+SERVICE_KEY = os.environ.get("TOUR_API_KEY") or os.environ.get("KMA_API_KEY") or ""
+if not SERVICE_KEY:
+    raise SystemExit("TOUR_API_KEY 환경변수를 설정하세요.")
 BASE_API = "https://apis.data.go.kr/B551011/Durunubi"
 WEBSITE_URL = "https://durunubi.kr"
 

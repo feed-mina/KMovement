@@ -10,30 +10,30 @@ NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=455700419792
 NEXT_PUBLIC_FIREBASE_APP_ID=1:455700419792:web:42d756588879e5133abad5
 
 # --- NextAuth ---
-NEXT_PUBLIC_NEXTAUTH_SECRET=4UafVND4BX64GXFEbcn/0lztqxggNh7axbTeA2xjsIE=
+NEXT_PUBLIC_NEXTAUTH_SECRET=<삭제됨>
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=455700419792-cbnmo5r54h2l4j2temoufelq16e1ib9e.apps.googleusercontent.com
 # 아래 비밀번호 부분에 섞여 들어간 URL을 제거했습니다. 실제 보안 비밀번호만 남기세요.
-NEXT_PUBLIC_GOOGLE_CLIENT_SECRET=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
+NEXT_PUBLIC_GOOGLE_CLIENT_SECRET=<삭제됨>
 NEXT_PUBLIC_GITHUB_ID=Iv23liNmxKVFw7GZlPA1
-NEXT_PUBLIC_GITHUB_SECRET=5b45c4a61cc099ded22f399f4f3660476e83263c
+NEXT_PUBLIC_GITHUB_SECRET=<삭제됨>
 
 # --- TMDB API Config ---
 # 코드에서 NEXT_PUBLIC_TMDB_API_KEY를 쓰므로 이름을 맞춥니다.
-NEXT_PUBLIC_TMDB_API_KEY=ddeda9bd60ef8f608826228f0d611390
+NEXT_PUBLIC_TMDB_API_KEY=<삭제됨>
 # confirmToken 함수에서 사용하는 TMDB 계정 정보 (실제 TMDB 아이디/비번 입력 필요)
 NEXT_PUBLIC_TMDB_USERNAME=feedMina
-NEXT_PUBLIC_TMDB_PASSWORD=ExnMm$!p7Y*Nqv!
+NEXT_PUBLIC_TMDB_PASSWORD=<삭제됨>
 # 긴 토큰이 필요하다면 아래에 별도 저장
-NEXT_PUBLIC_TMDB_ACCESS_TOKEN=eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJkZGVkYTliZDYwZWY4ZjYwODgyNjIyOGYwZDYxMTM5MCIsIm5iZiI6MTc3NzkwMjAwOC4yNDgsInN1YiI6IjY5ZjhhMWI4ZGE4ZTY3NTY4NTMyNzFmOSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.VoKE5pJ-Hu-H0_eBV4GpSpdZGANTQdMk9yF11QP456A
+NEXT_PUBLIC_TMDB_ACCESS_TOKEN=<삭제됨>
 
 # --- Neo4j AuraDB Config ---
 # usename e6e5a79c
 NEO4J_URI=neo4j+s://e6e5a79c.databases.neo4j.io
 NEO4J_USERNAME=neo4j
-NEO4J_PASSWORD=S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU
+NEO4J_PASSWORD=<삭제됨>
 
 import os
-os.environ["OPENAI_API_KEY"] = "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"
+os.environ["OPENAI_API_KEY"] = "<삭제됨>"
 
   
   MATCH (n) RETURN n;
@@ -41,7 +41,7 @@ os.environ["OPENAI_API_KEY"] = "sk-proj-rEaI6dT38MEksspdMS69QVNAwRftH3hN0Ec6PrXr
 Aura DB ID
 neo4j
 Aura DB 비밀번호 
-2ed0PYR5FlvzzhdLmNzG_bV1h2aXzo3p7WDvTzA6mAQ
+<삭제됨>
 
 db 인스턴스 id
 9ce12743
@@ -316,8 +316,8 @@ focus 페이지에는
        전체 내용:
        NEO4J_URI=neo4j+s://e6e5a79c.databases.neo4j.io
        NEO4J_USERNAME=e6e5a79c
-       NEO4J_PASSWORD=S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTk    
-       jkVU
+       NEO4J_PASSWORD=<삭제됨>    
+       <삭제됨>
        NEO4J_DATABASE=e6e5a79c
        AURA_INSTANCEID=e6e5a79c
        AURA_INSTANCENAME=krider
@@ -573,26 +573,26 @@ focus 페이지에는
        위치: D:/kride-project/.env
 
        전체 내용:
-       KMA_API_KEY=1982f962b3451ad1a449051bf6266ac560540e3466    
-       78c51933ae885bc2b4a95e
+       KMA_API_KEY=<삭제됨>    
+       <삭제됨>
        ASOS_API_KEY=http://t1.daumcdn.net/mapjsapi/bundle/pos    
-       tcode/prod/postcode.v2.js982f962b3451ad1a449051bf6266a    
-       c560540e346678c51933ae885bc2b4a95e
+       <삭제됨>    
+       <삭제됨>
        # [Neon 배포용] DATABASE_URL=postgresql://neondb_owner    
-       :npg_7rbVY1OtfAlp@...
-       DATABASE_URL=postgresql://postgres:postgres1234@localh    
+       :<삭제됨>@...
+       DATABASE_URL=postgresql://postgres:<삭제됨>@localh    
        ost:5434/kride
-       KAKAO_REST_API_KEY=435286d5f656c30b88ef6975996eea8e       
-       VWORLD_API_KEY=635AACC4-9885-311C-A0C5-D4A64E2ED023       
-       JUSO_CONFIRM_KEY=devU01TX0FVVEgyMDI2MDQyNjIxNDUzMzExOD    
-       AwNjg=
+       KAKAO_REST_API_KEY=<삭제됨>       
+       VWORLD_API_KEY=<삭제됨>       
+       JUSO_CONFIRM_KEY=<삭제됨>    
+       <삭제됨>
        NAVER_CLIENT_ID=we3a62ObrDWAKca1nxPC
-       NAVER_CLIENT_SECRET=YcSofgJgLU
+       NAVER_CLIENT_SECRET=<삭제됨>
        NCP_CLIENT_ID=oshsl45p7x
-       NCP_CLIENT_SECRET=9I3QKnL0K3t5lhHfa8GKLY9NG3Oe7Xw7jFFb    
-       7zxY
-       GROQ_API_KEY=gsk_QGPTQCmZXimHgHZ16OujWGdyb3FYClMIbOkxF    
-       6WYwWPIvUNCUGzq
+       NCP_CLIENT_SECRET=<삭제됨>    
+       <삭제됨>
+       GROQ_API_KEY=<삭제됨>    
+       <삭제됨>
 
        API 구성:
        - 기상청(KMA) 날씨 API
@@ -931,7 +931,7 @@ focus 페이지에는
 │ │ NEO4J_USER │ 동일        │ e6e5a79c                     │   │
 │ │ NAME       │             │                              │   │
 │ ├────────────┼─────────────┼──────────────────────────────┤   │
-│ │ NEO4J_PASS │ 동일        │ S31NVMej...                  │   │
+│ │ NEO4J_PASS │ 동일        │ <삭제됨>                  │   │
 │ │ WORD       │             │                              │   │
 │ ├────────────┼─────────────┼──────────────────────────────┤   │
 │ │ NEO4J_DATA │ 동일        │ e6e5a79c                     │   │
