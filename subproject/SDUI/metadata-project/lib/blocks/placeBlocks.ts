@@ -217,7 +217,7 @@ function buildBeach(): BlockModel {
     s.disc(9, 8, 3.1, 7, (x) => (x % 2 === 0 ? 6 : 5));
     s.disc(9, 8, 1.4, 8, 5);
     s.box(2, 5, 1, 1, 9, 10, 5);
-    return { id: 'beach', name: '바다', size: [14, 9, 13], palette: ['#4f8fc0', '#6aa5d1', '#cfe4f0', '#e8d9b0', '#d8c796', '#c94f3d', '#f2d24b', '#9aa0a6'], voxels: s.voxels() };
+    return { id: 'beach', name: '바다', size: [14, 9, 13], palette: ['#4f8fc0', '#6aa5d1', '#cfe4f0', '#e8d9b0', '#cbb58a', '#c94f3d', '#f2d24b', '#9aa0a6'], voxels: s.voxels() };
 }
 
 /** 목장: 풀밭, 나무 울타리, 양 두 마리. */
@@ -256,7 +256,7 @@ function buildVillage(): BlockModel {
     s.box(8, 8, 1, 2, 6, 6, 5);
     s.box(7, 9, 3, 4, 5, 7, 7);
     s.add(8, 5, 6, 7);
-    return { id: 'village', name: '마을', size: [16, 9, 10], palette: ['#7fae5a', '#6a9a4b', '#f3f1ec', '#d9733a', '#c4622c', '#6b4a2f', '#7fb4d6', '#2f7540'], voxels: s.voxels() };
+    return { id: 'village', name: '마을', size: [16, 9, 10], palette: ['#7fae5a', '#6a9a4b', '#f3f1ec', '#d9733a', '#e8803a', '#6b4a2f', '#7fb4d6', '#2f7540'], voxels: s.voxels() };
 }
 
 /** 얼음낚시: 언 강 위의 낚시 구멍과 튀어 오른 물고기 한 마리. */
