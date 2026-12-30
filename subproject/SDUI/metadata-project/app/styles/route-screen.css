@@ -73,6 +73,8 @@
 .route-stop__leg { margin: 4px 0 0; font-size: 11px; color: var(--text-muted); }
 .route-actions { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 8px; margin: 4px -16px -14px; padding: 10px 16px calc(10px + var(--kride-safe-bottom, 0px)); background: var(--surface-card); border-top: 1px solid var(--border-hair); box-shadow: 0 -8px 24px rgba(0, 0, 0, .06); }
 .route-actions__link { text-decoration: none; }
+.route-start { display: grid; gap: 6px; justify-items: start; }
+.route-start p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
 .route-actions .route-pill { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 750px) {
     .route-screen__subtitle { flex-basis: 100%; }

@@ -163,3 +163,25 @@ def test_missing_index_sources_fail_before_paid_call(setup,monkeypatch):
     assert result.status_code==503
     provider.chat.completions.create.assert_not_awaited()
     assert ai_runtime.slots._value==2
+
+
+@pytest.mark.parametrize('seen',[None,{'visited':4,'skipped':0,'closed':3}])
+def test_travel_chat_cites_traveller_records_only_when_there_are_some(setup,monkeypatch,seen):
+    client,headers,_=setup
+    place={'id':'poi:1','name':'시험 장소','address':'서울','lat':37.5,'lon':127,'sourceUrl':'https://example.test/a'}
+    from src.api import place_outcomes
+    monkeypatch.setenv('KRIDE_PUBLIC_CATALOG_URL','https://fixture.test')
+    monkeypatch.setattr(place_outcomes,'load_outcomes',lambda _base:{'poi:1':seen} if seen else {})
+    monkeypatch.setattr(api,'lookup_public',lambda *_:[place])
+    provider,_=fake_provider(monkeypatch)
+    assert client.post('/api/public/chat/stream',json={'message':'여기 많이 가요?'},headers=headers).status_code==200
+    prompt=provider.chat.completions.create.call_args.kwargs['messages'][0]['content']
+    assert ('not official facts' in prompt)==bool(seen)
+    assert ('"travellerOutcomes": {"visited": 4' in prompt)==bool(seen)
+
+
+def test_language_tutor_gets_no_traveller_records(setup,monkeypatch):
+    client,headers,_=setup
+    provider,_=fake_provider(monkeypatch)
+    assert client.post('/api/public/chat/stream',json={'message':'hello','language':'en'},headers=headers).status_code==200
+    assert 'travellerOutcomes' not in provider.chat.completions.create.call_args.kwargs['messages'][0]['content']

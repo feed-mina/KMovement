@@ -82,6 +82,7 @@
 .trip-next strong { font-size: 15px; color: var(--text-strong); }
 .trip-next p { margin: 3px 0 0; font-size: 12px; color: var(--text-muted); }
 .trip-next__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.trip-next__note { margin: 10px 0 0; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
 .trip-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--kride-radius-pill); background: var(--surface-card); color: var(--text-body); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
 .trip-btn--primary { border-color: var(--semantic-accent); background: var(--semantic-accent); color: var(--text-invert); font-weight: 600; }
 .trip-btn:focus-visible, .trip-log__item:focus-visible { outline: 3px solid var(--focus-outline); outline-offset: 3px; }

@@ -6,6 +6,7 @@ import {MotionButton} from '@/components/motion/KrideMotion';
 import {ROUTE_MARKER_SELECT_EVENT, type RouteMapMarker} from '@/components/fields/kride/maps/mapTypes';
 import RoadRoutePlanner from './RoadRoutePlanner';
 import SavedCourseView from './SavedCourseView';
+import StartRouteTrip from './StartRouteTrip';
 import { readSavedPlaces } from '@/lib/travel/savedPlaces';
 import {motion} from 'framer-motion';
 import {useRouteTimeline} from './useRouteTimeline';
@@ -461,6 +462,10 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                         </div>
                     )}
                 </>
+            )}
+
+            {mode === 'ai' && !!aiData && !aiLoading && !aiError && (
+                <StartRouteTrip markers={markers} course={aiData} title={`${visitDate} ${region} AI 코스`} travelDate={visitDate} />
             )}
 
             {mode !== 'road' && mode !== 'saved' && (mode === 'tour' || !!aiData) && (
