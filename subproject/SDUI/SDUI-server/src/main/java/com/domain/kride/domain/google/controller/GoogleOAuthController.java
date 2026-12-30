@@ -27,13 +27,19 @@ public class GoogleOAuthController {
         return ResponseEntity.ok(Map.of("authUrl", url));
     }
 
-    /** 구글 콜백: code → 토큰 교환 + DB 저장 */
+    /** 구글 콜백: 연결을 시작한 본인인지 확인 → code 토큰 교환 + DB 저장 */
     @GetMapping("/callback")
     public ResponseEntity<Map<String, String>> callback(
             @RequestParam String code,
-            @RequestParam String state) {
+            @RequestParam String state,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (userDetails == null) return ResponseEntity.status(401).build();
+        Long userSqno = userDetails.getUserSqno();
+        if (!googleOAuthService.consumeState(state, userSqno)) {
+            log.warn("Google OAuth callback rejected: state mismatch userSqno={}", userSqno);
+            return ResponseEntity.badRequest().body(Map.of("error", "연결 요청이 만료되었거나 올바르지 않습니다."));
+        }
         try {
-            Long userSqno = Long.parseLong(state);
             googleOAuthService.exchangeCode(code, userSqno);
             return ResponseEntity.ok(Map.of("result", "ok"));
         } catch (Exception e) {

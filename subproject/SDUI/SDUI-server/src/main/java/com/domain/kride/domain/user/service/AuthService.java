@@ -28,9 +28,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.Date;
 import java.util.Optional;
 
 @Service
@@ -340,25 +338,24 @@ public class AuthService {
         userRepository.save(user);
     }
 
-    // 이미 존재하는 사용자인지 email(외래키),jwtToken 확인하고  update문으로 delyn,updateAt 값 변경
+    /**
+     * 로그인한 사용자가 자기 계정을 탈퇴한다.
+     * 탈퇴할 계정은 요청 본문의 이메일이 아니라 로그인 정보(userSqno)에서 꺼낸다.
+     */
     @Transactional
-    public void nonMember(RegisterRequest registerRequest) {
-        Date date = new Date();
-        LocalDateTime ldt = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
-        User existingUser = userRepository.findByEmail(registerRequest.getEmail()).orElseThrow(() -> new IllegalArgumentException("사용자가 없습니다"));
-        if (existingUser == null) {
-            log.info("  250527_회원탈퇴 실패: 해당 사용자가 존재하지 않습니다.");
-            throw new IllegalArgumentException("해당 사용자가 존재하지 않습니다.");
+    public void nonMember(Long userSqno) {
+        if (userSqno == null) {
+            throw new IllegalArgumentException("로그인이 필요합니다.");
         }
-        // 회원탈퇴 처리
+        User existingUser = userRepository.findByUserSqno(userSqno)
+                .orElseThrow(() -> new IllegalArgumentException("사용자가 없습니다"));
+        LocalDateTime now = LocalDateTime.now();
         existingUser.setDelYn("Y");
         existingUser.setVerifyYn("N");
         existingUser.setVerificationCode("0000000");
-        existingUser.setUpdatedAt(ldt);
-        existingUser.setWithdrawAt(ldt);
-        log.info("  250527_existingUser : " + existingUser);
-        log.info("  250527_user Mapper nonMember 시작");
-        log.info("  250527_user 탈퇴 처리 완료: " + existingUser);
+        existingUser.setUpdatedAt(now);
+        existingUser.setWithdrawAt(now);
+        log.info("회원탈퇴 처리 완료: userSqno={}", userSqno);
     }
 
     /**

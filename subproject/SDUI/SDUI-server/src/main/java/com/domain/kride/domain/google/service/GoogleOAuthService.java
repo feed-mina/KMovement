@@ -15,12 +15,15 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class GoogleOAuthService {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleOAuthService.class);
     private static final String REDIS_KEY_PREFIX = "GOOGLE_TOKEN:";
+    private static final String STATE_KEY_PREFIX = "GOOGLE_OAUTH_STATE:";
+    private static final Duration STATE_TTL = Duration.ofMinutes(10);
     private static final String AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
 
@@ -45,7 +48,10 @@ public class GoogleOAuthService {
         this.webClient = webClientBuilder.build();
     }
 
+    /** state 는 추측할 수 없는 일회용 값이다. 누가 시작한 연결인지는 서버(Redis)에만 적어 둔다. */
     public String buildAuthorizationUrl(Long userSqno) {
+        String state = UUID.randomUUID().toString();
+        redisTemplate.opsForValue().set(STATE_KEY_PREFIX + state, userSqno.toString(), STATE_TTL);
         return UriComponentsBuilder.fromHttpUrl(AUTH_URL)
                 .queryParam("client_id", clientId)
                 .queryParam("redirect_uri", redirectUri)
@@ -53,9 +59,16 @@ public class GoogleOAuthService {
                 .queryParam("scope", "https://www.googleapis.com/auth/calendar.events")
                 .queryParam("access_type", "offline")
                 .queryParam("prompt", "consent")
-                .queryParam("state", userSqno.toString())
+                .queryParam("state", state)
                 .build()
                 .toUriString();
+    }
+
+    /** state 를 한 번만 쓰고 지운다. 연결을 시작한 회원과 지금 로그인한 회원이 같을 때만 true. */
+    public boolean consumeState(String state, Long userSqno) {
+        if (state == null || state.isBlank() || userSqno == null) return false;
+        String owner = redisTemplate.opsForValue().getAndDelete(STATE_KEY_PREFIX + state);
+        return userSqno.toString().equals(owner);
     }
 
     @Transactional

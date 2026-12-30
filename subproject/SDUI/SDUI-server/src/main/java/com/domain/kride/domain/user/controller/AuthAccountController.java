@@ -49,6 +49,7 @@ public class AuthAccountController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "회원탈퇴 성공"),
             @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+            @ApiResponse(responseCode = "403", description = "본인 이메일이 아님"),
             @ApiResponse(responseCode = "404", description = "사용자 정보 없음"),
             @ApiResponse(responseCode = "500", description = "서버오류"),
     })
@@ -62,9 +63,14 @@ public class AuthAccountController {
             log.info("회원탈퇴 실패: userId가 비어 있음");
             return ResponseEntity.badRequest().body("회원 아이디가 필요합니다.");
         }
+        // 본문의 이메일은 본인 확인용으로만 쓴다. 다른 회원의 이메일이면 아무 계정도 바꾸지 않는다.
+        if (!registerRequest.getEmail().equalsIgnoreCase(userDetails.getUserEmail())) {
+            log.warn("회원탈퇴 거절: 본인 이메일이 아님 userSqno={}", userDetails.getUserSqno());
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("본인 계정만 탈퇴할 수 있습니다.");
+        }
 
         try {
-            authService.nonMember(registerRequest);
+            authService.nonMember(userDetails.getUserSqno());
             return ResponseEntity.ok("회원탈퇴 성공");
         } catch (IllegalArgumentException e) {
             log.info("회원탈퇴 실패: " + e.getMessage());

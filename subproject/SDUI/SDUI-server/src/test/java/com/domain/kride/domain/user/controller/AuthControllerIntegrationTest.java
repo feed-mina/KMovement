@@ -310,4 +310,66 @@ class AuthControllerIntegrationTest {
                     .andExpect(jsonPath("$.isVerified").value(false));
         }
     }
+
+    // ── 회원 탈퇴 테스트 ──
+
+    @Nested
+    @DisplayName("POST /api/auth/non-user")
+    class WithdrawTests {
+
+        private User otherUser;
+
+        @BeforeEach
+        void setUpOther() {
+            otherUser = userRepository.save(User.builder()
+                    .userId("otheruser")
+                    .email("other@example.com")
+                    .hashedPassword(PasswordUtil.sha256(TEST_PASSWORD))
+                    .role("ROLE_USER")
+                    .phone("010-9999-0000")
+                    .delYn("N")
+                    .verifyYn("Y")
+                    .socialType("N")
+                    .build());
+        }
+
+        private String delYn(User target) {
+            return userRepository.findByUserSqno(target.getUserSqno()).orElseThrow().getDelYn();
+        }
+
+        @Test
+        @DisplayName("실패: 다른 회원의 이메일 → 403, 두 계정 모두 그대로")
+        void withdraw_otherAccountForbidden() throws Exception {
+            mockMvc.perform(post("/api/auth/non-user")
+                            .with(user(new CustomUserDetails(testUser)))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"other@example.com\"}"))
+                    .andExpect(status().isForbidden());
+
+            org.assertj.core.api.Assertions.assertThat(delYn(otherUser)).isEqualTo("N");
+            org.assertj.core.api.Assertions.assertThat(delYn(testUser)).isEqualTo("N");
+        }
+
+        @Test
+        @DisplayName("성공: 본인 이메일 → 본인만 탈퇴")
+        void withdraw_ownAccount() throws Exception {
+            mockMvc.perform(post("/api/auth/non-user")
+                            .with(user(new CustomUserDetails(testUser)))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"" + TEST_EMAIL + "\"}"))
+                    .andExpect(status().isOk());
+
+            org.assertj.core.api.Assertions.assertThat(delYn(testUser)).isEqualTo("Y");
+            org.assertj.core.api.Assertions.assertThat(delYn(otherUser)).isEqualTo("N");
+        }
+
+        @Test
+        @DisplayName("실패: 로그인 없음 → 401")
+        void withdraw_anonymous() throws Exception {
+            mockMvc.perform(post("/api/auth/non-user")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"" + TEST_EMAIL + "\"}"))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
 }
