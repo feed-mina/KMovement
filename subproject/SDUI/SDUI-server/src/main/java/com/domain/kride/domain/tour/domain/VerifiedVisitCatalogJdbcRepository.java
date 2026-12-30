@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /** Reads the verified visit catalog view used by the recommendation pipeline. */
@@ -36,9 +37,11 @@ public class VerifiedVisitCatalogJdbcRepository {
      *   <li>비·웨이팅 때문에 바꾼 것은 장소 탓이 아니라서 건너뜀에 넣지 않는다.</li>
      *   <li>place_key 는 화면마다 poi:번호, tour:contentId, contentId 로 다르게 들어온다.
      *       우리 장소 표에 없는 값은 돌려주지 않는다.</li>
+     *   <li>since 뒤에 만든, 그날 이후의 여행만 센다. 손님으로 남긴 옛 기록은 로그인할 때 올라오며
+     *       created_at 이 새로 찍히므로 여행 날짜도 함께 본다.</li>
      * </ul>
      */
-    public List<PlaceOutcome> findPlaceOutcomes() {
+    public List<PlaceOutcome> findPlaceOutcomes(OffsetDateTime since) {
         return jdbc.query("""
             WITH stop AS (
                 SELECT t.user_sqno, s.status, s.reason, t.travel_date,
@@ -55,6 +58,8 @@ public class VerifiedVisitCatalogJdbcRepository {
                                                        THEN substring(s.place_key FROM 6) ELSE s.place_key END
                 WHERE s.status <> 'PLANNED'
                   AND t.travel_date BETWEEN CURRENT_DATE - 365 AND CURRENT_DATE + 1
+                  AND t.created_at >= (?::timestamptz)::timestamp
+                  AND t.travel_date >= (?::timestamptz AT TIME ZONE 'Asia/Seoul')::date
             ), counted AS (
                 SELECT id, max(content_id) AS content_id,
                        count(DISTINCT user_sqno) FILTER (WHERE status = 'VISITED') AS visited,
@@ -74,7 +79,8 @@ public class VerifiedVisitCatalogJdbcRepository {
             ORDER BY id
             """,
             (rs, n) -> new PlaceOutcome(rs.getString("id"), rs.getString("content_id"),
-                    rs.getInt("visited"), rs.getInt("skipped"), rs.getInt("closed")));
+                    rs.getInt("visited"), rs.getInt("skipped"), rs.getInt("closed")),
+            since.toString(), since.toString());
     }
 
     private List<JsonNode> read(String sql) {
