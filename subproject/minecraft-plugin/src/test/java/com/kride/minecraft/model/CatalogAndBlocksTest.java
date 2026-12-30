@@ -18,7 +18,8 @@ class CatalogAndBlocksTest {
         Catalog catalog = Catalog.parse(Fixtures.catalogJson());
         Set<String> known = new java.util.HashSet<>();
         for (MinecraftPalette.Entry e : MinecraftPalette.defaults().entries()) known.add(e.block());
-        assertEquals(Set.of("gate", "pavilion", "tree", "bridge", "mountain", "train", "museum", "park", "house"), catalog.shapes().keySet());
+        assertEquals(Set.of("gate", "pavilion", "tree", "bridge", "mountain", "train", "museum", "park", "house",
+                "shop", "cup", "bowl", "beach", "ranch", "village", "icefishing", "street"), catalog.shapes().keySet());
         assertEquals("팔각정", catalog.shapes().get("pavilion").name());
         for (BlockShape shape : catalog.shapes().values()) {
             assertTrue(PlotLayout.fits(shape), shape.name() + " must fit a slot");
