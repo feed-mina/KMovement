@@ -142,7 +142,7 @@ class HttpKrideBackendTest {
     void theCatalogIsKeptForFiveMinutes() throws Exception {
         HttpKrideBackend backend = backend(TOKEN);
         Catalog first = get(backend.catalog());
-        assertEquals(9, first.shapes().size());
+        assertEquals(17, first.shapes().size());
         assertSame(first, get(backend.catalog()));
         assertEquals(1, catalogCalls.get());
         clock.addAndGet(HttpKrideBackend.CATALOG_TTL_MS + 1);

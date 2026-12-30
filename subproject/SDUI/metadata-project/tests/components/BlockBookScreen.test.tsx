@@ -163,6 +163,45 @@ describe('내 성지 도감', () => {
         expect(await screen.findByText('9곳 중 1곳')).toBeInTheDocument();
     });
 
+    it('처음에는 기본 묶음이 열리고, 아티스트를 고르면 그 아티스트의 장소로 바뀐다', async () => {
+        show();
+        const pick = within(await screen.findByRole('group', { name: '아티스트 고르기' }));
+        expect(pick.getAllByRole('button')).toHaveLength(BLOCK_SETS.length);
+        expect(pick.getByRole('button', { name: /기본/ })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('heading', { name: '방탄소년단 · 서울' })).toBeInTheDocument();
+
+        fireEvent.click(pick.getByRole('button', { name: /레드벨벳/ }));
+
+        expect(screen.getByRole('heading', { name: '레드벨벳' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: '방탄소년단 · 서울' })).not.toBeInTheDocument();
+        expect(screen.getByText('5곳 중 0곳')).toBeInTheDocument();
+        expect(screen.getByText('남해독일마을')).toBeInTheDocument();
+        expect(screen.getAllByText('경남 남해')).toHaveLength(2);
+        expect(screen.getByText('서울 강북 · 가게')).toBeInTheDocument();
+        // 팬 자료로만 확인한 두 곳에는 '비공식'이 붙는다.
+        expect(screen.getAllByTestId('verification-badge')).toHaveLength(2);
+    });
+
+    it('다른 아티스트의 성지에서 위치를 확인하면 그 묶음이 열려 바로 받을 수 있다', async () => {
+        const set = BLOCK_SETS.find((s) => s.artist === '에이티즈');
+        if (!set) throw new Error('에이티즈 묶음이 없다');
+        gps({ at: near(set.places[0], 50) });
+        show();
+        await checkLocation();
+        expect(screen.getByText('백남준아트센터(에이티즈)에 도착했어요. 블록을 받아 보세요.')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: '에이티즈' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /에이티즈.*받기 1/ })).toHaveAttribute('aria-pressed', 'true');
+
+        fireEvent.click(screen.getByRole('button', { name: /백남준아트센터/ }));
+        expect(screen.getByText('1곳 중 1곳')).toBeInTheDocument();
+        expect(screen.getByRole('region', { name: '백남준아트센터 블록' })).toBeInTheDocument();
+
+        // 다른 묶음으로 옮기면 열어 둔 블록은 닫힌다. 받은 기록은 남는다.
+        fireEvent.click(screen.getByRole('button', { name: /기본/ }));
+        expect(screen.queryByRole('region', { name: '백남준아트센터 블록' })).not.toBeInTheDocument();
+        expect(listCollected().map((b) => b.placeKey)).toEqual([set.places[0].placeKey]);
+    });
+
     it('탐색과 내 여행으로 가는 길이 있다', async () => {
         show();
         fireEvent.click(await screen.findByRole('button', { name: '탐색에서 성지 찾기' }));
