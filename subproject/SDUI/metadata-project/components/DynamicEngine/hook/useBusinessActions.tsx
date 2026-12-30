@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext"; // 1. AuthContext 가져오기
 import { useBaseActions } from "./useBaseActions";
-import { flattenMetadata } from "../..//utils/metadataUtils";
+import { flattenMetadata, pickBoundFormData } from "../..//utils/metadataUtils";
 import { handleError, extractErrorMessage } from "@/utils/errorHandler";
 
 export const useBusinessActions = (screenId: string, metadata: any[] = [], initialData: any = {}) => {
@@ -62,7 +62,12 @@ export const useBusinessActions = (screenId: string, metadata: any[] = [], initi
 
                 const finalUrl = dataSqlKey ? `/api/execute/${dataSqlKey}` : actionUrl;
                 try {
-                    const response = await axios.post(finalUrl, submitData);
+                    // 등록된 조회문은 선언하지 않은 값이 섞이면 400으로 거절한다.
+                    // 조회할 때 함께 받은 표시용 값(작성일 등)은 빼고 이 화면의 입력값만 보낸다.
+                    const payload = dataSqlKey
+                        ? pickBoundFormData(allComponents, submitData, ["content_id"])
+                        : submitData;
+                    const response = await axios.post(finalUrl, payload);
                     if (response.status === 200 || response.status === 201) {
 
                         // 시간 저장 API인 경우 관련 캐시 무효화
