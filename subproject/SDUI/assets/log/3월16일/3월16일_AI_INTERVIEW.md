@@ -293,7 +293,7 @@ implementation 'com.google.cloud:google-cloud-documentai:2.36.0'
 ### 환경변수 설정 (서버 기동 전 필요)
 
 ```bash
-export AWS_ACCESS_KEY=AKIAT7JJUS7ISVCB5TFE
+export AWS_ACCESS_KEY=<삭제됨>
 export AWS_SECRET_KEY=<secret>
 export GCP_CREDENTIALS_PATH=assets/kdeliver-358f601d765c.json
 ```

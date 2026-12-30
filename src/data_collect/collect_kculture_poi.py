@@ -42,11 +42,10 @@ os.makedirs(RAW_DIR, exist_ok=True)
 OUTPUT_PATH = os.path.join(RAW_DIR, "kculture_poi_nationwide.csv")
 
 # ── API 설정 ─────────────────────────────────────────────────────────────────
-_FALLBACK_KEY = "1982f962b3451ad1a449051bf6266ac560540e346678c51933ae885bc2b4a95e"
 API_KEY = (
     os.environ.get("TOUR_API_KEY")
     or os.environ.get("KMA_API_KEY")
-    or _FALLBACK_KEY
+    or ""
 )
 TIMEOUT       = 60
 MAX_RETRY     = 3
@@ -400,7 +399,7 @@ def main():
     print("=" * 65)
     print("K-Culture 촬영지 / 성지순례 POI 수집 (전국)")
     print("=" * 65)
-    print(f"API Key: {'설정됨' if API_KEY != _FALLBACK_KEY else '기본값(KMA_API_KEY)'}")
+    print(f"API Key: {'설정됨' if API_KEY else '없음 (TOUR_API_KEY 환경변수를 설정하세요)'}")
     print(f"수집 대상 시도: {len(AREA_CODES)}개 전국")
 
     # Step 1: 키워드 검색

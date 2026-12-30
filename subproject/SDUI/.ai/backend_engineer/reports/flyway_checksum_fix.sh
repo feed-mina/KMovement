@@ -13,8 +13,8 @@ docker rm sdui-backend-lab 2>/dev/null || echo "제거할 컨테이너가 없습
 
 echo ""
 echo "=== Step 3: 환경 변수 설정 ==="
-export MAIL_PW="xbfkdgfxevqytije"
-export JWT_KEY="d6ac9ecc0a3aa3c395313fb236e0ec10d71ab78fb36f54ba626664eba0b842b1"
+export MAIL_PW="${MAIL_PW:?MAIL_PW 환경변수를 먼저 설정하세요}"
+export JWT_KEY="${JWT_KEY:?JWT_KEY 환경변수를 먼저 설정하세요}"
 
 echo ""
 echo "=== Step 4: Flyway validation 비활성화하고 컨테이너 시작 ==="

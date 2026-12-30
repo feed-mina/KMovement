@@ -61,7 +61,7 @@
        - Current: V1 → V47+ (verified via git status)
 
        Auth:
-       - JWT Secret: d6ac9ecc0a3aa3c395313fb236e0ec10d71ab78fb36f54ba626664eba0b842b1
+       - JWT Secret: <삭제됨>
        - Expiration: 86400000 ms (24 hours)
        - Kakao OAuth: Redirect to localhost:8080/api/kakao/callback
 

@@ -89,7 +89,7 @@ FastAPI Server  ← kride-project/src/api/fastapi_server.py  port 8000
 # Neo4j Aura  (.ai/Neo4j-e6e5a79c-Created-2026-05-05_kride.txt 참조)
 NEO4J_URI=neo4j+s://e6e5a79c.databases.neo4j.io
 NEO4J_USERNAME=e6e5a79c
-NEO4J_PASSWORD=S31NVMejWZ5HjPVfg8eFdbe5a20oA2CVHF9ssTkjkVU
+NEO4J_PASSWORD=<삭제됨>
 NEO4J_DATABASE=e6e5a79c
 
 # Supabase (대시보드 → Settings → API)

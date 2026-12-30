@@ -27,8 +27,10 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 # API 키 설정
-KAKAO_API_KEY = "435286d5f656c30b88ef6975996eea8e"
-SERPAPI_KEY = "84ab82b2f2be0035586774ef219940b29551e2f4fc292334be88582b0056bfb1"
+import os
+
+KAKAO_API_KEY = os.environ.get("KAKAO_REST_API_KEY", "")
+SERPAPI_KEY = os.environ.get("SERPAPI_KEY", "")
 
 # 수집 대상 드라마 리스트
 drama_list = [
@@ -119,8 +121,8 @@ import time
 import re
 
 # --- [API 키 설정] ---
-KAKAO_API_KEY = "435286d5f656c30b88ef6975996eea8e"
-SERPAPI_KEY = "84ab82b2f2be0035586774ef219940b29551e2f4fc292334be88582b0056bfb1"
+KAKAO_API_KEY = os.environ.get("KAKAO_REST_API_KEY", "")
+SERPAPI_KEY = os.environ.get("SERPAPI_KEY", "")
 
 # --- [수집 대상 드라마 리스트 (20개)] ---
 # 드라마명과 SNS 검색을 위한 키워드를 쌍으로 구성합니다.

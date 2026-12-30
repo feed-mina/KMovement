@@ -36,7 +36,9 @@ OUTPUT_PATH = os.path.join(BASE_DIR, "data", "raw_ml", "tour_poi.csv")
 os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
 
 # ── API 설정 ──────────────────────────────────────────────────────────────────
-API_KEY  = "1982f962b3451ad1a449051bf6266ac560540e346678c51933ae885bc2b4a95e"
+API_KEY  = os.environ.get("TOUR_API_KEY") or os.environ.get("KMA_API_KEY") or ""
+if not API_KEY:
+    raise SystemExit("TOUR_API_KEY 환경변수를 설정하세요.")
 BASE_URL = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2"
 ROWS_PER_PAGE = 1000
 
