@@ -548,7 +548,7 @@ describe('starting from the travel bot', () => {
     render(<KrideFocusNativeScreen apiBase={API} onNavigate={onNavigate} autoGenerate={false} />);
     expect(screen.queryByText(/여행 시작하기/)).toBeNull();
     fireEvent.press(screen.getByText('서울 하루 코스 추천'));
-    fireEvent.press(await screen.findByText('이 코스로 여행 시작하기 · 2곳'));
+    fireEvent.press(await screen.findByText('이 코스로 여행 시작하기'));
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/TRIP_LIVE'));
     expect(trips()[0]).toMatchObject({ source: 'route', travelDate: todayInSeoul() });
     expect(trips()[0].stops.map((s) => [s.title, s.plannedTime])).toEqual([['경복궁', '10:00'], ['북촌', undefined]]);

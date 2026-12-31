@@ -3,7 +3,7 @@
     "name": "KRIDE",
     "slug": "kride-mobile",
     "scheme": "kride",
-    "version": "0.3.17",
+    "version": "0.3.18",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "plugins": [
@@ -47,7 +47,7 @@
     },
     "android": {
       "package": "com.kride.mobile",
-      "versionCode": 22
+      "versionCode": 23
     },
     "extra": {
       "router": {

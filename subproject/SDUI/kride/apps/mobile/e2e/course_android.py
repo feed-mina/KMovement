@@ -40,7 +40,7 @@ HOURS = {
 
 def ai_place(key: str, name: str, lat: float, lon: float, time_text: str) -> dict:
     return {"poiId": key, "name": name, "address": "서울특별시 종로구", "lat": lat, "lon": lon, "visitTime": time_text,
-            "selectionReason": "선택한 테마(성지순례)에 맞는 곳", "aiReason": "걸어서 이어지기 좋은 곳이에요."}
+            "selectionReason": "선택한 테마(성지순례)에 맞는 곳", "aiReason": f"{name}에서 다음 장소까지 걸어가기 좋아요."}
 
 
 COURSE = {
@@ -53,6 +53,10 @@ COURSE = {
 # 진짜 서버는 여행봇 답에 지도에 찍을 곳도 함께 보낸다.
 MARKERS = [{"name": "경복궁", "lat": 37.5796, "lng": 126.9770}, {"name": "북촌한옥마을", "lat": 37.5826, "lng": 126.9836},
            {"name": "통인시장", "lat": 37.5807, "lng": 126.9700}]
+# 지하철 정보 열쇠가 없는 서버는 예시로 만든 역과 차를 보낸다. 여행봇 코스에는 나오면 안 된다.
+FAKE_STATION = {"subway": [{"station": "가상역 가", "lines": ["가상선"], "dist": 330, "walk": 5}], "bus": [], "mode": {"subway": "mock", "bus": "mock"}}
+FAKE_TRAINS = {"mode": "mock", "rows": [{"kind": "T", "name": "가상종점행", "line": "가상선", "toward": "가상역 나 방면", "eta": "6분", "etaSec": 360,
+                                         "pos": 25, "status": "3역 전", "extra": "", "msg": "슬슬 준비해요", "gone": False}]}
 COUPON = {"id": 1, "kind": "COUPON", "title": "남산 카페 음료 할인", "partnerName": "시험 제휴 매장", "benefit": "음료 10% 할인",
           "howToUse": "계산할 때 이 화면을 보여 주세요.", "startsAt": "2020-01-01", "endsAt": "2099-12-31", "totalQty": 50, "remainingQty": 42}
 # 예전 버전의 AI 서버는 동의가 필요하다는 말을 코드 없이 문장으로만 보낸다.
@@ -107,6 +111,10 @@ class FakeServer(BaseHTTPRequestHandler):
             reply = {"data": coupon_claims[0]}
         elif self.path.endswith("/me/promotion-claims"):
             reply = {"data": coupon_claims}
+        elif self.path.startswith("/api/transit/nearby"):
+            reply = FAKE_STATION
+        elif self.path.startswith("/api/transit/arrivals"):
+            reply = FAKE_TRAINS
         elif self.path == "/api/kride/chat":
             if body["acknowledgeUnverifiedConditions"]:
                 reply = {"intent": "itinerary", "reply": "이 코스를 추천해요.", "itinerary": {**COURSE, "mapData": {"markers": MARKERS}}}
@@ -377,8 +385,22 @@ def run(out: Path) -> None:
     wait_text(OLD_CONSENT)
     screencap(out / "fix_04_bot_consent.png")
     tap(scroll_to("확인 필요 장소로 코스 받기"))
-    wait_text("이 코스로 여행 시작하기 · 3곳")
-    screencap(out / "fix_05_bot_course.png")
+    wait_text("3곳을 순서대로 가요")
+    time.sleep(6)  # 지도 그림과 도착 정보가 올 시간
+    screencap(out / "bot_01_course.png")
+    shown = texts_of(wait_text("3곳을 순서대로 가요"))
+    for word in ("오늘의 코스", "경복궁", "경복궁에서 다음 장소까지 걸어가기 좋아요.", "영업시간은 가기 전에 한 번 더 확인해 주세요.", "이 코스로 여행 시작하기"):
+        check(any(word in t for t in shown), f"내리지 않아도 보인다: {word}")
+    check(not any(OLD_CONSENT in t for t in shown), "코스가 나온 뒤에는 동의를 묻던 말이 없다")
+    asked = len(sent_to("/api/transit/arrivals"))
+    check(asked >= 1 and not any("가상" in t for t in shown), f"예시로 만든 지하철 정보는 받아도({asked}번) 보여 주지 않는다")
+    scroll_to("통인시장에서 다음 장소까지 걸어가기 좋아요.")
+    screencap(out / "bot_02_course_end.png")
+    tap(scroll_to("여행봇에게 코스 바꿔 달라고 하기"))
+    wait_text("원하는 여행을 알려주세요")
+    screencap(out / "bot_03_ask.png")
+    tap(scroll_to("코스 보기"))
+    wait_text("3곳을 순서대로 가요")
     check([r["body"]["acknowledgeUnverifiedConditions"] for r in sent_to("/api/kride/chat")] == [False, True], "단추를 누른 뒤에만 동의했다고 보냈다")
 
     print("[5] 혜택함: 앱에서 쿠폰을 받고, 한 번 더 물은 뒤 사용 완료로 바꾼다")

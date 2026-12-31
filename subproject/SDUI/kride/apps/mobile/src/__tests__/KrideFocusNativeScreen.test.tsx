@@ -218,7 +218,7 @@ describe('KrideFocusNativeScreen', () => {
     (global.fetch as jest.Mock).mockImplementationOnce(async () => ({ ok: true, json: async () => courseAnswer }));
     const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" autoGenerate={false} />);
     fireEvent.press(screen.getByText('서울 하루 코스 추천'));
-    await waitFor(() => expect(screen.getByTestId('kride-chat-course')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('kride-focus-course')).toBeTruthy());
     expect(screen.getByText('북촌한옥마을')).toBeTruthy();
     expect(screen.getByText('markers:3')).toBeTruthy();
     expect(screen.queryByText(/검증하지 않았습니다/)).toBeNull();
@@ -232,9 +232,11 @@ describe('KrideFocusNativeScreen', () => {
     fireEvent.press(screen.getByText('서울 하루 코스 추천'));
     const button = await screen.findByText('일반 장소로 코스 받기');
     fireEvent.press(button);
-    await waitFor(() => expect(screen.getByTestId('kride-chat-course')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('kride-focus-course')).toBeTruthy());
     const second = JSON.parse((global.fetch as jest.Mock).mock.calls[1][1].body);
     expect(second.acknowledgeUnverifiedConditions).toBe(true);
+    fireEvent.press(screen.getByText('여행봇에게 코스 바꿔 달라고 하기'));
+    expect(screen.queryByText('일반 장소로 코스 받기')).toBeNull();
     expect(screen.getAllByText('서울 하루 코스 추천')).toHaveLength(1);
   });
 
@@ -259,7 +261,7 @@ describe('KrideFocusNativeScreen', () => {
     const screen = render(<KrideFocusNativeScreen apiBase="https://example.com" autoGenerate={false} />);
     fireEvent.press(screen.getByText('서울 하루 코스 추천'));
     fireEvent.press(await screen.findByText('확인 필요 장소로 코스 받기'));
-    await waitFor(() => expect(screen.getByTestId('kride-chat-course')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('kride-focus-course')).toBeTruthy());
     // Only the chat requests: the course's arrival cards make their own GET calls afterwards.
     const bodies = (global.fetch as jest.Mock).mock.calls
       .filter((call) => String(call[0]).endsWith('/api/kride/chat'))
@@ -292,6 +294,39 @@ describe('KrideFocusNativeScreen', () => {
     await waitFor(() => expect(screen.getByText('1개 장소')).toBeTruthy());
     expect(bodies().map((body) => body.acknowledgeUnverifiedConditions)).toEqual([false, true]);
     expect(screen.queryByText('확인 필요 장소로 코스 받기')).toBeNull();
+  });
+
+  // 2026-12-31 phone test: the course was on the map while the bot still said there were too few places,
+  // the lines about the places were thrown away, and the arrival cards were cut in half.
+  it('shows a finished course by itself: every place with a line about it, and no old question', async () => {
+    const refused = { ok: false, status: 422, json: async () => ({ detail: { code: 'consent_required' } }) };
+    const { itinerary } = courseAnswer;
+    const made = { ok: true, json: async () => ({ status: 'ok', itinerary: itinerary.days, mapData: itinerary.mapData, aiSummary: itinerary.aiSummary, scopeNotice: itinerary.scopeNotice }) };
+    const { screen, onNavigate } = firstCourse([refused, made]);
+    fireEvent.press(await screen.findByText('확인 필요 장소로 코스 받기'));
+    expect(await screen.findByText('3곳을 순서대로 가요')).toBeTruthy();
+    expect(screen.getByText('오늘의 코스')).toBeTruthy();
+    expect(screen.getByText('고궁과 한옥 골목, 저녁 쇼핑으로 이어지는 하루예요.')).toBeTruthy();
+    expect(screen.getByText('경복궁에서 걸어갈 수 있어요')).toBeTruthy();
+    expect(screen.getByText('영업시간은 가기 전에 한 번 더 확인해 주세요.')).toBeTruthy();
+    expect(screen.getAllByText('길찾기')).toHaveLength(3);
+    expect(screen.queryByTestId('kride-focus-chat-region')).toBeNull();
+
+    fireEvent.press(screen.getByText('여행봇에게 코스 바꿔 달라고 하기'));
+    expect(screen.getByLabelText('여행봇 메시지')).toBeTruthy();
+    expect(screen.queryByText(/조건을 확인한 장소가 부족해요/)).toBeNull();
+    fireEvent.press(screen.getByText('코스 보기'));
+    expect(screen.getByTestId('kride-focus-course')).toBeTruthy();
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('describes a place in a few words, from the AI or else from its record', () => {
+    const place = (extra: object) => extractCoursePlaces({ days: [{ morning: { places: [{ name: '가', lat: 37.5, lon: 127, ...extra }] } }] })[0];
+    const selectionReason = '선택한 테마(맛집)에 맞는 곳 · 「드라마A」 촬영지 · 식당 · 오전에 문을 여는 곳(공공데이터 영업시간 기준)';
+    expect(place({ selectionReason, aiReason: '드라마A에 나온 식당이에요' })).toMatchObject({ description: '드라마A에 나온 식당이에요', byAi: true });
+    expect(place({ selectionReason })).toMatchObject({ description: '선택한 테마(맛집)에 맞는 곳 · 「드라마A」 촬영지', byAi: false });
+    expect(place({ selectionReason: '오전에 문을 여는 곳' }).description).toBe('오전에 문을 여는 곳');
+    expect(place({ address: '서울 중구', visitStatus: 'unverified' })).toMatchObject({ description: '서울 중구', unverified: true });
   });
 
   it('gives the chat a consent button too when an older server sends only a sentence', async () => {

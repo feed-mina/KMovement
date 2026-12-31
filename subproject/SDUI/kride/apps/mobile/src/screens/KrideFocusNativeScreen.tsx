@@ -6,7 +6,6 @@ import {
   Linking,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,19 +15,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { authFetch, useOnboardingStore } from '@kride/core';
 import KrideMap from '../components/KrideMap';
 import NativeItineraryLoadingPanel from '../components/NativeItineraryLoadingPanel';
-import { ArrivalCardLeaf } from '../arrivalCard';
 import { refusalCode } from '../course/aiCourse';
+import BotCourse, { placeMapUrl, shortReason, type CoursePlace } from '../course/BotCourse';
+import { hasPoint } from '../course/courseStops';
 import { startTrip } from '../travel/tripStore';
 import { placesOfCourse, todayInSeoul, type TripPlace } from '../travel/trips';
 
 type MarkerData = { id?: string; lat: number; lng: number; name?: string };
-export type CoursePlace = {
-  name: string;
-  label: string;
-  reason?: string;
-  lat?: number;
-  lng?: number;
-};
 type ChatMessage = {
   id: string;
   role: 'user' | 'assistant';
@@ -55,6 +48,9 @@ type ChatPayload = {
   itinerary?: Record<string, any>;
   status?: string;
 };
+
+/** The course on the screen: its places, and what the bot says about it. */
+type ShownCourse = { places: CoursePlace[]; summary?: string; notice?: string; days: number; trip: TripPlace[] };
 
 type Props = {
   apiBase: string;
@@ -208,10 +204,15 @@ export const extractCoursePlaces = (itinerary: Record<string, any> | undefined):
     (Array.isArray(day?.[slot]?.places) ? day[slot].places : []).map((place: any) => {
       const time = placeText(place?.visitTime);
       const prefix = days.length > 1 ? `${day?.day ?? dayIndex + 1}일차 ` : '';
+      const aiReason = placeText(place?.aiReason);
+      const selectionReason = placeText(place?.selectionReason);
       return {
         name: placeText(place?.name) ?? placeText(place?.title) ?? '코스 장소',
         label: `${prefix}${SLOT_LABEL[slot]}${time ? ` ${time}` : ''}`,
-        reason: placeText(place?.aiReason) ?? placeText(place?.selectionReason)
+        description: aiReason ?? (selectionReason ? shortReason(selectionReason) : placeText(place?.address)),
+        byAi: Boolean(aiReason),
+        unverified: place?.visitStatus === 'unverified',
+        reason: aiReason ?? selectionReason
           ?? (typeof place?.reason === 'string' ? placeText(place.reason) : undefined),
         lat: placeCoord(place?.lat ?? place?.latitude),
         lng: placeCoord(place?.lng ?? place?.lon ?? place?.longitude),
@@ -223,6 +224,19 @@ export const extractCoursePlaces = (itinerary: Record<string, any> | undefined):
     lat: placeCoord(place?.lat),
     lng: placeCoord(place?.lng ?? place?.lon),
   }))));
+};
+
+/** What the course view shows, or null when the answer holds no place the map can draw. */
+export const courseToShow = (itinerary: Record<string, any> | undefined, consented: boolean): ShownCourse | null => {
+  const places = extractCoursePlaces(itinerary).map((place) => ({ ...place, unverified: place.unverified || consented }));
+  if (!places.some(hasPoint)) return null;
+  return {
+    places,
+    summary: placeText(itinerary?.aiSummary),
+    notice: placeText(itinerary?.scopeNotice),
+    days: daysOf(itinerary).length,
+    trip: placesOfCourse(daysOf(itinerary)),
+  };
 };
 
 /**
@@ -316,13 +330,6 @@ export const chatFailureText = (status: number, problem?: any) => {
   return '여행봇 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.';
 };
 
-/** Opens the place in Kakao Map (the web's "지도 열기" link). */
-export const placeMapUrl = (place: CoursePlace) => (
-  place.lat !== undefined && place.lng !== undefined
-    ? `https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.lat},${place.lng}`
-    : `https://map.kakao.com/link/search/${encodeURIComponent(place.name)}`
-);
-
 const messageId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, autoGenerate = true }: Props) {
@@ -345,8 +352,10 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
   const [courseConsent, setCourseConsent] = useState(false);
   // What the map badge says after a chat answer that drew nothing.
   const [mapNote, setMapNote] = useState<string | null>(null);
-  // The course the map shows now; recommended places are not a course, so they clear it.
-  const [course, setCourse] = useState<TripPlace[]>([]);
+  // The course on the screen now; recommended places are not a course, so they clear it.
+  const [course, setCourse] = useState<ShownCourse | null>(null);
+  // A course takes the whole screen; the chat comes back when the person asks for a change.
+  const [asking, setAsking] = useState(false);
   const [tripState, setTripState] = useState<'idle' | 'starting' | 'failed'>('idle');
   const chatAbortRef = useRef<AbortController | null>(null);
   const itineraryAbortRef = useRef<AbortController | null>(null);
@@ -416,12 +425,20 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
             markers: payload?.markers,
           },
         });
-        if (!disposed && nextMarkers.length > 0) {
-          setMarkers(nextMarkers);
-          setCourse(placesOfCourse(payload?.itinerary));
+        const itinerary = { ...payload, days: payload?.itinerary };
+        const shown = courseToShow(itinerary, courseConsent);
+        if (!disposed && (shown || nextMarkers.length > 0)) {
+          setMarkers(shown ? shown.places.filter(hasPoint) : nextMarkers);
+          setCourse(shown);
+          setAsking(false);
+          // The question that led here is answered; left in the chat it read as if no course came.
+          setMessages((current) => [
+            ...current.filter((message) => !message.courseConsent),
+            ...(shown ? [{ id: messageId(), role: 'assistant' as const, ...chatAnswer({ itinerary }) }] : []),
+          ]);
         }
         // An empty course used to leave the badge on "추천 동선 준비 중" for good.
-        if (!disposed && nextMarkers.length === 0) {
+        if (!disposed && !shown && nextMarkers.length === 0) {
           const reason = String(payload?.reasonCode ?? '');
           if (!courseConsent && CONSENT_CAN_HELP.has(reason)) askConsent();
           else explain('코스를 못 찾았어요', { text: `코스를 못 찾았어요. ${EMPTY_REASON[reason] ?? '고른 조건에 맞는 장소가 아직 부족해요.'}`, error: true, link: failureLink(422) });
@@ -502,14 +519,21 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
 
       const json = await response.json();
       const payload: ChatPayload = json?.data ?? json;
-      const nextMarkers = extractChatMarkers(payload);
+      const shown = courseToShow(payload.itinerary, consent);
+      const nextMarkers = shown ? shown.places.filter(hasPoint) : extractChatMarkers(payload);
       if (nextMarkers.length > 0) {
         setMarkers(nextMarkers);
-        setCourse(placesOfCourse(daysOf(payload.itinerary)));
+        setCourse(shown);
+        setAsking(false);
+        setTripState('idle');
       }
       const answer = chatAnswer(payload, { text, consented: consent });
       setMapNote(nextMarkers.length > 0 ? null : answer.consentFor ? '확인된 장소 부족' : answer.error ? '코스를 못 찾았어요' : null);
-      setMessages((current) => [...current, { id: pendingId, role: 'assistant', ...answer }]);
+      setMessages((current) => [
+        // Agreed and answered, so the question and its button go; both refer to the same words of the person.
+        ...(shown && consent ? current.filter((message) => message.consentFor !== text) : current),
+        { id: pendingId, role: 'assistant', ...answer },
+      ]);
     } catch (error) {
       const aborted = error instanceof Error && error.name === 'AbortError';
       setMessages((current) => [...current, {
@@ -531,16 +555,19 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
   }, [apiBase, isSending, requestContext]);
 
   const beginTrip = async () => {
-    if (tripState === 'starting') return;
+    if (tripState === 'starting' || !course) return;
     setTripState('starting');
     const today = todayInSeoul();
-    const trip = await startTrip({ title: `${today} 여행봇 코스`, travelDate: today, source: 'route', places: course });
+    const trip = await startTrip({ title: `${today} 여행봇 코스`, travelDate: today, source: 'route', places: course.trip });
     setTripState(trip ? 'idle' : 'failed');
     if (trip) onNavigate?.('/TRIP_LIVE');
   };
 
+  const showCourse = course !== null && !asking;
+
   return (
-    <SafeAreaView testID="kride-focus-screen" edges={['top', 'bottom']} style={styles.safeArea}>
+    // The tab bar under this screen already leaves room for the phone's own buttons.
+    <SafeAreaView testID="kride-focus-screen" edges={['top']} style={styles.safeArea}>
       <KeyboardAvoidingView
         testID="kride-focus-keyboard"
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -553,22 +580,41 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
             </Pressable>
           ) : <View style={styles.headerSpacer} />}
           <View style={styles.headerCopy}>
-            <Text style={styles.eyebrow}>동선</Text>
-            <Text style={styles.title}>K-RIDE 여행봇</Text>
+            {showCourse ? null : <Text style={styles.eyebrow}>동선</Text>}
+            <Text style={styles.title}>{!showCourse ? 'K-RIDE 여행봇' : course.days > 1 ? '추천 코스' : '오늘의 코스'}</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={chatOpen ? '여행봇 닫기' : '여행봇 열기'}
-            onPress={() => setChatOpen((open) => !open)}
-            style={styles.headerButton}
-          >
-            <Text style={styles.headerButtonText}>{chatOpen ? '닫기' : '열기'}</Text>
-          </Pressable>
+          {showCourse ? <View style={styles.headerSpacer} /> : course ? (
+            <Pressable accessibilityRole="button" onPress={() => setAsking(false)} style={styles.headerButton}>
+              <Text style={styles.headerButtonText}>코스 보기</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={chatOpen ? '여행봇 닫기' : '여행봇 열기'}
+              onPress={() => setChatOpen((open) => !open)}
+              style={styles.headerButton}
+            >
+              <Text style={styles.headerButtonText}>{chatOpen ? '닫기' : '열기'}</Text>
+            </Pressable>
+          )}
         </View>
 
         <View style={styles.body}>
           {isItineraryLoading ? (
             <NativeItineraryLoadingPanel />
+          ) : showCourse ? (
+            <BotCourse
+              places={course.places}
+              summary={course.summary}
+              notice={course.notice}
+              apiBase={apiBase}
+              tripState={tripState}
+              onStart={onNavigate && course.trip.length > 0 ? () => void beginTrip() : undefined}
+              onAsk={() => {
+                setAsking(true);
+                setChatOpen(true);
+              }}
+            />
           ) : (
             <>
           <View testID="kride-focus-map-region" style={[styles.mapRegion, !chatOpen && styles.mapRegionExpanded]}>
@@ -581,27 +627,6 @@ export default function KrideFocusNativeScreen({ apiBase, onBack, onNavigate, au
               </Text>
             </View>
           </View>
-
-          {markers.length > 0 ? (
-            // 도착 카드: 코스 장소마다 「다음 장소로 나설 때 가장 빠른 차」. 마커는 좌표가 있는 장소만 담긴다.
-            <ScrollView testID="kride-focus-arrivals" horizontal style={styles.arrivalStrip} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.arrivals}>
-              {markers.slice(0, 5).map((marker, index) => (
-                <View key={marker.id ?? index} style={styles.arrivalItem}>
-                  <Text style={styles.arrivalPlace} numberOfLines={1}>{`${index + 1}. ${marker.name || '코스 장소'}`}</Text>
-                  <ArrivalCardLeaf testID={`arrival-card-${index}`} data={marker} apiBase={apiBase} />
-                </View>
-              ))}
-            </ScrollView>
-          ) : null}
-
-          {course.length > 0 && onNavigate ? (
-            <View style={styles.tripStart}>
-              <Pressable accessibilityRole="button" disabled={tripState === 'starting'} onPress={() => void beginTrip()} style={styles.tripStartButton}>
-                <Text style={styles.tripStartText}>{`이 코스로 여행 시작하기 · ${course.length}곳`}</Text>
-              </Pressable>
-              {tripState === 'failed' ? <Text style={styles.tripStartError}>여행을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.</Text> : null}
-            </View>
-          ) : null}
 
           {chatOpen ? (
             <View testID="kride-focus-chat-region" style={styles.chatRegion}>
@@ -739,14 +764,6 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   mapRegionExpanded: { flex: 1 },
-  arrivalStrip: { flexGrow: 0 },
-  arrivals: { gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  arrivalItem: { width: 280 },
-  arrivalPlace: { color: '#e4e4e7', fontSize: 12, fontWeight: '600' },
-  tripStart: { gap: 6, paddingBottom: 8, paddingHorizontal: 12 },
-  tripStartButton: { alignItems: 'center', backgroundColor: '#e50914', borderRadius: 14, justifyContent: 'center', minHeight: 48 },
-  tripStartText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
-  tripStartError: { color: '#fecaca', fontSize: 12, textAlign: 'center' },
   map: { flex: 1 },
   mapBadge: {
     backgroundColor: 'rgba(9, 9, 11, 0.82)',

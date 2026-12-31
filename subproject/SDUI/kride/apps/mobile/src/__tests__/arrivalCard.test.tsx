@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 import { ArrivalCardLeaf, readTransitCoords } from '../arrivalCard';
 import { ItineraryPanelLeaf } from '../composites';
 
@@ -35,6 +35,20 @@ describe('ArrivalCardLeaf', () => {
     expect(screen.getByText('지금 나가요')).toBeTruthy();
     expect(screen.getByText('가상 정보')).toBeTruthy();
     expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toBe('https://example.com/api/transit/nearby?lat=37.5299&lng=126.9648');
+  });
+
+  it('진짜 정보만 그리라고 하면 가상 정보는 숨기고, 실시간 정보는 그린다', async () => {
+    const place = { lat: 37.5, lng: 127 };
+    const fake = render(<ArrivalCardLeaf realOnly data={place} apiBase="https://example.com" />);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(fake.toJSON()).toBeNull();
+    global.fetch = jest.fn((url: string) => Promise.resolve({
+      ok: true,
+      json: async () => (String(url).includes('/api/transit/nearby') ? { ...NEARBY_MOCK, mode: { subway: 'live' } } : { ...ARRIVALS_MOCK, mode: 'live' }),
+    })) as unknown as typeof fetch;
+    const real = render(<ArrivalCardLeaf realOnly data={place} apiBase="https://example.com" />);
+    expect(await real.findByText('실시간')).toBeTruthy();
   });
 
   it('도착 카드 서버 주소가 따로 있으면 그쪽으로 묻는다', async () => {
