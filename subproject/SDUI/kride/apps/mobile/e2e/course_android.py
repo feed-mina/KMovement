@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import re
 import sys
 import threading
 import time
@@ -238,15 +239,33 @@ def run_block_book(out: Path) -> None:
     check(not notification_shown(arrived), "성지 밖에서는 알림이 없다")
     adb("shell", "input keyevent KEYCODE_HOME")
     time.sleep(5)
+    # 휴대폰이 메모리를 아끼려고 뒤에 있는 앱을 치운 것과 같게 만든다(강제 종료와는 다르다).
+    adb("shell", f"am kill {PKG}")
+    time.sleep(2)
+    print("  앱 실행 여부:", adb("shell", f"pidof {PKG}").stdout.decode().strip() or "꺼져 있음")
+    adb("logcat", "-c")
     gps.at = (37.57446, 126.982655)  # 조계사
-    started = time.time()
-    behind = wait_notification(arrived, 360)
-    print(f"  앱을 나간 채로 알림: {'옴' if behind else '안 옴'} ({time.time() - started:.0f}초)")
-    if not behind:
-        # 가상 휴대폰은 뒤에서 위치를 잘 읽지 않는다. 앱에서 위치를 한 번 읽으면 오는지 본다.
+    how = "앱을 나간 채로" if wait_notification(arrived, 90) else ""
+    if not how:
+        # 가상 휴대폰은 뒤에서 와이파이 · 기지국으로 위치를 짐작하지 못한다. 진짜 휴대폰에서는 이것으로 도착을 안다.
+        # 그래서 지도 앱이 위치를 읽게 해서 휴대폰이 새 위치를 알게 한다. KRIDE 는 계속 꺼져 있다.
+        maps = "com.google.android.apps.maps"
+        for name in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
+            adb("shell", f"pm grant {maps} android.permission.{name}")
+        adb("shell", f"am start -a android.intent.action.VIEW -d 'geo:37.57446,126.982655?z=17' {maps}")
+        how = "앱을 나간 채로, 다른 앱이 위치를 읽은 뒤" if wait_notification(arrived, 180) else ""
+        screencap(out / "book_05_other_app.png")
+    print("  앱 실행 여부:", adb("shell", f"pidof {PKG}").stdout.decode().strip() or "꺼져 있음")
+    if not how:
+        print("::warning::앱을 나간 채로는 도착 알림이 오지 않았다")
+        log = adb("logcat", "-d", timeout=30).stdout.decode("utf-8", "replace").splitlines()
+        print(*[line for line in log if re.search(r"geofenc|TaskService|TaskManager|expo", line, re.I)][-25:], sep="\n    ")
+        # 앱에서 위치를 한 번 읽으면 오는지 본다.
         cold_start("kride://BLOCK_BOOK")
         tap(scroll_to("내 위치 확인"))
         check(wait_notification(arrived, 180), "앱에서 위치를 읽은 뒤 도착 알림이 왔다")
+        how = "앱을 연 뒤"
+    print(f"  도착 알림이 온 때: {how}")
     check(notification_shown("조계사에서 블록을 받을 수 있어요"), "알림에 장소 이름이 있다")
 
     print("[8] 알림을 누르면 도감이 열리고 위치 확인까지 되며, 블록을 받는다")
