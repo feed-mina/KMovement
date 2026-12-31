@@ -1,4 +1,4 @@
-import { BLOCK_SETS, blockShape, findBlockPlace } from '@/lib/blocks/blockCatalog';
+import { BLOCK_SETS, blockShape, findBlockPlace, findBlockSet, placeRegion } from '@/lib/blocks/blockCatalog';
 import { PLACE_BLOCKS } from '@/lib/blocks/placeBlocks';
 import { parseBlockModel } from '@/lib/blocks/blockModel';
 import { collectBlock, listCollected, mergeCollected, replaceCollected, setBlockRemote, setProgress, slotInfo, visitedPlaceKeys, type CollectedBlock } from '@/lib/blocks/blockBook';
@@ -50,6 +50,57 @@ describe('도감 자료', () => {
         }
         expect(findBlockPlace(FIRST.placeKey)?.title).toBe('북악팔각정');
         expect(findBlockPlace('nowhere')).toBeUndefined();
+    });
+});
+
+describe('아티스트별 묶음', () => {
+    const ARTISTS = BLOCK_SETS.slice(1);
+    const ALL = BLOCK_SETS.flatMap((set) => set.places);
+
+    it('기본 묶음은 맨 앞에 그대로 있고 아티스트별 묶음이 뒤에 이어진다', () => {
+        expect(SET.id).toBe('bts-seoul-outdoor');
+        expect(SET.artist).toBeUndefined();
+        // 이미 받은 기록이 이 번호와 모양으로 저장돼 있다. 바뀌면 받은 블록이 도감에서 사라진다.
+        expect(SET.places.map((p) => [p.placeKey, p.blockId])).toEqual([
+            ['kride-media-3747', 'pavilion'], ['kride-media-3750', 'gate'], ['kride-media-3742', 'tree'],
+            ['kride-media-3736', 'bridge'], ['kride-media-3746', 'mountain'], ['kride-media-3727', 'train'],
+            ['kride-media-3728', 'museum'], ['kride-media-3731', 'park'], ['kride-media-3749', 'house'],
+        ]);
+        expect(ARTISTS.map((set) => [set.artist, set.places.length])).toEqual([
+            ['방탄소년단', 42], ['블랙핑크', 12], ['레드벨벳', 5], ['엑소', 3], ['세븐틴', 3], ['에이티즈', 1],
+            ['(여자)아이들', 1], ['데이식스', 1], ['있지', 1], ['NCT', 1], ['지드래곤', 1],
+        ]);
+    });
+
+    it('한 장소는 도감 전체에서 한 번만 나오고, 있는 모양과 우리나라 안의 좌표를 가리킨다', () => {
+        expect(new Set(ALL.map((p) => p.placeKey)).size).toBe(ALL.length);
+        expect(new Set(BLOCK_SETS.map((set) => set.id)).size).toBe(BLOCK_SETS.length);
+        for (const place of ALL) {
+            expect(place.placeKey).toMatch(/^kride-media-\d+$/);
+            expect(blockShape(place.blockId)?.id).toBe(place.blockId);
+            expect(place.title.trim()).not.toBe('');
+            expect(place.lat).toBeGreaterThan(33);
+            expect(place.lat).toBeLessThan(38.7);
+            expect(place.lng).toBeGreaterThan(125.9);
+            expect(place.lng).toBeLessThan(129.7);
+        }
+    });
+
+    it('아티스트별 묶음의 장소도 같은 규칙으로 받고, 기본 묶음의 채움률은 바뀌지 않는다', () => {
+        const place = ARTISTS[1].places[0];
+        expect(findBlockSet(place.placeKey)?.artist).toBe('블랙핑크');
+        collectBlock(FIRST.placeKey, standing(FIRST, 20), NOW);
+        expect(collectBlock(place.placeKey, standing(place, 160), NOW)).toBeNull();
+        expect(collectBlock(place.placeKey, standing(place, 140), NOW)?.proof).toBe('location');
+        expect(setProgress(SET, listCollected())).toEqual({ got: 1, total: 9, percent: 11 });
+        expect(setProgress(ARTISTS[1], listCollected())).toEqual({ got: 1, total: 12, percent: 8 });
+    });
+
+    it('주소에서 지역만 짧게 뽑는다', () => {
+        expect(placeRegion('강원도 강릉시 주문진읍 동해대로')).toBe('강원 강릉');
+        expect(placeRegion('서울특별시 중구 퇴계로 166')).toBe('서울 중구');
+        expect(placeRegion('전라북도 완주군 소양면')).toBe('전북 완주');
+        expect(placeRegion('제주특별자치도 서귀포시 예래로')).toBe('제주 서귀포');
     });
 });
 

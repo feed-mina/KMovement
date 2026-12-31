@@ -75,3 +75,12 @@
 .minecraft-link__code output { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 28px; font-weight: 700; letter-spacing: .18em; text-align: center; color: var(--text-strong); overflow-wrap: anywhere; }
 .minecraft-link__code ol { display: grid; gap: 4px; margin: 0; padding-left: 20px; font-size: 12px; line-height: 1.5; color: var(--text-body); }
 .minecraft-link__code code { padding: 1px 5px; border-radius: 4px; background: var(--surface-card); font-size: 12px; }
+
+/* 아티스트별 묶음 (2026-12-30) */
+.block-book__artists { display: flex; flex-wrap: wrap; gap: 8px; }
+.block-book__artist { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 1px solid var(--border-strong); border-radius: var(--kride-radius-pill); background: var(--surface-card); font: inherit; font-size: 13px; font-weight: 600; color: var(--text-strong); cursor: pointer; }
+.block-book__artist span { font-size: 11px; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.block-book__artist em { padding: 1px 6px; border-radius: var(--kride-radius-pill); background: var(--info-soft); font-size: 11px; font-style: normal; color: var(--text-strong); }
+.block-book__artist[aria-pressed="true"] { border-color: var(--semantic-accent); box-shadow: inset 0 0 0 1px var(--semantic-accent); }
+.block-book__artist:focus-visible { outline: 3px solid var(--focus-outline); outline-offset: 3px; }
+.block-slot .verification-badge { margin-top: 0; padding: 1px 6px; font-size: 10px; }
