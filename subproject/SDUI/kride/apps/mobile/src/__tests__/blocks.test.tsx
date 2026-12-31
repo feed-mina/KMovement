@@ -13,7 +13,7 @@ import { encodePng, rasterize, renderBlockPng, shade, toBase64 } from '../blocks
 import BlockViewerNative from '../components/BlockViewerNative';
 import BlockPreviewNativeScreen from '../screens/BlockPreviewNativeScreen';
 import TourExploreNativeScreen from '../screens/TourExploreNativeScreen';
-import { BLOCK_PREVIEW_SCREEN, WEB_ONLY_SCREENS } from '../screenPolicy';
+import { BLOCK_BOOK_SCREEN, BLOCK_PREVIEW_SCREEN, WEB_ONLY_SCREENS } from '../screenPolicy';
 
 const one: BlockModel = { id: 'one', name: '한 칸', size: [1, 1, 1], palette: ['#ff0000'], voxels: [[0, 0, 0, 0]] };
 const two: BlockModel = { id: 'two', name: '두 칸', size: [2, 1, 1], palette: ['#ff0000', '#0000ff'], voxels: [[0, 0, 0, 0], [1, 0, 0, 1]] };
@@ -35,6 +35,9 @@ describe('블록 자료 (웹과 같은 규칙)', () => {
   it('웹의 블록 규칙 파일과 글자 하나까지 같다', () => {
     expect(body(join(__dirname, '../blocks/blockModel.ts'), 2)).toBe(readFileSync(join(web, 'blockModel.ts'), 'utf8'));
     expect(body(join(__dirname, '../blocks/sampleBlocks.ts'), 1)).toBe(readFileSync(join(web, 'sampleBlocks.ts'), 'utf8'));
+    for (const file of ['blockCatalog.ts', 'artistBlockSets.ts', 'placeBlocks.ts']) {
+      expect(body(join(__dirname, '../blocks', file), 1)).toBe(readFileSync(join(web, file), 'utf8'));
+    }
   });
   it('전통 대문은 규칙 검사를 통과하고 16×11×10칸이다', () => {
     expect(parseBlockModel(JSON.parse(JSON.stringify(SAMPLE_GATE)))).toEqual(SAMPLE_GATE);
@@ -304,15 +307,16 @@ describe('미리보기 화면과 들어가는 길', () => {
     fireEvent.press(screen.getByText('홈으로'));
     expect(onHome).toHaveBeenCalled();
   });
-  it('미리보기는 "웹에서만" 목록에 없고, 탐색 화면 아래 단추로 들어간다', async () => {
+  it('미리보기와 도감은 "웹에서만" 목록에 없고, 탐색 화면 아래 단추로 도감에 들어간다', async () => {
     expect(BLOCK_PREVIEW_SCREEN).toBe('BLOCK_PREVIEW');
     expect(WEB_ONLY_SCREENS[BLOCK_PREVIEW_SCREEN]).toBeUndefined();
+    expect(WEB_ONLY_SCREENS[BLOCK_BOOK_SCREEN]).toBeUndefined();
     const originalFetch = global.fetch;
     global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ data: [] }) })) as unknown as typeof fetch;
     const go = jest.fn();
     render(<TourExploreNativeScreen apiBase="https://api.example" onNavigate={go} />);
-    fireEvent.press(await screen.findByText('성지에서 받는 블록 기념품 미리보기'));
-    expect(go).toHaveBeenCalledWith('/BLOCK_PREVIEW');
+    fireEvent.press(await screen.findByText('성지에서 블록 받기 · 내 성지 도감'));
+    expect(go).toHaveBeenCalledWith('/BLOCK_BOOK');
     global.fetch = originalFetch;
   });
 });

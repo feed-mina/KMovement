@@ -6,7 +6,7 @@ type Props = { onHome: () => void };
 
 /**
  * 블록 기념품 미리보기 (앱용, 웹의 /view/BLOCK_PREVIEW 와 같은 화면).
- * 손으로 만든 첫 블록 한 개를 3D로 돌려 본다. 받기·도감은 다음 단계에서 붙는다.
+ * 손으로 만든 첫 블록 한 개를 3D로 돌려 본다. 받기·도감은 BlockBookNativeScreen 이 한다.
  */
 export default function BlockPreviewNativeScreen({ onHome }: Props) {
   const model = SAMPLE_GATE;
@@ -30,7 +30,7 @@ export default function BlockPreviewNativeScreen({ onHome }: Props) {
           </View>
         ))}
       </View>
-      <Text className="mt-3 text-sm leading-5 text-gray-500">아직 받기 · 모으기 기능은 없어요. 도감은 다음 단계에서 붙습니다.</Text>
+      <Text className="mt-3 text-sm leading-5 text-gray-500">블록은 「내 성지 도감」에서 받고 모아요.</Text>
       <Pressable
         accessibilityRole="button"
         className="mt-4 min-h-12 items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-3"

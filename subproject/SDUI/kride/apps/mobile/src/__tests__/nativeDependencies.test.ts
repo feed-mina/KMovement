@@ -4,6 +4,9 @@ const workspacePackage = require('../../../../package.json');
 const REQUIRED_COMMUNITY_NATIVE_DEPENDENCIES = [
   '@react-native-async-storage/async-storage',
   '@react-native-community/slider',
+  'expo-location',
+  'expo-notifications',
+  'expo-task-manager',
   'react-native-maps',
   'react-native-reanimated',
   'react-native-safe-area-context',

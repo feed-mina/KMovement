@@ -36,7 +36,7 @@ const APP_TOOLS: Tile[] = [
   { path: '/AI_ENGLISH_CHAT_PAGE', icon: '🗣', title: 'AI 언어 채팅', note: '영어 · 일본어 · 한국어' },
   { path: '/COMMUNITY_LIST', icon: '💬', title: '커뮤니티', note: '다른 팬의 여행 이야기' },
   { path: '/BENEFITS', icon: '🎁', title: '혜택함', note: '쿠폰 · 샘플' },
-  { path: '/BLOCK_PREVIEW', icon: '🧱', title: '블록 기념품', note: '미리보기' },
+  { path: '/BLOCK_BOOK', icon: '🧱', title: '내 성지 도감', note: '성지에서 블록 받기' },
 ];
 
 /** The real count, or the plain note while loading and on failure; never a made-up 0 (web HomeLiveCount). */

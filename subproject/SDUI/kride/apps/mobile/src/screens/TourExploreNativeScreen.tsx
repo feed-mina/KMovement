@@ -533,9 +533,9 @@ export default function TourExploreNativeScreen({ apiBase, initialArea, initialC
         <Pressable
           accessibilityRole="button"
           className="mt-8 min-h-14 flex-row items-center justify-between gap-3 rounded-2xl border border-[#f5c2c5] bg-[#fff0f1] px-4 py-3"
-          onPress={() => onNavigate('/BLOCK_PREVIEW')}
+          onPress={() => onNavigate('/BLOCK_BOOK')}
         >
-          <Text className="flex-1 font-bold text-[#8b0610]">성지에서 받는 블록 기념품 미리보기</Text>
+          <Text className="flex-1 font-bold text-[#8b0610]">성지에서 블록 받기 · 내 성지 도감</Text>
           <Text className="text-lg text-[#8b0610]">→</Text>
         </Pressable>
 
