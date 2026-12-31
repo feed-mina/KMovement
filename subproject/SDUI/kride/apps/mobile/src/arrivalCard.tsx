@@ -86,7 +86,8 @@ const spareMessage = (minutes: number | null, walk: number, fallback: string) =>
   return spare < 0 ? '다음 차 타요' : spare <= 1 ? '지금 나가요' : spare <= 4 ? '슬슬 준비해요' : '여유 있어요';
 };
 
-export const ArrivalCardLeaf: React.FC<SduiLeafProps> = ({ data, apiBase = '', testID }) => {
+/** realOnly: 진짜로 오는 차가 있을 때만 그린다. 열쇠가 없는 서버가 주는 가상 정보나 찾는 중·없음 안내는 그리지 않는다. */
+export const ArrivalCardLeaf: React.FC<SduiLeafProps & { realOnly?: boolean }> = ({ data, apiBase = '', testID, realOnly = false }) => {
   const coords = readTransitCoords(data);
   const lat = coords?.lat;
   const lng = coords?.lng;
@@ -119,6 +120,7 @@ export const ArrivalCardLeaf: React.FC<SduiLeafProps> = ({ data, apiBase = '', t
   }, [state]);
 
   if (!coords) return null;
+  if (realOnly && (state !== 'ready' || !result || result.mock)) return null;
 
   if (state !== 'ready' || !result) {
     return (
