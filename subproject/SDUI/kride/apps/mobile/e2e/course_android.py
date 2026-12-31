@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""코스 만들기 · 여행 저장 안내 · 혜택함 · 여행봇을 로그인한 채로 에뮬레이터에서 써 보는 테스트.
+"""코스 만들기 · 여행 저장 안내 · 혜택함 · 여행봇 · 성지 도감과 도착 알림을 로그인한 채로 에뮬레이터에서 써 보는 테스트.
 
 저장한 장소 코스와 AI 코스는 로그인해야 나오고, AI 코스는 시험 계정과 사용료가 든다. 그래서 진짜 서버 대신
 이 컴퓨터에 작은 가짜 서버를 띄우고, 그 주소(http://10.0.2.2:8787)로 만든 시험용 앱으로 끝까지 눌러 본다.
@@ -10,13 +10,14 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import re
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from screen_tour_android import adb, bounds_center, cold_start, dump_xml, parse, screen_size, screencap, texts_of, wait_ready
+from screen_tour_android import PKG, adb, bounds_center, cold_start, dump_xml, parse, screen_size, screencap, texts_of, wait_ready
 
 PORT = 8787  # chat_android.py 와 같은 시험용 앱을 쓴다
 SAVED = [
@@ -57,6 +58,7 @@ COUPON = {"id": 1, "kind": "COUPON", "title": "남산 카페 음료 할인", "pa
 # 예전 버전의 AI 서버는 동의가 필요하다는 말을 코드 없이 문장으로만 보낸다.
 OLD_CONSENT = "영업시간·휴무일 재확인이 필요한 장소를 사용하려면 동의가 필요해요."
 coupon_claims: list[dict] = []
+souvenirs: dict[str, dict] = {}  # 계정에 모인 블록 (장소 번호 → 블록)
 requests: list[dict] = []
 kept_trip: dict = {}
 
@@ -91,6 +93,10 @@ class FakeServer(BaseHTTPRequestHandler):
             if self.command != "GET":
                 kept_trip.update(body, id=1)
             reply = {"data": dict(kept_trip) if self.command != "GET" else [dict(kept_trip)] if kept_trip else []}
+        elif self.path.endswith("/me/block-souvenirs/import"):
+            for block in body["souvenirs"]:
+                souvenirs.setdefault(block["placeKey"], block)
+            reply = {"data": list(souvenirs.values())}
         elif self.path.endswith("/travel/promotions"):
             reply = {"data": [COUPON]}
         elif self.path.endswith("/promotions/1/claim"):
@@ -173,6 +179,117 @@ def opened_kakao_map() -> bool:
     time.sleep(5)
     log = adb("logcat", "-d", timeout=30).stdout.decode("utf-8", "replace")
     return any("android.intent.action.VIEW" in line and "map.kakao.com" in line for line in log.splitlines())
+
+
+class FakeGps:
+    """가상 휴대폰의 위치를 정하고, 진짜 GPS 처럼 계속 새 값을 보낸다."""
+
+    def __init__(self) -> None:
+        self.at: tuple[float, float] | None = None
+        threading.Thread(target=self.keep_sending, daemon=True).start()
+
+    def keep_sending(self) -> None:
+        step = 0
+        while True:
+            if self.at:
+                step += 1
+                lat, lng = self.at
+                adb("emu", "geo", "fix", str(lng + (step % 2) * 0.00001), str(lat))
+            time.sleep(2)
+
+
+def notification_shown(word: str) -> bool:
+    return word in adb("shell", "dumpsys notification --noredact", timeout=30).stdout.decode("utf-8", "replace")
+
+
+def wait_notification(word: str, timeout: int) -> bool:
+    end = time.time() + timeout
+    while time.time() < end:
+        if notification_shown(word):
+            return True
+        time.sleep(3)
+    return False
+
+
+def run_block_book(out: Path) -> None:
+    """허락 창은 휴대폰이 그리는 것이라 미리 허락해 두고, 위치와 알림이 이어지는 것만 본다."""
+    for name in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "POST_NOTIFICATIONS"):
+        adb("shell", f"pm grant {PKG} android.permission.{name}")
+    adb("shell", "cmd location set-location-enabled true")
+    gps = FakeGps()
+    arrived = "근처에 성지가 있어요"
+
+    print("[6] 성지 도감: 성지 밖에서는 가장 가까운 곳만 알려 준다")
+    gps.at = (37.5663, 126.9779)  # 서울시청 앞
+    cold_start("kride://BLOCK_BOOK")
+    wait_text("내 위치 확인", 90)
+    time.sleep(3)
+    screencap(out / "book_01_open.png")
+    tap(scroll_to("내 위치 확인"))
+    wait_text("가장 가까운 성지는", 90)
+    screencap(out / "book_02_far.png")
+
+    print("[7] 도착 알림: 켜 두고 앱을 나간 뒤 조계사로 가면 알림이 온다")
+    tap(scroll_to("도착 알림 켜기"))
+    wait_text("이어서 켜기")
+    screencap(out / "book_03_alert_ask.png")
+    tap(scroll_to("이어서 켜기"))
+    wait_text("도착 알림 끄기")
+    screencap(out / "book_04_alert_on.png")
+    check(not notification_shown(arrived), "성지 밖에서는 알림이 없다")
+    adb("shell", "input keyevent KEYCODE_HOME")
+    time.sleep(5)
+    # 휴대폰이 메모리를 아끼려고 뒤에 있는 앱을 치운 것과 같게 만든다(강제 종료와는 다르다).
+    adb("shell", f"am kill {PKG}")
+    time.sleep(2)
+    print("  앱 실행 여부:", adb("shell", f"pidof {PKG}").stdout.decode().strip() or "꺼져 있음")
+    adb("logcat", "-c")
+    gps.at = (37.57446, 126.982655)  # 조계사
+    how = "앱을 나간 채로" if wait_notification(arrived, 90) else ""
+    if not how:
+        # 가상 휴대폰은 뒤에서 와이파이 · 기지국으로 위치를 짐작하지 못한다. 진짜 휴대폰에서는 이것으로 도착을 안다.
+        # 그래서 지도 앱이 위치를 읽게 해서 휴대폰이 새 위치를 알게 한다. KRIDE 는 계속 꺼져 있다.
+        maps = "com.google.android.apps.maps"
+        for name in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
+            adb("shell", f"pm grant {maps} android.permission.{name}")
+        adb("shell", f"am start -a android.intent.action.VIEW -d 'geo:37.57446,126.982655?z=17' {maps}")
+        how = "앱을 나간 채로, 다른 앱이 위치를 읽은 뒤" if wait_notification(arrived, 180) else ""
+        screencap(out / "book_05_other_app.png")
+    print("  앱 실행 여부:", adb("shell", f"pidof {PKG}").stdout.decode().strip() or "꺼져 있음")
+    if not how:
+        print("::warning::앱을 나간 채로는 도착 알림이 오지 않았다")
+        log = adb("logcat", "-d", timeout=30).stdout.decode("utf-8", "replace").splitlines()
+        print(*[line for line in log if re.search(r"geofenc|TaskService|TaskManager|expo", line, re.I)][-25:], sep="\n    ")
+        # 앱에서 위치를 한 번 읽으면 오는지 본다.
+        cold_start("kride://BLOCK_BOOK")
+        tap(scroll_to("내 위치 확인"))
+        check(wait_notification(arrived, 180), "앱에서 위치를 읽은 뒤 도착 알림이 왔다")
+        how = "앱을 연 뒤"
+    print(f"  도착 알림이 온 때: {how}")
+    check(notification_shown("조계사에서 블록을 받을 수 있어요"), "알림에 장소 이름이 있다")
+
+    print("[8] 알림을 누르면 도감이 열리고 위치 확인까지 되며, 블록을 받는다")
+    adb("shell", "cmd statusbar expand-notifications")
+    time.sleep(3)
+    screencap(out / "book_05_notification.png")
+    at = find(dump_xml(), arrived)
+    check(at is not None, "알림 창에 알림이 보인다")
+    tap(at)
+    wait_text("조계사에 도착했어요. 블록을 받아 보세요.", 90)
+    screencap(out / "book_06_arrived.png")
+    receive = scroll_to("조계사, 여기 있어요 · 블록 받기")
+    screencap(out / "book_07_ready.png")
+    tap(receive)
+    wait_text("위치 확인됨 (성지 150m 안)")
+    time.sleep(3)
+    screencap(out / "book_08_got.png")
+    check([b["verifiedBy"] for b in souvenirs.values()] == ["LOCATION"], "받은 블록을 위치 확인으로 계정에 보냈다")
+    sent = sent_to("/me/block-souvenirs/import")[-1]
+    check(sent["auth"].startswith("Bearer h.") and sent["account"] == "7", "로그인과 회원 번호를 함께 보냈다")
+    check(not any('"lat"' in json.dumps(r["body"] or {}) for r in sent_to("/me/block-souvenirs")), "위치 값은 서버로 보내지 않았다")
+    tap(scroll_to("닫기"))
+    wait_text("9곳 중 1곳")
+    screencap(out / "book_09_book.png")
 
 
 def run(out: Path) -> None:
@@ -281,6 +398,8 @@ def run(out: Path) -> None:
     wait_text("사용 완료로 바꿨어요")
     check(coupon_claims[0]["status"] == "USED", "서버에도 사용 완료로 남았다")
 
+    run_block_book(out)
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -302,9 +421,9 @@ def main() -> int:
         (out / "logcat.txt").write_text(log, encoding="utf-8")
         print("앱이 남긴 말:", *[line for line in log.splitlines() if "ReactNativeJS" in line or "NativeResponse" in line][-15:], sep="\n  ")
         print(json.dumps(requests[-12:], ensure_ascii=False, indent=1))
-        print(f"::error::코스 만들기 테스트 불합격: {error}")
+        print(f"::error::코스 만들기 · 성지 도감 테스트 불합격: {error}")
         return 1
-    print("코스 만들기 테스트 합격")
+    print("코스 만들기 · 성지 도감 테스트 합격")
     return 0
 
 

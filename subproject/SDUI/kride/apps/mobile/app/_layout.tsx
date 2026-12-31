@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { hydrateSession, setSessionStorage } from '@kride/core';
 import { secureSessionStorage } from '../src/sessionStorage';
+import { useBlockAlert } from '../src/blocks/useBlockAlert';
 import BottomTabBar from '../src/components/BottomTabBar';
 import { screenFromPath } from '../src/screenPolicy';
 import '../global.css';
@@ -26,6 +27,7 @@ export default function RootLayout() {
   useEffect(() => {
     void hydrateSession();
   }, []);
+  useBlockAlert();
 
   return (
     <QueryClientProvider client={queryClient}>

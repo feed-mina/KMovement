@@ -21,6 +21,7 @@ import TripLogNativeScreen from '../src/screens/TripLogNativeScreen';
 import KpopTabs from '../src/components/KpopTabs';
 import KpopExploreNativeScreen from '../src/screens/KpopExploreNativeScreen';
 import KpopProductsNativeScreen from '../src/screens/KpopProductsNativeScreen';
+import BlockBookNativeScreen from '../src/screens/BlockBookNativeScreen';
 import BlockPreviewNativeScreen from '../src/screens/BlockPreviewNativeScreen';
 import ProfileNativeScreen from '../src/screens/ProfileNativeScreen';
 import RoutePlannerNativeScreen from '../src/screens/RoutePlannerNativeScreen';
@@ -28,6 +29,7 @@ import { EmptyScreenNotice, LoginRequiredScreen, WebOnlyScreen } from '../src/sc
 import { CHAT_SCREENS } from '../src/languageChat';
 import { LightSurfaceContext } from '../src/tone';
 import {
+  BLOCK_BOOK_SCREEN,
   BLOCK_PREVIEW_SCREEN,
   INTRO_STEPS,
   LOGIN_REQUIRED_SCREENS,
@@ -85,7 +87,7 @@ const normalizeMobileRoute = (rawPath: string) => {
 };
 
 export default function MobileScreen() {
-  const { screenId, artistId, eventId, jobId, region, from, to, q, email, code, returnTo, area, category } = useLocalSearchParams<{
+  const { screenId, artistId, eventId, jobId, region, from, to, q, email, code, returnTo, area, category, near } = useLocalSearchParams<{
     screenId: string;
     artistId?: string;
     eventId?: string;
@@ -99,6 +101,7 @@ export default function MobileScreen() {
     returnTo?: string;
     area?: string;
     category?: string;
+    near?: string;
   }>();
   const router = useRouter();
   // Holds the OPEN_POSTCODE callback while the address modal is up; non-null
@@ -188,6 +191,11 @@ export default function MobileScreen() {
   // 블록 기념품 미리보기: 웹은 three.js 로, 앱은 기기의 그리기 기능으로 직접 그린다.
   if (sid === BLOCK_PREVIEW_SCREEN) {
     return <BlockPreviewNativeScreen onHome={goHome} />;
+  }
+
+  // 내 성지 도감: 로그인 없이도 쓴다. 도착 알림을 누르고 들어오면(near) 위치 확인까지 바로 한다.
+  if (sid === BLOCK_BOOK_SCREEN) {
+    return <BlockBookNativeScreen apiBase={apiBase} near={near} onNavigate={(path) => goTo(path)} />;
   }
 
   // Login-only pages, like the web's AUTH_SCREENS: explain and offer login,

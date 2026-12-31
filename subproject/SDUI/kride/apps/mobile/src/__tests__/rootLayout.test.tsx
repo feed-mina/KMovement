@@ -25,6 +25,8 @@ jest.mock('../../src/sessionStorage', () => ({
   secureSessionStorage: {},
 }));
 
+jest.mock('../../src/blocks/useBlockAlert', () => ({ useBlockAlert: jest.fn() }));
+
 jest.mock('../../global.css', () => ({}));
 
 describe('RootLayout', () => {

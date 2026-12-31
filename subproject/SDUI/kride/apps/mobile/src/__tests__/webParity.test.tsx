@@ -39,13 +39,12 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
 
   it('lists the web-only screens and builds their web address', () => {
     expect(Object.keys(WEB_ONLY_SCREENS)).toEqual([
-      'BLOCK_BOOK',
       'BLOCK_PHOTO',
     ]);
     expect(needsWebLogin('BLOCK_PHOTO')).toBe(true);
-    expect(needsWebLogin('BLOCK_BOOK')).toBe(false);
-    expect(webScreenUrl('BLOCK_BOOK', 'https://api.example/')).toBe('https://api.example/view/BLOCK_BOOK');
-    expect(webScreenUrl('BLOCK_BOOK', 'not a url')).toBe('');
+    expect(needsWebLogin('MAIN_PAGE')).toBe(false);
+    expect(webScreenUrl('BLOCK_PHOTO', 'https://api.example/')).toBe('https://api.example/view/BLOCK_PHOTO');
+    expect(webScreenUrl('BLOCK_PHOTO', 'not a url')).toBe('');
   });
 
   it('has the web tab order and hides the bar on onboarding steps only', () => {

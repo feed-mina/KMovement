@@ -23,7 +23,6 @@ export const LOGIN_REQUIRED_SCREENS: Record<string, string> = {
 };
 
 export const WEB_ONLY_SCREENS: Record<string, string> = {
-  BLOCK_BOOK: '내 성지 도감',
   BLOCK_PHOTO: '사진으로 블록 만들기',
 };
 
@@ -61,6 +60,9 @@ export const hasDrawableNode = (nodes: ScreenNode[] | null | undefined, componen
 
 /** 앱이 자기 코드로 그리는 블록 기념품 미리보기 (웹의 /view/BLOCK_PREVIEW 와 같은 이름). */
 export const BLOCK_PREVIEW_SCREEN = 'BLOCK_PREVIEW';
+
+/** 내 성지 도감: 성지에서 블록을 받고 모아 본다 (웹의 /view/BLOCK_BOOK 과 같은 이름). */
+export const BLOCK_BOOK_SCREEN = 'BLOCK_BOOK';
 
 export const INTRO_STEPS = ['KRIDE_INTRO1', 'KRIDE_INTRO2', 'KRIDE_INTRO3', 'KRIDE_INTRO4', 'KRIDE_INTRO5'];
 
@@ -106,7 +108,7 @@ export const TABS: TabDef[] = [
     label: '마이',
     icon: '◯',
     screen: 'MY_PAGE',
-    matches: (s) => s === 'MY_PAGE' || s === 'LOGIN_PAGE' || s === 'KPOP_SAVED_ITEMS' || isTripListScreen(s) || s === 'BENEFITS',
+    matches: (s) => s === 'MY_PAGE' || s === 'LOGIN_PAGE' || s === 'KPOP_SAVED_ITEMS' || isTripListScreen(s) || s === 'BENEFITS' || s === BLOCK_BOOK_SCREEN,
   },
 ];
 
