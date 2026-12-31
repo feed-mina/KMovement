@@ -184,9 +184,14 @@ def opened_kakao_map() -> bool:
     adb("logcat", "-c")
     time.sleep(1)
     tap(scroll_to("여기로 길찾기"))
-    time.sleep(5)
-    log = adb("logcat", "-d", timeout=30).stdout.decode("utf-8", "replace")
-    return any("android.intent.action.VIEW" in line and "map.kakao.com" in line for line in log.splitlines())
+    # 느린 가상 휴대폰은 여는 데 4초가 넘게 걸리기도 한다(2026-12-31: 카카오맵이 열렸는데도 5초 뒤 한 번만 읽어 놓쳤다).
+    end = time.time() + 30
+    while time.time() < end:
+        time.sleep(2)
+        log = adb("logcat", "-d", timeout=30).stdout.decode("utf-8", "replace")
+        if any("android.intent.action.VIEW" in line and "map.kakao.com" in line for line in log.splitlines()):
+            return True
+    return False
 
 
 class FakeGps:
