@@ -241,6 +241,11 @@ describe('도감 화면', () => {
     show('tapped-1');
     expect(await screen.findByText(`${place.title}(레드벨벳)에 도착했어요. 블록을 받아 보세요.`)).toBeTruthy();
     expect(screen.getByText('5곳 중 0곳')).toBeTruthy();
+    fireEvent.press(screen.getByText(`${place.title} 블록 받기`));
+    expect(await screen.findByText('위치 확인됨 (성지 150m 안)')).toBeTruthy();
+    fireEvent.press(screen.getByText('닫기'));
+    expect(screen.queryByText(`${place.title} 블록 받기`)).toBeNull();
+    expect(screen.getByText('5곳 중 1곳')).toBeTruthy();
   });
   it('알림은 무엇을 물을지 먼저 알려 준 뒤에 켜고, 끌 수 있다', async () => {
     show();

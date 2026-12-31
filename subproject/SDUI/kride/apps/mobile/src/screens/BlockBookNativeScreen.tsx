@@ -171,6 +171,9 @@ export default function BlockBookNativeScreen({ apiBase, near, onNavigate }: Pro
   const progress = setProgress(shown, blocks);
   const openBlock = open ? blocks.find((block) => block.placeKey === open.placeKey) : undefined;
   const asking = location.status === 'asking';
+  // 지금 서 있는 성지. 칸을 찾아 내려가지 않아도 바로 받게 위치 칸에 단추를 둔다.
+  const left = location.status === 'ok' ? nearestLeft(location, blocks)?.place : undefined;
+  const here = left && slotInfo(left, blocks, visited, location).state === 'available' ? left : undefined;
 
   return (
     <ScrollView className="flex-1 bg-[#fdfbf7]" contentContainerClassName="px-5 pb-32 pt-16">
@@ -190,9 +193,10 @@ export default function BlockBookNativeScreen({ apiBase, near, onNavigate }: Pro
 
           <View className="mt-4 gap-3 rounded-2xl border border-[#f5c2c5] bg-[#fff0f1] px-4 py-4">
             <Text testID="block-where" accessibilityLiveRegion="polite" className="text-sm leading-6 text-gray-900">{locationNote(location, blocks)}</Text>
+            {here ? <TripButton label={`${here.title} 블록 받기`} primary onPress={() => press(here)} /> : null}
             <TripButton
               label={asking ? '확인하는 중…' : location.status === 'idle' ? '내 위치 확인' : '위치 다시 확인'}
-              primary
+              primary={!here}
               onPress={() => (asking ? undefined : void checkLocation())}
             />
           </View>
