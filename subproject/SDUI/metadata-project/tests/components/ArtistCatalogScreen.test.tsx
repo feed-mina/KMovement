@@ -37,11 +37,11 @@ test.each(['9','artist-9'])('detail accepts %s without saved/event actions', asy
     await screen.findByRole('heading',{name:'검증 아티스트'});
     expect(fetch).toHaveBeenCalledWith(`/api/v1/kpop/artists/${ref}?view=profile`,expect.any(Object));
     expect(screen.getByRole('link',{name:'아티스트 목록으로'})).toHaveAttribute('href','/view/KPOP_EXPLORE?q=test&page=2');
-    expect(screen.getByRole('button',{name:'내 아티스트로 저장'})).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'♡ 내 아티스트에 저장'})).toBeInTheDocument();
 });
 test('500 is not 404 and retry recovers using the same conditions', async () => {
     const mock = fetch as jest.Mock;
-    mock.mockReturnValueOnce(response(null,500)).mockReturnValueOnce(response(artist));
+    mock.mockReturnValueOnce(response(null,500)).mockReturnValueOnce(response(artist)).mockReturnValue(response([]));
     render(<ArtistCatalogScreen screenId="KPOP_ARTIST_DETAIL" refId="9"/>);
     expect(await screen.findByRole('alert')).toHaveTextContent('아티스트를 불러오지 못했어요');
     expect(screen.queryByText(/아티스트를 찾을 수 없어요/)).not.toBeInTheDocument();

@@ -316,6 +316,19 @@ export const coverOf = (artist?: string | null): Cover => {
   return COVERS[sum % COVERS.length];
 };
 
+/** 표지 글자 폭: 로마자 한 글자를 1로 본다. 한글은 보통 글꼴로 적어서 더 넓다. */
+const letterWidth = (text: string) => [...text].reduce((sum, letter) => sum + (HANGUL.test(letter) ? 1.75 : 1), 0);
+/** 표지에 적을 이름을 한 줄이나 두 줄로 나눈다. 긴 이름은 두 줄의 길이가 가장 비슷한 빈칸에서 끊는다. */
+export const posterLines = (show: Pick<Show, 'name' | 'nameEn'>): string[] => {
+  const name = show.nameEn ?? show.name;
+  const words = name.split(' ');
+  if (letterWidth(name) <= 9 || words.length < 2) return [name];
+  const halves = words.slice(1).map((_, index) => [words.slice(0, index + 1).join(' '), words.slice(index + 1).join(' ')]);
+  return halves.reduce((best, item) => (posterWidth(item) < posterWidth(best) ? item : best));
+};
+/** 가장 긴 줄의 폭. 글자 크기 = 표지 폭 ÷ (이 값 × 0.56). 짧은 이름이 너무 커지지 않게 5보다 작게 보지 않는다. */
+export const posterWidth = (lines: string[]): number => Math.max(5, ...lines.map(letterWidth));
+
 // ── 목록 걸러 보기 ───────────────────────────────────────────
 export type AreaFilter = '' | 'seoul' | 'capital' | 'busan' | 'other';
 export const areaOf = (region: string): Exclude<AreaFilter, ''> =>

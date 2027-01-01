@@ -33,6 +33,19 @@
     --kride-kakao: #FEE500;
     --kride-kakao-text: #191919;
 
+    /* ── 공연 표지 8색 (2027-01-01 가이드 4단계) ──
+       공식 응원봉 색이 아니라 KRIDE 가 고르는 색. 아티스트마다 한 색을 공연·장소·코스에서 같이 쓴다(lib/kpop/concerts.ts coverOf).
+       앞의 넷은 흰 글자, 뒤의 넷은 검은 글자를 올린다. */
+    --cover-cobalt: #2340FF;
+    --cover-violet: #6B2FE3;
+    --cover-magenta: #D6157F;
+    --cover-forest: #0B6B52;
+    --cover-tangerine: #FF7A1A;
+    --cover-butter: #FFCB2E;
+    --cover-mint: #5FE0B0;
+    --cover-sky: #7CC4FF;
+    --font-poster: "KRIDE Poster", "Arial Narrow", Impact, sans-serif;
+
     /* ── 간격 ── */
     --kride-space-1: 4px;
     --kride-space-2: 8px;
@@ -42,7 +55,8 @@
     --kride-space-6: 24px;
     --kride-space-8: 32px;
 
-    /* ── 라운드 ── */
+    /* ── 라운드 ──
+       새 화면은 세 가지만 쓴다: 작은 칸 sm(8) · 카드와 단추 lg(16) · 알약 pill. md·xl 은 옛 화면용이다. */
     --kride-radius-sm: 8px;
     --kride-radius-md: 12px;
     --kride-radius-lg: 16px;

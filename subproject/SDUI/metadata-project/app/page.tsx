@@ -1,6 +1,7 @@
 import {MotionCard, PastelBackdrop} from '@/components/motion/KrideMotion';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import HomeShows from '@/components/concerts/HomeShows';
 import MarketingNav from '@/components/marketing/MarketingNav';
 import HomeSearch from '@/components/marketing/HomeSearch';
 import HomeAccountStrip from '@/components/marketing/HomeAccountStrip';
@@ -51,6 +52,7 @@ export default function HomePage() {
         <main className={styles.page}>
             <JsonLd data={[websiteJsonLd(), webApplicationJsonLd()]} />
             <MarketingNav />
+            <HomeShows />
             <header className={styles.hero}>
                 <PastelBackdrop />
                 <AmbientVideo className="kride-ambient--hero" {...HOME_HERO_CLIP} />
