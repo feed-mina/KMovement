@@ -2,7 +2,8 @@
 import {useEffect,useState} from 'react';
 import {usePathname,useSearchParams,useRouter} from 'next/navigation';
 type Item={id:number;artistId:number;title?:string;titleKo?:string;name?:string;date?:string};
-export default function ArtistRelated({id,name}:{id:number;name:string}) {
+/** embedded: 아티스트 화면의 탭이 보기를 고르므로 안쪽 단추를 숨긴다. */
+export default function ArtistRelated({id,name,embedded=false}:{id:number;name:string;embedded?:boolean}) {
     const pathname=usePathname(), search=useSearchParams(),router=useRouter();
     const back=pathname+(search.toString()?'?'+search.toString():'');
     const tab=search.get('section')==='products'?'products':'events';
@@ -29,10 +30,10 @@ export default function ArtistRelated({id,name}:{id:number;name:string}) {
     return <section className="artist-related" aria-label={`${name}의 소식과 상품`}>
         <h2>다음에 함께하고 싶은 순간</h2>
         <p className="artist-related-intro">{name}의 소식만 모았어요. 마음에 드는 일정을 찾아보세요.</p>
-        <div className="artist-section-buttons" aria-label="보기 선택">
+        {!embedded&&<div className="artist-section-buttons" aria-label="보기 선택">
             <button aria-pressed={tab==='events'} onClick={()=>setTab('events')}>소식·일정</button>
             <button aria-pressed={tab==='products'} onClick={()=>setTab('products')}>관련 상품</button>
-        </div>
+        </div>}
         <div aria-live="polite" aria-busy={current.state==='loading'}>
             {current.state==='loading'&&<p>소식을 불러오고 있어요…</p>}
             {current.state==='error'&&<div role="alert"><p>소식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p><button onClick={()=>setRetry(x=>x+1)}>다시 시도</button></div>}

@@ -1,6 +1,7 @@
 'use client';
 import {MotionCard} from '@/components/motion/KrideMotion';
 import FanEventFeed from './FanEventFeed';
+import ConcertListScreen from '@/components/concerts/ConcertListScreen';
 import KpopNav from './KpopNav';
 import ArtistReturn from './ArtistReturn';
 import {FormEvent, useEffect, useRef, useState} from 'react';
@@ -86,4 +87,7 @@ export function LegacyEventCatalogScreen({screenId,refId}:ScreenControllerProps)
     </section>;
 }
 
-export default function EventCatalogScreen(props:ScreenControllerProps){return props.screenId==='KPOP_EVENT_DETAIL'?<LegacyEventCatalogScreen {...props}/>:<FanEventFeed/>;}
+/** 나라·날짜·아티스트로 고른 주소면 원래 목록(해외·온라인 포함), 아니면 한국 공연 목록. */
+const FEED_FILTERS=['scope','geography','countryCode','artistId','from','to','page','region'];
+function EventList(){const search=useSearchParams();return FEED_FILTERS.some(name=>search.has(name))?<FanEventFeed/>:<ConcertListScreen/>;}
+export default function EventCatalogScreen(props:ScreenControllerProps){return props.screenId==='KPOP_EVENT_DETAIL'?<LegacyEventCatalogScreen {...props}/>:<EventList/>;}

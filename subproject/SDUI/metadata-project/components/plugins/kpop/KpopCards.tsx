@@ -66,7 +66,7 @@ function isValidHttpsUrl(url: unknown) {
     }
 }
 
-function socialLinks(data?: Record<string, any>): SocialLink[] {
+export function socialLinks(data?: Record<string, any>): SocialLink[] {
     const links: SocialLink[] = [];
     const officialUrl = data?.officialUrl || data?.official_url;
     const instagramUrl = data?.instagramUrl || data?.instagram_url;
@@ -79,6 +79,29 @@ function socialLinks(data?: Record<string, any>): SocialLink[] {
     if (isValidHttpsUrl(xUrl)) links.push({ key: 'x', label: 'X', href: String(xUrl) });
 
     return links;
+}
+
+/** 공식 사이트 · SNS 로 가는 단추. 아티스트 화면의 소식 탭도 같이 쓴다. */
+export function ArtistChannels({ name, links, labels = true }: { name: string; links: SocialLink[]; labels?: boolean }) {
+    if (links.length === 0) return null;
+    return (
+        <div className="kpop-social-links" aria-label={`${name} 공식 및 SNS 링크`}>
+            {links.map((link) => (
+                <a
+                    key={link.key}
+                    className={`kpop-social-link kpop-social-link-${link.key}`}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={`${name} ${link.label}`}
+                    aria-label={`${name} ${link.label} (새 창)`}
+                >
+                    <SocialIcon name={link.key} />
+                    {labels && <span className="kpop-social-label">{link.label}</span>}
+                </a>
+            ))}
+        </div>
+    );
 }
 
 export function KpopArtistCard({ data, meta, onAction, readOnly = false, personalSave = false, variant }: CardProps) {
@@ -136,24 +159,7 @@ export function KpopArtistCard({ data, meta, onAction, readOnly = false, persona
                 {isDetail&&<p>마음에 드는 아티스트와 소식은 내 목록에 차곡차곡 담아요.</p>}
                 {personalSave && data?.id && <SavedToggle kind="artists" itemRef={data.id} guestPrompt savedLabel="내 아티스트로 저장됨" saveLabel="내 아티스트로 저장" />}
                 {isDetail && links.find(link=>link.key==='official') && <a className="artist-official-action" href={links.find(link=>link.key==='official')!.href} target="_blank" rel="noreferrer">공식 소식 보기 ↗</a>}
-                {links.length > 0 && (
-                    <div className="kpop-social-links" aria-label={`${name} 공식 및 SNS 링크`}>
-                        {links.map((link) => (
-                            <a
-                                key={link.key}
-                                className={`kpop-social-link kpop-social-link-${link.key}`}
-                                href={link.href}
-                                target="_blank"
-                                rel="noreferrer"
-                                title={`${name} ${link.label}`}
-                                aria-label={`${name} ${link.label} (새 창)`}
-                            >
-                                <SocialIcon name={link.key} />
-                                {isDetail && <span className="kpop-social-label">{link.label}</span>}
-                            </a>
-                        ))}
-                    </div>
-                )}
+                <ArtistChannels name={String(name)} links={links} labels={isDetail} />
                 {isDetail && links.length === 0 && (
                     <p className="kpop-evidence">등록된 공식 채널이 아직 없습니다.</p>
                 )}

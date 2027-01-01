@@ -68,7 +68,7 @@ export const INTRO_STEPS = ['KRIDE_INTRO1', 'KRIDE_INTRO2', 'KRIDE_INTRO3', 'KRI
 
 export const isLightSurfaceScreen = (sid: string) => INTRO_STEPS.includes(sid);
 
-/** Metadata-drawn K-POP pages that get the web's 아티스트 · 이벤트 · 상품 tabs on top. */
+/** Metadata-drawn K-POP pages that get the web's 아티스트 · 공연·일정 · 상품 tabs on top. */
 const KPOP_TAB_SCREENS: Record<string, 'artists' | 'events' | 'products'> = {
   KPOP_ARTIST_DETAIL: 'artists',
   KPOP_EVENT_DETAIL: 'events',
@@ -83,26 +83,26 @@ export const introStep = (sid: string) => INTRO_STEPS.indexOf(sid) + 1;
 export type TabDef = { key: string; label: string; icon: string; screen: string; matches: (sid: string) => boolean };
 
 /**
- * Same five tabs as the web nav (KrideNav.tsx KRIDE_TABS). "코스 만들기" opens
+ * Same five tabs as the web nav (KrideNav.tsx KRIDE_TABS). "코스" opens
  * ROUTE_PLANNER as on the web; the five onboarding steps are one press further.
  */
 export const TABS: TabDef[] = [
   { key: 'home', label: '홈', icon: '⌂', screen: 'MAIN_PAGE', matches: (s) => s === 'MAIN_PAGE' },
-  { key: 'explore', label: '탐색', icon: '⌕', screen: 'TOUR_EXPLORE', matches: (s) => s === 'TOUR_EXPLORE' },
+  {
+    key: 'kpop',
+    label: '공연',
+    icon: '♪',
+    screen: 'KPOP_EVENTS',
+    matches: (s) => s.startsWith('KPOP_') && s !== 'KPOP_SAVED_ITEMS',
+  },
   {
     key: 'course',
-    label: '코스 만들기',
+    label: '코스',
     icon: '◫',
     screen: 'ROUTE_PLANNER',
     matches: (s) => s === 'ROUTE_PLANNER' || s === 'TRIP_LIVE' || isTravelBotScreen(s) || INTRO_STEPS.includes(s),
   },
-  {
-    key: 'kpop',
-    label: 'K-POP',
-    icon: '♪',
-    screen: 'KPOP_EXPLORE',
-    matches: (s) => s.startsWith('KPOP_') && s !== 'KPOP_SAVED_ITEMS',
-  },
+  { key: 'explore', label: '장소', icon: '◎', screen: 'TOUR_EXPLORE', matches: (s) => s === 'TOUR_EXPLORE' },
   {
     key: 'my',
     label: '마이',

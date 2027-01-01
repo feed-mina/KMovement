@@ -48,7 +48,7 @@ describe('screen policy (2026-12-14 app/web diff guide)', () => {
   });
 
   it('has the web tab order and hides the bar on onboarding steps only', () => {
-    expect(TABS.map((t) => t.label)).toEqual(['홈', '탐색', '코스 만들기', 'K-POP', '마이']);
+    expect(TABS.map((t) => t.label)).toEqual(['홈', '공연', '코스', '장소', '마이']);
     expect(showsTabBar('KRIDE_INTRO3')).toBe(false);
     expect(showsTabBar('MAIN_PAGE')).toBe(true);
     expect(showsTabBar('LOGIN_PAGE')).toBe(true);
@@ -240,7 +240,7 @@ describe('KpopExploreNativeScreen', () => {
     expect(screen.getByText('더 보기 · 8명 남음')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('aespa 상세 보기'));
     expect(onNavigate).toHaveBeenCalledWith('/KPOP_ARTIST_DETAIL?artistId=2');
-    fireEvent.press(screen.getByText('이벤트'));
+    fireEvent.press(screen.getByText('공연·일정'));
     expect(onNavigate).toHaveBeenCalledWith('/KPOP_EVENTS');
   });
 

@@ -9,14 +9,14 @@ jest.mock('next/navigation', () => ({ usePathname: () => mockPath }));
 test.each([
     ['/', '홈'],
     ['/view/MAIN_PAGE', '홈'],
-    ['/view/TOUR_EXPLORE', '탐색'],
-    ['/travel/food/1', '탐색'],
-    ['/view/ROUTE_PLANNER', '코스 만들기'],
-    ['/view/INTRO1', '코스 만들기'],
-    ['/view/FOCUS', '코스 만들기'],
-    ['/view/kpop', 'K-POP'],
-    ['/view/KPOP_PRODUCTS', 'K-POP'],
-    ['/travel/kpop', 'K-POP'],
+    ['/view/TOUR_EXPLORE', '장소'],
+    ['/travel/food/1', '장소'],
+    ['/view/ROUTE_PLANNER', '코스'],
+    ['/view/INTRO1', '코스'],
+    ['/view/FOCUS', '코스'],
+    ['/view/kpop', '공연'],
+    ['/view/KPOP_PRODUCTS', '공연'],
+    ['/travel/kpop', '공연'],
     ['/view/MY_PAGE', '마이'],
     ['/travel/video', '마이'],
     ['/view/LOGIN_PAGE', '마이'],
@@ -50,10 +50,10 @@ test('home tab and brand both go to the single home `/`', () => {
     expect(screen.getByRole('link', { name: 'KRIDE' })).toHaveAttribute('href', '/');
 });
 
-test('"코스 만들기" goes to the route planner and the 5-step wizard is named separately', () => {
+test('"코스" goes to the route planner and the 5-step wizard is named separately', () => {
     mockPath = '/';
     render(<KrideNav />);
-    expect(screen.getByRole('link', { name: '코스 만들기' })).toHaveAttribute('href', '/view/ROUTE_PLANNER');
+    expect(screen.getByRole('link', { name: '코스' })).toHaveAttribute('href', '/view/ROUTE_PLANNER');
     expect(screen.getByRole('link', { name: '아티스트 코스 만들기 (5단계)' })).toHaveAttribute('href', '/view/INTRO1');
 });
 
@@ -61,7 +61,7 @@ test('top-level nav has exactly five tabs plus a more menu', () => {
     mockPath = '/';
     const { container } = render(<KrideNav />);
     const tabs = Array.from(container.querySelectorAll('nav > a')).map((a) => a.textContent);
-    expect(tabs).toEqual(['홈', '탐색', '코스 만들기', 'K-POP', '마이']);
+    expect(tabs).toEqual(['홈', '공연', '코스', '장소', '마이']);
     expect(container.querySelector('details.kride-more summary')).toHaveTextContent('더보기');
 });
 

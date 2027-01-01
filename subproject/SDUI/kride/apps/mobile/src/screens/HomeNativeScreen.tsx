@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSessionStore } from '@kride/core';
+import HomeShows from '../concerts/HomeShows';
 import { useTripGate } from '../components/TripGate';
 import { FEATURED_AREAS, resolveHomeSearch } from '../travelAreas';
 
@@ -104,6 +105,8 @@ export default function HomeNativeScreen({ apiBase, onNavigate }: Props) {
   return (
     <ScrollView className="flex-1 bg-[#fdfbf7]" contentContainerClassName="px-5 pb-16 pt-16" keyboardShouldPersistTaps="handled">
       <Text className="mb-4 text-2xl font-bold text-kride">KRIDE</Text>
+
+      <HomeShows apiBase={apiBase} onNavigate={onNavigate} />
 
       <View className="rounded-3xl bg-[#fff0f1] px-5 pb-6 pt-7">
         <Text className="text-sm font-bold text-[#8b0610]">AI K-컬처 여행 플래너</Text>

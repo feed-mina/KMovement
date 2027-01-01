@@ -17,6 +17,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import concerts_fake
 from screen_tour_android import PKG, adb, bounds_center, cold_start, dump_xml, parse, screen_size, screencap, texts_of, wait_ready
 
 PORT = 8787  # chat_android.py 와 같은 시험용 앱을 쓴다
@@ -65,6 +66,7 @@ coupon_claims: list[dict] = []
 souvenirs: dict[str, dict] = {}  # 계정에 모인 블록 (장소 번호 → 블록)
 requests: list[dict] = []
 kept_trip: dict = {}
+shows_on = False  # 공연 화면을 시험할 때만 한국 공연이 있는 서버가 된다
 
 
 def sent_to(part: str) -> list[dict]:
@@ -86,7 +88,9 @@ class FakeServer(BaseHTTPRequestHandler):
                          "trip_key": self.headers.get("X-Kride-Travel-Trip-Key", "")})
         status = 200
         reply: dict = {"data": []}
-        if "/me/sync-status" in self.path:
+        if shows_on and (found := concerts_fake.reply(self.path)):
+            reply = found
+        elif "/me/sync-status" in self.path:
             reply = {"data": {"protocol": 2}}
         elif "/me/saved-places" in self.path:
             reply = {"data": SAVED}
@@ -305,10 +309,35 @@ def run_block_book(out: Path) -> None:
     screencap(out / "book_09_book.png")
 
 
+def run_concerts(out: Path) -> None:
+    """홈 → 공연 목록 → 아티스트. 공연은 서버에 넣을 자료(V140)와 같다."""
+    global shows_on
+    shows_on = True
+    print("[공연] 홈 맨 위에 내 아티스트의 다음 공연이 나오고, 목록과 아티스트 화면으로 이어진다")
+    cold_start("kride://MAIN_PAGE")
+    wait_text("공연 자세히 보기", 90)
+    time.sleep(3)
+    screencap(out / "show_01_home.png")
+    texts = texts_of(dump_xml())
+    check("내 아티스트" in texts and "TAEYEON CONCERT - F.L.Y. in Seoul" in " ".join(texts), "저장한 아티스트의 공연이 먼저다")
+    cold_start("kride://KPOP_EVENTS")
+    wait_text("이번 주", 90) if concerts_fake.today().weekday() < 5 else wait_text("한국 공연", 90)
+    time.sleep(2)
+    screencap(out / "show_02_list.png")
+    check(any("✓ 공식 공지" in t for t in texts_of(dump_xml())), "줄마다 확인한 곳이 보인다")
+    cold_start(f"kride://KPOP_ARTIST_DETAIL?artistId={concerts_fake.TAEYEON['artistId']}")
+    wait_text("확인된 장소", 90)
+    time.sleep(2)
+    screencap(out / "show_03_artist.png")
+    shows_on = False
+
+
 def run(out: Path) -> None:
     claims = base64.urlsafe_b64encode(json.dumps({"userSqno": 7, "email": "test@example.com"}).encode()).decode().rstrip("=")
     cold_start(f"kride://kakao-callback?accessToken=h.{claims}.s")
     wait_ready()
+
+    run_concerts(out)
 
     print("[0] 저장한 여행이 없으면 여행 화면이 닫혀 있고, 안내 창이 코스 만들기로 이끈다")
     cold_start("kride://MAIN_PAGE")

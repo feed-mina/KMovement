@@ -10,7 +10,7 @@ interface Props {
 
 const TABS = [
     { key: 'artists', label: '아티스트', href: '/view/kpop', active: (path: string) => path === '/view/kpop' || path.includes('ARTIST') || path.includes('EXPLORE') },
-    { key: 'events', label: '이벤트', href: '/view/KPOP_EVENTS', active: (path: string) => path.includes('EVENT') },
+    { key: 'events', label: '공연·일정', href: '/view/KPOP_EVENTS', active: (path: string) => path.includes('EVENT') },
     { key: 'products', label: '상품', href: '/view/KPOP_PRODUCTS', active: (path: string) => path.includes('PRODUCT') },
 ] as const;
 

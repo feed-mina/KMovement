@@ -1,5 +1,5 @@
 import {
-    areaOf, coverOf, COVERS, dayRange, dday, detailLines, groupShows, isHttps, koreaToday, monthsOf, nextRound, parseShowFacts,
+    areaOf, coverOf, COVERS, dayRange, dday, detailLines, groupShows, isHttps, koreaToday, monthsOf, nextRound, parseShowFacts, posterLines, posterWidth,
     priceFrom, priceRange, readAllRows, roundTimes, shortName, showLine, sourceKind, weekdayRange, weekOf, type ShowRow,
 } from '@/lib/kpop/concerts';
 
@@ -109,4 +109,12 @@ test('목록은 끝까지 읽고, 빈 목록이면 한 번만 읽는다', async 
     const empty = jest.fn(async () => ({ items: [], totalCount: 0 }));
     expect(await readAllRows(empty)).toEqual([]);
     expect(empty).toHaveBeenCalledTimes(1);
+});
+
+test('긴 이름은 두 줄로 나누고 짧은 이름은 한 줄로 둔다', () => {
+    expect(posterLines({ name: '태연', nameEn: 'Taeyeon' })).toEqual(['Taeyeon']);
+    expect(posterLines({ name: '정한 × 조슈아', nameEn: 'Jeonghan × Joshua' })).toEqual(['Jeonghan', '× Joshua']);
+    expect(posterLines({ name: '볼빨간사춘기' })).toEqual(['볼빨간사춘기']);
+    expect(posterWidth(['IVE'])).toBe(5);
+    expect(posterWidth(['Jeonghan', '× Joshua'])).toBe(8);
 });

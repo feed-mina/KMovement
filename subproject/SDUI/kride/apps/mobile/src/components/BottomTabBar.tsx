@@ -8,7 +8,7 @@ type Props = {
 };
 
 /**
- * The web's mobile bottom bar (KrideNav, H0): 홈 · 탐색 · 코스 만들기 · K-POP · 마이.
+ * The web's mobile bottom bar (KrideNav, H0): 홈 · 공연 · 코스 · 장소 · 마이.
  * Drawn under the screen stack (not floating), so it never covers a screen's
  * own bottom controls. The onboarding steps hide it for their "다음" button.
  */

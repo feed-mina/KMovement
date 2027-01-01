@@ -13,6 +13,8 @@ import { toAppExternalUrl } from '../src/kakaoLogin';
 import { publicApiOrigin, summarizeMobileFailure } from '../src/mobileDiagnostics';
 import LoginNativeScreen from '../src/screens/LoginNativeScreen';
 import BenefitsNativeScreen from '../src/screens/BenefitsNativeScreen';
+import ArtistNativeScreen from '../src/screens/ArtistNativeScreen';
+import ConcertListNativeScreen from '../src/screens/ConcertListNativeScreen';
 import HomeNativeScreen from '../src/screens/HomeNativeScreen';
 import KpopEventsNativeScreen from '../src/screens/KpopEventsNativeScreen';
 import TourExploreNativeScreen from '../src/screens/TourExploreNativeScreen';
@@ -87,7 +89,7 @@ const normalizeMobileRoute = (rawPath: string) => {
 };
 
 export default function MobileScreen() {
-  const { screenId, artistId, eventId, jobId, region, from, to, q, email, code, returnTo, area, category, near } = useLocalSearchParams<{
+  const { screenId, artistId, eventId, jobId, region, from, to, q, email, code, returnTo, area, category, near, scope } = useLocalSearchParams<{
     screenId: string;
     artistId?: string;
     eventId?: string;
@@ -102,6 +104,7 @@ export default function MobileScreen() {
     area?: string;
     category?: string;
     near?: string;
+    scope?: string;
   }>();
   const router = useRouter();
   // Holds the OPEN_POSTCODE callback while the address modal is up; non-null
@@ -257,6 +260,13 @@ export default function MobileScreen() {
   // too; the metadata versions were a stack of cards, a black box and nothing.
   if (sid === 'MAIN_PAGE') {
     return <HomeNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+  // 한국 공연 목록. 해외·온라인까지 고르는 원래 목록은 ?scope=all 이나 아티스트를 고른 주소로 연다.
+  if (sid === 'KPOP_EVENTS' && !scope && !artistId) {
+    return <ConcertListNativeScreen apiBase={apiBase} onNavigate={(path) => goTo(path)} />;
+  }
+  if (sid === 'KPOP_ARTIST_DETAIL' && artistId) {
+    return <ArtistNativeScreen key={artistId} apiBase={apiBase} artistRef={artistId} onNavigate={(path) => goTo(path)} />;
   }
   if (sid === 'KPOP_EVENTS') {
     return <KpopEventsNativeScreen key={artistId || ''} apiBase={apiBase} initialArtistId={artistId || ''} onNavigate={(path) => goTo(path)} />;
