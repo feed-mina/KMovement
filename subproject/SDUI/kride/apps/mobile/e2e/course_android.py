@@ -331,11 +331,14 @@ def run_concerts(out: Path) -> None:
     screencap(out / "show_03_artist.png")
     event = concerts_fake.TAEYEON["id"]
     cold_start(f"kride://KPOP_EVENT_DETAIL?eventId={event}")
-    wait_text("석촌호수", 90)
-    time.sleep(2)
+    wait_text("이 공연으로 코스 만들기", 90)  # 화면 아래에 붙어 있는 단추
+    time.sleep(3)
     screencap(out / "show_04_detail.png")
-    shown = " ".join(texts_of(dump_xml()))
-    check("에서 확인" in shown and "이 공연으로 코스 만들기" in shown, "확인한 곳과 코스 만들기 단추가 보인다")
+    # 회차가 많은 공연은 확인한 곳과 가까운 장소가 첫 화면 아래에 있다.
+    scroll_to("출처")
+    check("에서 확인" in " ".join(texts_of(dump_xml())), "확인한 곳이 보인다")
+    scroll_to("석촌호수")
+    screencap(out / "show_04_detail_places.png")
     tap(scroll_to("이 공연으로 코스 만들기"))
     wait_text("거꾸로 짠 하루", 60)
     wait_text("KSPO DOME 도착")
@@ -350,7 +353,7 @@ def run_concerts(out: Path) -> None:
     time.sleep(2)
     screencap(out / "show_07_list_en.png")
     cold_start(f"kride://KPOP_EVENT_DETAIL?eventId={event}")
-    wait_text("Ticket", 90)
+    wait_text("days to go", 90)
     time.sleep(2)
     screencap(out / "show_08_detail_en.png")
     check("KRW" in " ".join(texts_of(dump_xml())), "고른 영어가 다시 켜도 남고, 상세의 값도 영어로 나온다")
