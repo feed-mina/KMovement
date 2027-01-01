@@ -54,7 +54,7 @@ describe('RouteScreen — [동선] 기본/AI 코스 토글', () => {
     it('기본은 tour 모드로 TourAPI POI를 불러와 지도를 그린다', async () => {
         render(<RouteScreen screenId="ROUTE_PLANNER" refId={null} />);
         await waitFor(() => expect(screen.getByTestId('route-map')).toBeInTheDocument());
-        expect(fetchRestaurants).toHaveBeenCalledWith({ areaCode: '1', numOfRows: 12, pageNo: 1 });
+        expect(fetchRestaurants).toHaveBeenCalledWith({ areaCode: '1', numOfRows: 40, pageNo: 1 });
         expect(mockedFetch).not.toHaveBeenCalled(); // AI는 아직 호출 안 함
     });
 
@@ -240,7 +240,7 @@ describe('RouteScreen — H5 조건 → 결과', () => {
         await waitFor(() => expect(screen.getByTestId('route-map')).toBeInTheDocument());
         expect(screen.getByRole('group', { name: '지역' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: '부산' }));
-        await waitFor(() => expect(fetchRestaurants).toHaveBeenLastCalledWith({ areaCode: '6', numOfRows: 12, pageNo: 1 }));
+        await waitFor(() => expect(fetchRestaurants).toHaveBeenLastCalledWith({ areaCode: '6', numOfRows: 40, pageNo: 1 }));
         expect(mockedFetch).not.toHaveBeenCalled();
     });
 

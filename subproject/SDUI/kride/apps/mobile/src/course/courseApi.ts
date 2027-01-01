@@ -26,6 +26,9 @@ export type TourCourse = { rows: TourRow[]; fallback: boolean; notice?: HolyNoti
 export const fetchHolyArtists = (apiBase: string): Promise<HolyArtist[]> =>
   fetch(`${apiBase}/api/v1/tour/holy/artists`).then(readData);
 
+/** 기본 코스 candidates: the course keeps the 5 a day packed closest together (courseStops.tourStops). */
+const CANDIDATES = 40;
+
 /**
  * 기본 코스 places. 성지순례 shows the 성지 of the province (of the chosen artist first), like the web.
  * Any other purpose shows 맛집, and when TourAPI has none the 성지 맛집, then any 성지 of the province.
@@ -37,19 +40,19 @@ export const fetchTourCourse = async (apiBase: string, region: string, holy?: { 
   if (holy) {
     if (holy.artist !== null) {
       const mine = await list(`holy?areaCode=${area}&artistId=${holy.artist}`).catch(() => []);
-      if (mine.length > 0) return { rows: mine.slice(0, 12), fallback: false };
+      if (mine.length > 0) return { rows: mine.slice(0, CANDIDATES), fallback: false };
     }
     const places = await list(`holy?areaCode=${area}`).catch(() => []);
-    if (places.length > 0) return { rows: places.slice(0, 12), fallback: false, notice: holy.artist !== null ? 'no-artist-place' : undefined };
+    if (places.length > 0) return { rows: places.slice(0, CANDIDATES), fallback: false, notice: holy.artist !== null ? 'no-artist-place' : undefined };
     notice = 'no-holy-place';
   }
-  const food = await list(`restaurants?areaCode=${area}&numOfRows=12&pageNo=1`).catch(() => []);
+  const food = await list(`restaurants?areaCode=${area}&numOfRows=${CANDIDATES}&pageNo=1`).catch(() => []);
   if (food.length > 0) return { rows: food, fallback: false, notice };
   if (holy) throw new Error('empty');
   const holyFood = await list(`holy?areaCode=${area}&kind=FOOD`).catch(() => []);
   const rows = holyFood.length > 0 ? holyFood : await list(`holy?areaCode=${area}`);
   if (rows.length === 0) throw new Error('empty');
-  return { rows: rows.slice(0, 12), fallback: true };
+  return { rows: rows.slice(0, CANDIDATES), fallback: true };
 };
 
 const HOURS_LIMIT = 30; // what one /visit-hours call answers for
