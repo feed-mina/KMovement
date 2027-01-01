@@ -26,6 +26,7 @@ jest.mock('../../src/sessionStorage', () => ({
 }));
 
 jest.mock('../../src/blocks/useBlockAlert', () => ({ useBlockAlert: jest.fn() }));
+jest.mock('../../src/concerts/useShowAlertPress', () => ({ useShowAlertPress: jest.fn() }));
 
 jest.mock('../../global.css', () => ({}));
 

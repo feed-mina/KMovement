@@ -6,6 +6,7 @@ import {
   dayRange, dday, monthLabel, nextRound, posterLines, posterWidth, priceFrom, roundTimes, SOURCE_LABEL, weekdayRange, type Lang, type Show,
 } from './concerts';
 import type { PlaceStatus } from './places';
+import { nameText, otherLang, TEXT, titleText, venueText } from './showText';
 
 /** "엑소 유닛, 카이·세훈" 이 있으면 그것, 팀과 무대 이름이 다르면 팀 이름. */
 export const actLine = (show: Show) => show.actNote ?? (show.name !== show.artist ? show.artist : '');
@@ -41,13 +42,13 @@ export const PosterNumber = ({ children, size, color = '#111111' }: { children: 
 };
 
 /** 표지 이름. 글자 수에 맞춰 폭을 채운다. inset 은 화면 폭에서 빠지는 여백. */
-export const PosterName = ({ show, artist, inset = 76, max = 93, header = false }: { show: Pick<Show, 'name' | 'nameEn'>; artist?: string | null; inset?: number; max?: number; header?: boolean }) => {
+export const PosterName = ({ show, artist, inset = 76, max = 93, header = false, lang = 'ko' }: { show: Pick<Show, 'name' | 'nameEn'>; artist?: string | null; inset?: number; max?: number; header?: boolean; lang?: Lang }) => {
   const { width } = useWindowDimensions();
   const poster = usePoster(900);
   const lines = posterLines(show);
   const size = Math.min(max, Math.floor((width - inset) / (posterWidth(lines) * 0.53)));
   return (
-    <View accessible accessibilityRole={header ? 'header' : 'text'} accessibilityLabel={show.name}>
+    <View accessible accessibilityRole={header ? 'header' : 'text'} accessibilityLabel={nameText(show, lang)}>
       {lines.map((line) => (
         <Text key={line} allowFontScaling={false} numberOfLines={1} style={[show.nameEn ? poster : { fontWeight: '800' }, { fontSize: size, lineHeight: size * 1.02, color: coverColors(artist).on, includeFontPadding: false }]}>
           {line.toUpperCase()}
@@ -65,6 +66,13 @@ export const DdayChip = ({ artist, label }: { artist?: string | null; label: str
     </View>
   );
 };
+
+/** 공연 목록과 상세의 말을 바꾸는 단추. */
+export const LangChip = ({ lang, onChange }: { lang: Lang; onChange: (lang: Lang) => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={lang === 'ko' ? 'Read in English' : '한국어로 보기'} className="min-h-11 justify-center rounded-full border border-gray-300 bg-white px-4" onPress={() => onChange(otherLang(lang))}>
+    <Text className="text-sm font-semibold text-gray-900">{TEXT[lang].other}</Text>
+  </Pressable>
+);
 
 /** 엄지로 누르는 큰 단추. */
 export const BigButton = ({ label, onPress, line = false, disabled = false }: { label: string; onPress: () => void; line?: boolean; disabled?: boolean }) => (
@@ -98,8 +106,6 @@ export const Note = ({ children, action }: { children: string; action?: ReactNod
   </View>
 );
 
-const title = (show: Show, lang: Lang) => (lang === 'en' && show.titleEn) || show.title;
-const name = (show: Show, lang: Lang) => (lang === 'en' && show.nameEn) || show.name;
 
 /** 공연 목록의 한 줄: 왼쪽 색 칸에 날짜, 오른쪽에 이름·공연장·가격·확인한 곳. */
 export const ShowRowTicket = ({ show, lang = 'ko', onOpen }: { show: Show; lang?: Lang; onOpen: () => void }) => {
@@ -108,7 +114,7 @@ export const ShowRowTicket = ({ show, lang = 'ko', onOpen }: { show: Show; lang?
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name(show, lang)}, ${monthLabel(show.rounds[0].date, lang)} ${days}, ${show.venue}, ${priceFrom(show, lang)}`}
+      accessibilityLabel={`${nameText(show, lang)}, ${monthLabel(show.rounds[0].date, lang)} ${days}, ${venueText(show.venue, lang)}, ${priceFrom(show, lang)}`}
       className="mb-2.5 min-h-[88px] flex-row overflow-hidden rounded-2xl border border-gray-200 bg-white"
       onPress={onOpen}
     >
@@ -117,8 +123,8 @@ export const ShowRowTicket = ({ show, lang = 'ko', onOpen }: { show: Show; lang?
         <Text className="text-xs font-bold" style={{ color: on }}>{`${monthLabel(show.rounds[0].date, lang)} ${weekdayRange(show.rounds, lang)}`}</Text>
       </CoverBox>
       <View className="flex-1 justify-center gap-0.5 border-l border-dashed border-gray-300 py-2.5 pl-4 pr-3">
-        <Text className="text-base font-extrabold text-gray-900" numberOfLines={1}>{name(show, lang)}</Text>
-        <Text className="text-[13px] text-gray-600" numberOfLines={1}>{[title(show, lang), show.venue].filter(Boolean).join(' · ')}</Text>
+        <Text className="text-base font-extrabold text-gray-900" numberOfLines={1}>{nameText(show, lang)}</Text>
+        <Text className="text-[13px] text-gray-600" numberOfLines={1}>{[titleText(show, lang), show.venue && venueText(show.venue, lang)].filter(Boolean).join(' · ')}</Text>
         <View className="mt-0.5 flex-row items-center justify-between gap-2">
           <Text className="flex-1 text-[12.5px] text-gray-700" numberOfLines={1}>{priceFrom(show, lang)}</Text>
           {show.source ? <Text className={`text-[12.5px] font-bold ${show.source === 'reference' ? 'text-[#8a4b00]' : 'text-[#166534]'}`}>{`${show.source === 'reference' ? '' : '✓ '}${SOURCE_LABEL[lang][show.source]}`}</Text> : null}

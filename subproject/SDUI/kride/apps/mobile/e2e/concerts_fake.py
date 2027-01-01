@@ -25,7 +25,7 @@ def today() -> date:
 
 
 def read_shows() -> list[dict]:
-    found = ROW.findall(SEED.read_text(encoding="utf-8"))
+    found = [tuple(value.replace("''", "'") for value in row) for row in ROW.findall(SEED.read_text(encoding="utf-8"))]
     first = min(date.fromisoformat(row[5]) for row in found)
     weeks = 0
     while first + timedelta(weeks=weeks) <= today():

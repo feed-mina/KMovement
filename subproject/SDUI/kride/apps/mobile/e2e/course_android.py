@@ -344,6 +344,18 @@ def run_concerts(out: Path) -> None:
     check(any("확인된 장소" in t for t in texts_of(dump_xml())), "코스에 확인된 장소가 들어 있다")
     scroll_to("막차 정보 없음")
     screencap(out / "show_06_course_end.png")
+    cold_start("kride://KPOP_EVENTS")
+    tap(scroll_to("Read in English"))
+    wait_text("K-pop concerts in Korea", 30)
+    time.sleep(2)
+    screencap(out / "show_07_list_en.png")
+    cold_start(f"kride://KPOP_EVENT_DETAIL?eventId={event}")
+    wait_text("Ticket", 90)
+    time.sleep(2)
+    screencap(out / "show_08_detail_en.png")
+    check("KRW" in " ".join(texts_of(dump_xml())), "고른 영어가 다시 켜도 남고, 상세의 값도 영어로 나온다")
+    tap(scroll_to("한국어로 보기"))
+    wait_text("이 공연으로 코스 만들기", 30)
     shows_on = False
 
 

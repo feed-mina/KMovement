@@ -1,7 +1,9 @@
 import {MotionCard, PastelBackdrop} from '@/components/motion/KrideMotion';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import ConcertDay from '@/components/concerts/ConcertDay';
 import HomeShows from '@/components/concerts/HomeShows';
+import { AuthProvider } from '@/context/AuthContext';
 import MarketingNav from '@/components/marketing/MarketingNav';
 import HomeSearch from '@/components/marketing/HomeSearch';
 import HomeAccountStrip from '@/components/marketing/HomeAccountStrip';
@@ -49,9 +51,11 @@ export default function HomePage() {
         .filter((area): area is (typeof foodAreas)[number] => Boolean(area));
 
     return (
+        <AuthProvider>
         <main className={styles.page}>
             <JsonLd data={[websiteJsonLd(), webApplicationJsonLd()]} />
             <MarketingNav />
+            <ConcertDay />
             <HomeShows />
             <header className={styles.hero}>
                 <PastelBackdrop />
@@ -119,5 +123,6 @@ export default function HomePage() {
             <MainPopupAd />
             <footer className={styles.footer}>© KRIDE · AI K-컬처 여행 플래너</footer>
         </main>
+        </AuthProvider>
     );
 }
