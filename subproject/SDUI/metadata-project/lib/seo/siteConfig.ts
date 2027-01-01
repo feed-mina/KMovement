@@ -42,5 +42,5 @@ export function isPublicMarketingPath(pathname?: string | null) {
     if (!pathname) return false;
     // Private video needs the app authentication provider, unlike public travel guides.
     if (pathname === '/travel/video' || pathname.startsWith('/travel/video/')) return false;
-    return pathname === '/' || pathname.startsWith('/travel/');
+    return pathname === '/' || pathname.startsWith('/travel/') || /^(?:\/en)?\/(?:concerts|artists)(?:\/|$)/.test(pathname);
 }

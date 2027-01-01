@@ -12,6 +12,7 @@ import { directionsUrl, type Venue } from '@/lib/kpop/venues';
 import { shortAddress } from './artistPlaces';
 import Icon from './Icon';
 import PackList from './PackList';
+import SaleCalendarLink from './SaleCalendarLink';
 import { useShow, useSpots } from './showData';
 import { actLine, courseHref, coverClass, detailHref, PlaceRow, PosterName } from './ShowParts';
 
@@ -55,7 +56,7 @@ function Detail({ show, eventId, today, back }: { show: Show; eventId: number; t
         <section className={`page-wrap cx cx-detail ${coverClass(show.artist)}`} aria-label={`${show.name} 공연 상세`}>
             <ArtistReturn />
             <header className="cx-detail__hero cx-cover">
-                <div className="cx-ticket__top"><Link className="cx-artist__back" href={back}><Icon name="back" />공연 목록으로</Link><SavedToggle kind="events" itemRef={eventId} guestPrompt saveLabel="♡ 저장" savedLabel="♥ 저장됨" /></div>
+                <div className="cx-ticket__top"><span className="cx-hero-links"><Link className="cx-artist__back" href={back}><Icon name="back" />공연 목록으로</Link><Link className="cx-artist__back" href={`/en/concerts/${show.id}`} hrefLang="en" lang="en"><Icon name="globe" size={17} />English</Link></span><SavedToggle kind="events" itemRef={eventId} guestPrompt saveLabel="♡ 저장" savedLabel="♥ 저장됨" /></div>
                 <div className="cx-ticket__name">
                     <span className="cx-dday">{dday(round.date, today)}</span>
                     <PosterName show={show} as="h1" max={92} />
@@ -78,6 +79,7 @@ function Detail({ show, eventId, today, back }: { show: Show; eventId: number; t
             {show.source
                 ? <p className={`cx-trust cx-trust--${show.source}`}>{show.source !== 'reference' && <Icon name="check" size={16} />}<span>{SOURCE_LABEL.ko[show.source]}에서 확인{show.checkedOn && `, ${show.checkedOn.slice(0, 4)}년 ${shortDay(show.checkedOn)}`}</span><SourceLink url={show.sourceUrl} description={`확인처 ${SOURCE_LABEL.ko[show.source]}`} /></p>
                 : <p className="cx-trust cx-trust--reference">확인한 곳을 아직 적지 못했어요.</p>}
+            <SaleCalendarLink show={show} />
             <div className="cx-tabs" role="tablist" aria-label="공연 정보">
                 {TABS.map(([key, label]) => <button key={key} id={`show-tab-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls="show-panel" onClick={() => setTab(key)}>{label}</button>)}
             </div>
@@ -91,7 +93,7 @@ function Detail({ show, eventId, today, back }: { show: Show; eventId: number; t
                 </>)}
                 {tab === 'go' && <WayThere venue={venue} show={show} />}
                 {tab === 'back' && <WayBack venue={venue} />}
-                {tab === 'pack' && <PackList eventId={show.id} />}
+                {tab === 'pack' && <PackList eventId={round.id} />}
             </div>
             <div className="cx-buy">
                 <p><b>{priceFrom(show)}</b>{seller}</p>
