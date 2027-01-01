@@ -66,7 +66,7 @@ export function LegacyEventCatalogScreen({screenId,refId}:ScreenControllerProps)
         <KpopNav/><ArtistReturn/><p className="kpop-eyebrow">K-POP · 이벤트</p><h1>{detail?'이벤트 상세':'이벤트 일정 찾기'}</h1>
         <p>로그인 없이 검수된 일정을 확인해요. 이벤트와 연결 아티스트가 모두 공개 승인된 일정만 보여요.</p>
         <p>날짜는 한국 시간(Asia/Seoul) 기준이에요. {current.today?`서버 기준 오늘: ${current.today}. `:''}시작일과 종료일을 모두 포함하며, 시작일을 비우면 오늘부터 찾아요.</p>
-        <p>‘종료된 일정’은 행사 날짜가 지난 뜻이에요. 오늘 행사의 실제 종료 시각은 공식 안내를 확인해 주세요.</p>
+        <p>‘종료된 일정’은 행사 날짜가 지난 뜻이에요. 오늘 행사의 실제 종료 시각은 주최 측 안내를 확인해 주세요.</p>
         {detail?<a href={feedBack||LIST+(filterKey?'?'+filterKey:'')}>이벤트 목록으로</a>:<form onSubmit={apply} noValidate className="event-filters" aria-label="이벤트 조건">
             {(['from','to','region'] as const).map(name=><label key={name} htmlFor={'event-'+name}>{name==='from'?'시작일':name==='to'?'종료일':'지역'}
                 <input id={'event-'+name} type={name==='region'?'text':'date'} value={draft[name]} maxLength={name==='region'?100:undefined} placeholder={name==='region'?'예: 서울 (지역명 일치)':undefined} onChange={e=>{setDraft(v=>({...v,[name]:e.target.value}));setInputError('');}} aria-describedby="event-input-help"/>

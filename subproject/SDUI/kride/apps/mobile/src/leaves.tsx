@@ -3,6 +3,7 @@ import { Image, Linking, Pressable, Text, View } from 'react-native';
 import { authFetch, type SduiLeafProps } from '@kride/core';
 import ArtistPhoto from './components/ArtistPhoto';
 import { useToned } from './tone';
+import { detailLines, sourceKind, SOURCE_LABEL } from './concerts/concerts';
 
 /**
  * Mobile display leaves (P4, 1st pass) — direct RN ports of the web atoms.
@@ -323,7 +324,9 @@ export const EventCardLeaf: React.FC<SduiLeafProps> = ({ data, meta, onAction, a
         <Text className="mt-2 text-sm font-semibold text-neutral-700">종료된 일정 · 행사 날짜 지남</Text>
       ) : null}
       {isDetail && data?.description ? (
-        <Text className="mt-2 text-sm leading-5 text-neutral-700">{String(data.description)}</Text>
+        <View className="mt-2 gap-1">
+          {detailLines(String(data.description)).map((line) => <Text key={line} className="text-sm leading-5 text-neutral-700">{line}</Text>)}
+        </View>
       ) : null}
       {isDetail && sourceUrl ? (
         <Pressable
@@ -332,7 +335,7 @@ export const EventCardLeaf: React.FC<SduiLeafProps> = ({ data, meta, onAction, a
           className="mt-2 min-h-12 justify-center"
           onPress={() => void Linking.openURL(sourceUrl)}
         >
-          <Text className="font-semibold text-kride">일정 출처 확인</Text>
+          <Text className="font-semibold text-kride">{`${SOURCE_LABEL.ko[sourceKind(sourceUrl, data?.description) ?? 'reference']} 열기`}</Text>
         </Pressable>
       ) : null}
       <Text className="mt-2 text-xs text-neutral-500" numberOfLines={2}>

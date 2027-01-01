@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { authFetch } from '@kride/core';
 import ArtistPhoto from '../components/ArtistPhoto';
 import KpopTabs from '../components/KpopTabs';
+import { isHttps, showLine, sourceKind, SOURCE_LABEL } from '../concerts/concerts';
 
 const POLICY = 'fan-events-v1';
 /** Faces shown before "+N". The feed lists every artist; drawing them all at once is slow on a phone. */
@@ -17,6 +18,8 @@ type FanEvent = {
   region?: string;
   venue?: string;
   geography?: string;
+  officialUrl?: string;
+  description?: string;
 };
 type Feed = {
   items: FanEvent[];
@@ -152,6 +155,7 @@ const EventRow = ({ event, apiBase, onOpen }: { event: FanEvent; apiBase: string
             <Text className="text-sm text-gray-600" numberOfLines={1}>
               {[event.region, event.venue].filter(Boolean).join(' · ') || '장소 확인 중'}
             </Text>
+            <Text className="text-xs text-gray-600" numberOfLines={2}>{showLine(event.description) || '시간과 가격은 확인 중이에요.'}</Text>
           </View>
         </Pressable>
         <Pressable
@@ -164,6 +168,16 @@ const EventRow = ({ event, apiBase, onOpen }: { event: FanEvent; apiBase: string
           <Text className="text-xl text-kride">{saved ? '♥' : '♡'}</Text>
         </Pressable>
       </View>
+      {isHttps(event.officialUrl) ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`${title} ${SOURCE_LABEL.ko[sourceKind(event.officialUrl, event.description) ?? 'reference']} 열기`}
+          className="mt-1 min-h-11 justify-center self-start pr-4"
+          onPress={() => void Linking.openURL(event.officialUrl!)}
+        >
+          <Text className="text-sm font-semibold text-kride">{`${SOURCE_LABEL.ko[sourceKind(event.officialUrl, event.description) ?? 'reference']} ↗`}</Text>
+        </Pressable>
+      ) : null}
       {message ? <Text accessibilityLiveRegion="polite" className="mt-2 text-xs text-gray-700">{message}</Text> : null}
     </View>
   );
