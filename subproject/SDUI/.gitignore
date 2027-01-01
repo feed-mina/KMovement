@@ -57,6 +57,7 @@ video.webm
 *.png
 !metadata-project/public/icons/*.png
 !metadata-project/public/screenshots/*.png
+!kride/apps/mobile/assets/images/*.png
 .last-run.json
 
 # Build artifacts

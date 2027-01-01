@@ -6,6 +6,7 @@
     "version": "0.3.18",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
     "plugins": [
       "expo-router",
       [
@@ -47,7 +48,11 @@
     },
     "android": {
       "package": "com.kride.mobile",
-      "versionCode": 23
+      "versionCode": 24,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#162A52"
+      }
     },
     "extra": {
       "router": {
