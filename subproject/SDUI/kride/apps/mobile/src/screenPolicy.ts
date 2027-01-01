@@ -100,7 +100,7 @@ export const TABS: TabDef[] = [
     label: '코스',
     icon: '◫',
     screen: 'ROUTE_PLANNER',
-    matches: (s) => s === 'ROUTE_PLANNER' || s === 'TRIP_LIVE' || isTravelBotScreen(s) || INTRO_STEPS.includes(s),
+    matches: (s) => s === 'ROUTE_PLANNER' || s === 'SHOW_COURSE' || s === 'TRIP_LIVE' || isTravelBotScreen(s) || INTRO_STEPS.includes(s),
   },
   { key: 'explore', label: '장소', icon: '◎', screen: 'TOUR_EXPLORE', matches: (s) => s === 'TOUR_EXPLORE' },
   {

@@ -135,6 +135,23 @@ class TourServiceHolyTest {
     }
 
     @Test
+    @DisplayName("확정 근거가 있는 장소만 verified=true, 확정 근거 조회가 실패하면 모름(null)")
+    void holyMarksVerifiedOnlyWithEvidence() {
+        TourPoi sure = holy("holy-v", "성지V", "BTS");
+        sure.setPoiSqno(20L);
+        TourPoi unknown = holy("holy-w", "성지W", "BTS");
+        unknown.setPoiSqno(21L);
+        when(tourPoiRepository.findHolyPoisByRegion(
+                eq("TOURAPI"), eq("APPROVED"), isNull(), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(List.of(sure, unknown));
+        when(tourPoiRepository.findVerifiedPoiSqnos(any())).thenReturn(List.of(20L))
+                .thenThrow(new RuntimeException("no table"));
+
+        assertThat(tourService.getHolyPois()).extracting(HolyPoiDto::verified).containsExactly(true, false);
+        assertThat(tourService.getHolyPois()).extracting(HolyPoiDto::verified).containsExactly((Boolean) null, null);
+    }
+
+    @Test
     @DisplayName("근거 상태 조회가 실패해도 성지 목록은 표시 없이 돌려준다")
     void holyIgnoresEvidenceLookupFailure() {
         TourPoi poi = holy("holy-p", "성지P", "SEVENTEEN");

@@ -45,6 +45,7 @@ describe('홈 맨 위의 공연', () => {
         expect(ticket).toHaveTextContent('1월15–16');
         expect(ticket).toHaveTextContent('금 19:00, 토 19:00');
         expect(within(ticket).getByRole('link', { name: '공연 자세히 보기' })).toHaveAttribute('href', '/view/KPOP_EVENT_DETAIL/1');
+        expect(within(ticket).getByRole('link', { name: '이 공연으로 코스 만들기' })).toHaveAttribute('href', '/view/SHOW_COURSE/1');
         expect(screen.getByRole('heading', { name: '1월 한국 공연 2건' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /정한 × 조슈아/ })).toHaveAttribute('href', '/view/KPOP_EVENT_DETAIL/3');
     });

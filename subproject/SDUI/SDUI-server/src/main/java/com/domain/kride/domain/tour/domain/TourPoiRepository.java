@@ -141,6 +141,14 @@ public interface TourPoiRepository extends JpaRepository<TourPoi, Long> {
             """, nativeQuery = true)
     List<Object[]> findEvidenceBadges(@Param("poiSqnos") java.util.Collection<Long> poiSqnos);
 
+    /** 유효한 확정(VERIFIED) 근거가 있는 장소 번호. 아티스트는 가리지 않는다. */
+    @Query(value = """
+            SELECT DISTINCT e.poi_sqno FROM artist_place_evidence e
+            WHERE e.poi_sqno IN (:poiSqnos) AND e.status = 'VERIFIED'
+              AND e.verified_at <= now() AND e.review_by > now()
+            """, nativeQuery = true)
+    List<Number> findVerifiedPoiSqnos(@Param("poiSqnos") java.util.Collection<Long> poiSqnos);
+
     /**
      * 작품/아티스트(:contentSqno) 화면용 — 그 콘텐츠에 연결된 아티스트의 근거만 본다.
      * 같은 장소가 다른 아티스트로 PENDING이어도(예: 광안리해수욕장=ATEEZ) 이 화면에는 표시하지 않는다.

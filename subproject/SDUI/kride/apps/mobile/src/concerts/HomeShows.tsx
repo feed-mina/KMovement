@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSessionStore } from '@kride/core';
-import { monthLabel, monthsOf, shortName } from './concerts';
+import { monthLabel, monthsOf, nextRound, shortName } from './concerts';
 import { coverColors } from './covers';
 import { BigButton, Chip, MiniTicket, ShowTicket } from './ShowParts';
 import { useShows } from './useShows';
@@ -33,6 +33,7 @@ export default function HomeShows({ apiBase, onNavigate }: { apiBase: string; on
   const { shows, today } = all;
   const mineNext = shows.find((show) => followed.has(show.artistId));
   const hero = (picked !== null && shows.find((show) => show.artistId === picked)) || mineNext || shows[0];
+  const round = nextRound(hero, today);
   const month = monthsOf(shows, today)[0];
   const others = shows.filter((show) => show.id !== hero.id).slice(0, 8);
   return (
@@ -42,7 +43,12 @@ export default function HomeShows({ apiBase, onNavigate }: { apiBase: string; on
         {artists.map((artist) => <Chip key={artist.id} label={artist.name} dot={coverColors(artist.name).bg} on={picked === artist.id} onPress={() => setPicked(artist.id)} />)}
         <Chip label="추가" onPress={() => onNavigate('/KPOP_EXPLORE')} />
       </ScrollView>
-      <ShowTicket show={hero} today={today} action={<BigButton label="공연 자세히 보기" onPress={() => onNavigate(showDetailPath(hero.id))} />} />
+      <ShowTicket show={hero} today={today} action={(
+        <View className="gap-1">
+          <BigButton label="이 공연으로 코스 만들기" onPress={() => onNavigate(`/SHOW_COURSE?eventId=${round.id}`)} />
+          <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center" onPress={() => onNavigate(showDetailPath(round.id))}><Text className="text-sm font-semibold text-gray-700">공연 자세히 보기</Text></Pressable>
+        </View>
+      )} />
       <View className="mb-2 mt-6 flex-row items-center justify-between">
         <Text accessibilityRole="header" className="text-lg font-extrabold text-gray-900">{`${monthLabel(`${month.key}-01`)} 한국 공연 `}<Text className="text-kride">{`${month.count}건`}</Text></Text>
         <Pressable accessibilityRole="button" accessibilityLabel="한국 공연 모두 보기" className="min-h-11 justify-center" onPress={() => onNavigate('/KPOP_EVENTS')}><Text className="text-sm font-semibold text-gray-600">모두 보기</Text></Pressable>
