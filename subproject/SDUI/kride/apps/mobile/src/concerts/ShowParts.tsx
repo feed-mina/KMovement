@@ -7,6 +7,9 @@ import {
 } from './concerts';
 import type { PlaceStatus } from './places';
 
+/** "엑소 유닛, 카이·세훈" 이 있으면 그것, 팀과 무대 이름이 다르면 팀 이름. */
+export const actLine = (show: Show) => show.actNote ?? (show.name !== show.artist ? show.artist : '');
+
 /** 표지 글꼴 Big Shoulders (SIL OFL 1.1, assets/fonts). 아직 못 읽었으면 휴대폰 글꼴을 굵게 쓴다. */
 const usePoster = (weight: 800 | 900) => {
   const [loaded] = useFonts({

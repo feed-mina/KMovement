@@ -24,7 +24,7 @@ export const KRIDE_TABS: Destination[] = [
         icon: icon(<><path d="M3 11.5 12 4l9 7.5" /><path d="M5 10v10h14V10" /></>) },
     { label: '공연', href: '/view/KPOP_EVENTS', active: isKpop,
         icon: icon(<><path d="M3 8a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2a2 2 0 0 0 0 4v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-4z" /><path d="M9 7v10" /></>) },
-    { label: '코스', href: '/view/ROUTE_PLANNER', active: (p) => p === '/view/ROUTE_PLANNER' || isCourseWizard(p),
+    { label: '코스', href: '/view/ROUTE_PLANNER', active: (p) => p === '/view/ROUTE_PLANNER' || p.startsWith('/view/SHOW_COURSE') || isCourseWizard(p),
         icon: icon(<><circle cx="6" cy="18" r="2.4" /><circle cx="18" cy="6" r="2.4" /><path d="M8.4 18H15a3.5 3.5 0 0 0 0-7H9a3 3 0 0 1 0-5h6.6" /></>) },
     { label: '장소', href: '/view/TOUR_EXPLORE', active: (p) => p.startsWith('/view/TOUR_EXPLORE') || p.startsWith('/travel/food') || p.startsWith('/view/CONTENT'),
         icon: icon(<><path d="M12 21c4.5-4.6 7-8 7-11a7 7 0 0 0-14 0c0 3 2.5 6.4 7 11z" /><circle cx="12" cy="10" r="2.5" /></>) },

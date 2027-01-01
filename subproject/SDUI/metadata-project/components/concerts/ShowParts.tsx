@@ -13,6 +13,7 @@ export const coverClass = (artist?: string | null) => `cx-c cx-c--${coverOf(arti
 export const showTitle = (show: Show, lang: Lang = 'ko') => (lang === 'en' && show.titleEn) || show.title;
 export const showName = (show: Show, lang: Lang = 'ko') => (lang === 'en' && show.nameEn) || show.name;
 export const detailHref = (id: number) => `/view/KPOP_EVENT_DETAIL/${id}`;
+export const courseHref = (id: number) => `/view/SHOW_COURSE/${id}`;
 /** "엑소 유닛, 카이·세훈" 이 있으면 그것, 팀과 무대 이름이 다르면 팀 이름. */
 export const actLine = (show: Show) => show.actNote ?? (show.name !== show.artist ? show.artist : '');
 

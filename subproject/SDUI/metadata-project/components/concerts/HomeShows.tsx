@@ -5,7 +5,7 @@ import { AuthContext } from '@/context/AuthContext';
 import { SavedToggle } from '@/components/plugins/kpop/PersonalSaved';
 import { monthLabel, monthsOf, nextRound, shortName } from '@/lib/kpop/concerts';
 import Icon, { type IconName } from './Icon';
-import { coverClass, detailHref, MiniTicket, ShowTicket } from './ShowParts';
+import { courseHref, coverClass, detailHref, MiniTicket, ShowTicket } from './ShowParts';
 import { useShows } from './useShows';
 
 const SHORTCUTS: Array<{ href: string; icon: IconName; label: string }> = [
@@ -38,6 +38,7 @@ export default function HomeShows() {
     const { today, shows } = all;
     const mineNext = shows.find((show) => followed.has(show.artistId));
     const hero = (picked !== null && shows.find((show) => show.artistId === picked)) || mineNext || shows[0];
+    const round = nextRound(hero, today);
     const month = monthsOf(shows, today)[0];
     const others = shows.filter((show) => show.id !== hero.id && nextRound(show, today).date >= today).slice(0, 8);
 
@@ -56,7 +57,7 @@ export default function HomeShows() {
                     </div>
                     <ShowTicket show={hero} today={today}
                         save={<SavedToggle key={hero.id} kind="events" itemRef={hero.id} guestPrompt saveLabel="♡ 저장" savedLabel="♥ 저장됨" />}
-                        action={<Link className="cx-btn" href={detailHref(hero.id)}>공연 자세히 보기</Link>} />
+                        action={<><Link className="cx-btn" href={courseHref(round.id)}>이 공연으로 코스 만들기</Link><Link className="cx-more" href={detailHref(round.id)}>공연 자세히 보기</Link></>} />
                 </div>
                 <div className="cx-home__side">
                     <div className="cx-head"><h2>{monthLabel(`${month.key}-01`)} 한국 공연 <em>{month.count}건</em></h2><Link href="/view/KPOP_EVENTS">모두 보기</Link></div>

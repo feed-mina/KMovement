@@ -310,7 +310,7 @@ def run_block_book(out: Path) -> None:
 
 
 def run_concerts(out: Path) -> None:
-    """홈 → 공연 목록 → 아티스트. 공연은 서버에 넣을 자료(V140)와 같다."""
+    """홈 → 공연 목록 → 아티스트 → 공연 상세 → 거꾸로 짠 하루. 공연은 서버에 넣을 자료(V140)와 같다."""
     global shows_on
     shows_on = True
     print("[공연] 홈 맨 위에 내 아티스트의 다음 공연이 나오고, 목록과 아티스트 화면으로 이어진다")
@@ -329,6 +329,21 @@ def run_concerts(out: Path) -> None:
     wait_text("확인된 장소", 90)
     time.sleep(2)
     screencap(out / "show_03_artist.png")
+    event = concerts_fake.TAEYEON["id"]
+    cold_start(f"kride://KPOP_EVENT_DETAIL?eventId={event}")
+    wait_text("석촌호수", 90)
+    time.sleep(2)
+    screencap(out / "show_04_detail.png")
+    shown = " ".join(texts_of(dump_xml()))
+    check("에서 확인" in shown and "이 공연으로 코스 만들기" in shown, "확인한 곳과 코스 만들기 단추가 보인다")
+    tap(scroll_to("이 공연으로 코스 만들기"))
+    wait_text("거꾸로 짠 하루", 60)
+    wait_text("KSPO DOME 도착")
+    time.sleep(2)
+    screencap(out / "show_05_course.png")
+    check(any("확인된 장소" in t for t in texts_of(dump_xml())), "코스에 확인된 장소가 들어 있다")
+    scroll_to("막차 정보 없음")
+    screencap(out / "show_06_course_end.png")
     shows_on = False
 
 

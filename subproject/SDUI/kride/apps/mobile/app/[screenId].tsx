@@ -15,6 +15,8 @@ import LoginNativeScreen from '../src/screens/LoginNativeScreen';
 import BenefitsNativeScreen from '../src/screens/BenefitsNativeScreen';
 import ArtistNativeScreen from '../src/screens/ArtistNativeScreen';
 import ConcertListNativeScreen from '../src/screens/ConcertListNativeScreen';
+import ShowCourseNativeScreen from '../src/screens/ShowCourseNativeScreen';
+import ShowDetailNativeScreen from '../src/screens/ShowDetailNativeScreen';
 import HomeNativeScreen from '../src/screens/HomeNativeScreen';
 import KpopEventsNativeScreen from '../src/screens/KpopEventsNativeScreen';
 import TourExploreNativeScreen from '../src/screens/TourExploreNativeScreen';
@@ -110,6 +112,8 @@ export default function MobileScreen() {
   // Holds the OPEN_POSTCODE callback while the address modal is up; non-null
   // doubles as the modal's visibility flag.
   const [postcodeApply, setPostcodeApply] = useState<((result: PostcodeResult) => void) | null>(null);
+  // 한국 공연이 아니라서 원래 상세 화면으로 보여 줄 일정 번호.
+  const [abroadEvent, setAbroadEvent] = useState('');
   const sid = screenId ?? 'MAIN_PAGE';
   const apiBase = resolveRuntimeConfig({ apiBase: process.env.EXPO_PUBLIC_API_BASE }).apiBase;
   const addressApiBase = process.env.EXPO_PUBLIC_ADDRESS_API_BASE ?? apiBase;
@@ -176,6 +180,7 @@ export default function MobileScreen() {
     },
     [router],
   );
+  const goBack = () => { if (router.canGoBack()) router.back(); else goHome(); };
   const goHome = () => router.navigate('/MAIN_PAGE' as never);
 
   // Pages the web draws with its own code and the app has no version of yet:
@@ -267,6 +272,13 @@ export default function MobileScreen() {
   }
   if (sid === 'KPOP_ARTIST_DETAIL' && artistId) {
     return <ArtistNativeScreen key={artistId} apiBase={apiBase} artistRef={artistId} onNavigate={(path) => goTo(path)} />;
+  }
+  if (sid === 'KPOP_EVENT_DETAIL' && eventId && abroadEvent !== eventId) {
+    return <ShowDetailNativeScreen key={eventId} apiBase={apiBase} eventId={Number(eventId) || undefined} onNavigate={goTo} onBack={goBack} onAbroad={() => setAbroadEvent(eventId)} />;
+  }
+  // 공연에서 거꾸로 짠 하루.
+  if (sid === 'SHOW_COURSE') {
+    return <ShowCourseNativeScreen key={eventId} apiBase={apiBase} eventId={Number(eventId) || undefined} onNavigate={(path) => goTo(path)} onBack={goBack} />;
   }
   if (sid === 'KPOP_EVENTS') {
     return <KpopEventsNativeScreen key={artistId || ''} apiBase={apiBase} initialArtistId={artistId || ''} onNavigate={(path) => goTo(path)} />;

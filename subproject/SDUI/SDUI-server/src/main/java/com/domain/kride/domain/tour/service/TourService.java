@@ -113,8 +113,10 @@ public class TourService {
                 .findHolyPoisByRegion(SOURCE_TOURAPI, REVIEW_APPROVED, areaCode, sigunguCode,
                         sigunguName, contentSqno, kind, PageRequest.of(0, HOLY_MAX_RESULTS));
         java.util.Map<Long, String> badges = evidenceBadges(rows, contentSqno);
+        java.util.Set<Long> verified = verifiedPois(rows);
         List<HolyPoiDto> pois = rows.stream()
-                .map(p -> HolyPoiDto.from(p, p.getPoiSqno() == null ? null : badges.get(p.getPoiSqno())))
+                .map(p -> HolyPoiDto.from(p, p.getPoiSqno() == null ? null : badges.get(p.getPoiSqno()),
+                        verified == null || p.getPoiSqno() == null ? null : verified.contains(p.getPoiSqno())))
                 .toList();
         log.info("[TourService] 성지 POI 조회 - area={}, sigungu={}, sigunguName={}, content={}, kind={}, {}건",
                 areaCode, sigunguCode, sigunguName, contentSqno, kind, pois.size());
@@ -153,6 +155,20 @@ public class TourService {
         return badgeMap(rows, ids -> contentSqno == null
                 ? tourPoiRepository.findEvidenceBadges(ids)
                 : tourPoiRepository.findEvidenceBadgesForContent(ids, contentSqno));
+    }
+
+    /** 확정 근거가 있는 장소 번호. 조회가 실패하면 null(모름)이고 목록은 그대로 보여준다. */
+    private java.util.Set<Long> verifiedPois(List<TourPoi> rows) {
+        List<Long> ids = rows.stream().map(TourPoi::getPoiSqno).filter(java.util.Objects::nonNull).toList();
+        if (ids.isEmpty()) return java.util.Set.of();
+        try {
+            List<Number> found = tourPoiRepository.findVerifiedPoiSqnos(ids);
+            return found == null ? java.util.Set.of()
+                    : found.stream().map(Number::longValue).collect(java.util.stream.Collectors.toSet());
+        } catch (RuntimeException e) {
+            log.warn("[TourService] 확정 근거 조회 실패 - 표시 없이 진행: {}", e.getMessage());
+            return null;
+        }
     }
 
     private java.util.Map<Long, String> badgeMap(List<TourPoi> rows,
