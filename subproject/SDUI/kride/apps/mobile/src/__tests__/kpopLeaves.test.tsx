@@ -158,7 +158,7 @@ describe('K-POP mobile cards', () => {
     expect(detail.queryByText('상세 보기')).toBeNull();
     expect(detail.getByText('행사 설명')).toBeTruthy();
     expect(detail.getByText('종료된 일정 · 행사 날짜 지남')).toBeTruthy();
-    expect(detail.getByText('일정 출처 확인')).toBeTruthy();
+    expect(detail.getByText('참고 글 열기')).toBeTruthy();
     detail.unmount();
 
     const onAction = jest.fn();

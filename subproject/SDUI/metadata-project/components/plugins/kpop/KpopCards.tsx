@@ -5,6 +5,8 @@ import { SavedToggle } from './PersonalSaved';
 import { MotionSaveButton } from '@/components/motion/KrideMotion';
 import ArtistMedia from './ArtistMedia';
 import ArtistRelated from './ArtistRelated';
+import SourceLink from './SourceLink';
+import { detailLines } from '@/lib/kpop/concerts';
 
 type CardProps = {
     /** compact: 아티스트 카탈로그 그리드용 (벤치마킹 H6) — 사진·이름·저장·상세만 */
@@ -223,8 +225,8 @@ export function KpopEventCard({ data, meta, onAction, readOnly = false, personal
                 <h3 id={titleId}>{title}</h3>
                 {data?.ended === true && <p className="event-ended">종료된 일정 · 행사 날짜 지남</p>}
                 <p>{[data?.region, data?.venue, data?.date].filter(Boolean).join(' · ') || '장소와 일정 확인 중'}</p>
-                {isDetail && data?.description && <p>{String(data.description)}</p>}
-                {isValidHttpsUrl(data?.officialUrl) && <a href={String(data?.officialUrl)} target="_blank" rel="noopener noreferrer">일정 출처 확인 (새 창)</a>}
+                {isDetail && detailLines(data?.description).map((line) => <p key={line}>{line}</p>)}
+                <SourceLink url={data?.officialUrl} description={data?.description} />
                 <p className="kpop-evidence">출처에는 언론·참고 자료가 포함될 수 있어요. 최신 일정은 주최 측 안내와 대조해 주세요.</p>
                 <div className="kpop-card-actions">
                     {!isDetail && (
