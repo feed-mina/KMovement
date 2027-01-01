@@ -156,7 +156,7 @@ const koreaToday = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString()
 const EVENTS_SHOWN = 5;
 
 /** Channels and events the artist detail API already returns; the web's detail page shows them too. */
-const ArtistDetailBody: React.FC<Pick<SduiLeafProps, 'data' | 'meta' | 'onAction'>> = ({ data, meta, onAction }) => {
+export const ArtistDetailBody: React.FC<Pick<SduiLeafProps, 'data' | 'meta' | 'onAction'>> = ({ data, meta, onAction }) => {
   const [showAll, setShowAll] = useState(false);
   const name = String(kpopName(data));
   const channels = artistChannels(data);

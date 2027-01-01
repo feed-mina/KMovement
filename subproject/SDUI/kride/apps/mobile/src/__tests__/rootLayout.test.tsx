@@ -41,18 +41,18 @@ describe('RootLayout', () => {
 
   it('shows the same five tabs as the web and opens a tab screen', () => {
     const screen = render(<RootLayout />);
-    for (const label of ['홈', '탐색', '코스 만들기', 'K-POP', '마이']) {
+    for (const label of ['홈', '공연', '코스', '장소', '마이']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     expect(screen.getByLabelText('홈').props.accessibilityState).toEqual({ selected: true });
-    fireEvent.press(screen.getByLabelText('K-POP'));
-    expect(mockNavigate).toHaveBeenCalledWith('/KPOP_EXPLORE');
+    fireEvent.press(screen.getByLabelText('공연'));
+    expect(mockNavigate).toHaveBeenCalledWith('/KPOP_EVENTS');
   });
 
   it('marks the K-POP tab on K-POP screens', () => {
     mockPath = '/KPOP_EVENTS';
     const screen = render(<RootLayout />);
-    expect(screen.getByLabelText('K-POP').props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByLabelText('공연').props.accessibilityState).toEqual({ selected: true });
   });
 
   it('hides the tab bar on the onboarding steps', () => {

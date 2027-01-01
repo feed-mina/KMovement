@@ -70,7 +70,8 @@ describe('HomeNativeScreen', () => {
   it('leaves the plain note in place when a count cannot be read', async () => {
     const mock = serve(() => answer(null, { status: 500 }));
     render(<HomeNativeScreen apiBase={API} onNavigate={jest.fn()} />);
-    await waitFor(() => expect(mock).toHaveBeenCalledTimes(2));
+    // 공연 티켓 한 번, 타일의 수 두 번
+    await waitFor(() => expect(mock).toHaveBeenCalledTimes(3));
     expect(screen.getByText('공식 채널 모음')).toBeTruthy();
   });
 });

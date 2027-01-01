@@ -4,7 +4,7 @@ export type KpopTabKey = 'artists' | 'events' | 'products';
 
 const TABS: Array<{ key: KpopTabKey; label: string; path: string }> = [
   { key: 'artists', label: '아티스트', path: '/KPOP_EXPLORE' },
-  { key: 'events', label: '이벤트', path: '/KPOP_EVENTS' },
+  { key: 'events', label: '공연·일정', path: '/KPOP_EVENTS' },
   { key: 'products', label: '상품', path: '/KPOP_PRODUCTS' },
 ];
 
@@ -17,7 +17,7 @@ type Props = {
   onNavigate: (path: string) => void;
 };
 
-/** The web's KpopNav (H6): 아티스트 · 이벤트 · 상품, on every K-POP screen. */
+/** The web's KpopNav (H6): 아티스트 · 공연·일정 · 상품, on every K-POP screen. */
 export default function KpopTabs({ selected, count, selectedOpensList = false, onNavigate }: Props) {
   return (
     <View testID="kpop-tabs" className="mb-5 flex-row border-b border-gray-200" accessibilityRole="tablist">

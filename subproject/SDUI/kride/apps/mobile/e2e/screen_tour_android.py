@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 
 # 주소에 값이 있어야 열리는 상세 화면(앱만). (화면ID, 주소 값, 설명, 자료가 오면 보이는 글자)
 DETAIL_SCREENS = [
-    ("KPOP_ARTIST_DETAIL", "artistId=bts", "아티스트 상세", "공식 채널"),
+    ("KPOP_ARTIST_DETAIL", "artistId=bts", "아티스트 상세", "다음 한국 공연"),
     ("ROUTE_PLANNER", "from=saved", "코스 만들기 · 저장한 장소(로그인 전)", "로그인하면 저장한 장소로"),
     ("ROUTE_PLANNER", "from=ai", "코스 만들기 · AI 코스 조건", "방문 날짜"),
 ]

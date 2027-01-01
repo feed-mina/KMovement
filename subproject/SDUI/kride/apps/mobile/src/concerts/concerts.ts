@@ -326,7 +326,7 @@ export const posterLines = (show: Pick<Show, 'name' | 'nameEn'>): string[] => {
   const halves = words.slice(1).map((_, index) => [words.slice(0, index + 1).join(' '), words.slice(index + 1).join(' ')]);
   return halves.reduce((best, item) => (posterWidth(item) < posterWidth(best) ? item : best));
 };
-/** 가장 긴 줄의 폭. 글자 크기 = 표지 폭 ÷ (이 값 × 0.56). 짧은 이름이 너무 커지지 않게 5보다 작게 보지 않는다. */
+/** 가장 긴 줄의 폭. 글자 크기 = 표지 폭 ÷ (이 값 × 0.53). 짧은 이름이 너무 커지지 않게 5보다 작게 보지 않는다. */
 export const posterWidth = (lines: string[]): number => Math.max(5, ...lines.map(letterWidth));
 
 // ── 목록 걸러 보기 ───────────────────────────────────────────
@@ -342,6 +342,18 @@ export const monthsOf = (shows: Show[], today: string): Array<{ key: string; cou
     count.set(key, (count.get(key) ?? 0) + 1);
   }
   return [...count].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => ({ key, count: value }));
+};
+
+/** 목록을 주마다 나눈다. 주는 아직 안 지난 첫 회로 정한다. */
+export const groupByWeek = (shows: Show[], today: string, lang: Lang = 'ko') => {
+  const weeks: Array<{ key: string; label: string; shows: Show[] }> = [];
+  for (const show of [...shows].sort((a, b) => nextRound(a, today).date.localeCompare(nextRound(b, today).date))) {
+    const week = weekOf(nextRound(show, today).date, today, lang);
+    const last = weeks[weeks.length - 1];
+    if (last?.key === week.key) last.shows.push(show);
+    else weeks.push({ ...week, shows: [show] });
+  }
+  return weeks;
 };
 
 /** 한 쪽에 12줄씩 오는 목록을 끝까지 받는다. 줄이 아주 많아도 MAX_PAGES 에서 멈춘다. */
