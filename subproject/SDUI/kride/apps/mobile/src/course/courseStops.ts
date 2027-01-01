@@ -48,19 +48,45 @@ export const orderByNearest = <T extends Point>(places: T[]): T[] => {
 
 export type TourRow = { contentId?: string; title: string; addr?: string; mapX?: number; mapY?: number };
 
-export const tourStops = (rows: TourRow[]): GeoStop[] =>
-  orderByNearest(
-    rows
-      .map((row, index) => ({
-        id: row.contentId ?? `poi-${index}`,
-        name: row.title,
-        address: text(row.addr),
-        lat: number(row.mapY),
-        lng: number(row.mapX),
-        day: 1,
-      }))
-      .filter(hasPoint),
-  );
+/** The count places packed closest together: the seed whose count-1 nearest neighbours are nearest (web pickCompactCluster). */
+export const pickCompact = <T extends Point>(places: T[], count: number): T[] => {
+  if (places.length <= count) return [...places];
+  let best: T[] = [];
+  let bestCost = Infinity;
+  places.forEach((seed) => {
+    const near = places.map((p) => ({ p, d: roughDistance(seed, p) })).sort((a, b) => a.d - b.d).slice(0, count);
+    const cost = near.reduce((sum, n) => sum + Math.sqrt(n.d), 0);
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = near.map((n) => n.p);
+    }
+  });
+  return best;
+};
+
+/** 기본 코스 size: 5 places a day, like the web (당일치기 5, 1박2일 10). */
+export const PLACES_PER_DAY = 5;
+export const courseDays = (duration?: string) => (duration === '1박2일' ? 2 : 1);
+
+/**
+ * 기본 코스 stops: the days×5 places packed closest together, in the nearest order, split day by day.
+ * The first 12 rows as they came spread over a whole city ("25시간", 2027-01-01).
+ */
+export const tourStops = (rows: TourRow[], days = 1): GeoStop[] => {
+  const points = rows
+    .map((row, index) => ({
+      id: row.contentId ?? `poi-${index}`,
+      name: row.title,
+      address: text(row.addr),
+      lat: number(row.mapY),
+      lng: number(row.mapX),
+      day: 1,
+    }))
+    .filter(hasPoint);
+  const n = Math.max(1, Math.floor(days));
+  const ordered = orderByNearest(pickCompact(points, n * PLACES_PER_DAY));
+  return ordered.map((stop, i) => ({ ...stop, day: Math.min(n, Math.floor((i * n) / ordered.length) + 1) }));
+};
 
 const SLOTS: Array<[string, string]> = [['morning', '오전'], ['afternoon', '오후'], ['evening', '저녁']];
 
@@ -96,9 +122,12 @@ export const groupByDay = (stops: CourseStop[]) => {
 
 /** Total distance and rough time: 45 minutes a stop and 15 minutes a km, the web's routeSummary. */
 export const summarize = (stops: CourseStop[]) => {
-  const points = stops.filter(hasPoint);
+  // Day by day: the night between two days is not a leg to walk or drive.
   let km = 0;
-  for (let i = 1; i < points.length; i += 1) km += haversineKm(points[i - 1], points[i]);
+  groupByDay(stops).forEach(({ stops: day }) => {
+    const points = day.filter(hasPoint);
+    for (let i = 1; i < points.length; i += 1) km += haversineKm(points[i - 1], points[i]);
+  });
   const rounded = Math.round(km * 10) / 10;
   const minutes = Math.round(stops.length * 45 + rounded * 15);
   const hours = Math.floor(minutes / 60);

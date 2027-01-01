@@ -79,3 +79,42 @@ describe('orderByNearestNeighbor — 하루 동선 정렬', () => {
         expect(data.markers.map((m) => m.index)).toEqual([0, 1, 2, 3]);
     });
 });
+
+describe('기본 코스 기간 — 당일치기 5곳, 1박2일 10곳을 날짜별로', () => {
+    // 강남 근처에 10곳, 멀리(인천·수원) 흩어진 3곳.
+    const near = Array.from({ length: 10 }, (_, i) => ({
+        contentId: `n${i}`, title: `가까운 ${i}`, mapX: 127.02 + i * 0.003, mapY: 37.5 + (i % 3) * 0.002,
+    }));
+    const far = [
+        { contentId: 'f1', title: '인천', mapX: 126.6, mapY: 37.45 },
+        { contentId: 'f2', title: '수원', mapX: 127.0, mapY: 37.26 },
+        { contentId: 'f3', title: '의정부', mapX: 127.03, mapY: 37.74 },
+    ];
+    const pois = [far[0], ...near.slice(0, 5), far[1], ...near.slice(5), far[2]] as any;
+
+    it('당일치기는 가까이 모인 5곳만 Day 1 로 고른다', () => {
+        const data = tourPoisToRouteMapData(pois, { days: 1, perDay: 5 });
+        expect(data.markers).toHaveLength(5);
+        expect(data.markers.every((m) => m.day === 1)).toBe(true);
+        expect(data.markers.some((m) => m.id.startsWith('f'))).toBe(false);
+    });
+
+    it('1박2일은 10곳을 Day 1·Day 2 로 5곳씩 나눈다', () => {
+        const data = tourPoisToRouteMapData(pois, { days: 2, perDay: 5 });
+        expect(data.markers).toHaveLength(10);
+        expect(data.markers.filter((m) => m.day === 1)).toHaveLength(5);
+        expect(data.markers.filter((m) => m.day === 2)).toHaveLength(5);
+        expect(data.markers.some((m) => m.id.startsWith('f'))).toBe(false);
+    });
+
+    it('곳이 모자라면 날마다 고르게 나눈다', () => {
+        const data = tourPoisToRouteMapData(near.slice(0, 7) as any, { days: 2, perDay: 5 });
+        expect(data.markers.map((m) => m.day)).toEqual([1, 1, 1, 1, 2, 2, 2]);
+    });
+
+    it('shape 없이 부르면 예전처럼 전부, day 없이', () => {
+        const data = tourPoisToRouteMapData(pois);
+        expect(data.markers).toHaveLength(13);
+        expect(data.markers[0].day).toBeUndefined();
+    });
+});

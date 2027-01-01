@@ -15,7 +15,7 @@ import {
   type AiProblem,
 } from '../course/aiCourse';
 import { fetchHolyArtists, fetchTourCourse, type HolyArtist, type HolyNotice } from '../course/courseApi';
-import { aiStops, tourStops, type CourseStop } from '../course/courseStops';
+import { aiStops, courseDays, tourStops, type CourseStop } from '../course/courseStops';
 import { upcomingDates } from '../course/dates';
 import { Button, Choice, ChoiceRow, Panel } from '../course/ui';
 import { TRAVEL_AREAS } from '../travelAreas';
@@ -84,13 +84,13 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
   }, [apiBase, wantsArtists]);
   useEffect(() => {
     // Coming back from another mode keeps the course that is already there.
-    const asked = holyCourse ? `${region}|성지|${artist ?? ''}` : region;
+    const asked = `${holyCourse ? `${region}|성지|${artist ?? ''}` : region}|${duration}`;
     if (mode !== 'tour' || tourFor.current === asked) return undefined;
     let active = true;
     setTour({ status: 'loading' });
     fetchTourCourse(apiBase, region, holyCourse ? { artist } : undefined)
       .then(({ rows, fallback, notice }) => {
-        const stops = tourStops(rows);
+        const stops = tourStops(rows, courseDays(duration));
         if (!active) return;
         tourFor.current = stops.length > 0 ? asked : '';
         setTour(stops.length > 0 ? { status: 'ready', stops, fallback, notice } : { status: 'error' });
@@ -101,7 +101,7 @@ export default function RoutePlannerNativeScreen({ apiBase, initialMode, onNavig
     return () => {
       active = false;
     };
-  }, [apiBase, mode, region, tourTry, holyCourse, artist]);
+  }, [apiBase, mode, region, tourTry, holyCourse, artist, duration]);
 
   const [ai, setAi] = useState<Ai>({ status: 'idle' });
   const aiRequest = useRef<AbortController | null>(null);

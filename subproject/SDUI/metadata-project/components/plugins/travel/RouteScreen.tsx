@@ -44,6 +44,10 @@ const REGION_CODES: Record<string, string> = {
 const HOLY_PURPOSE = '성지순례';
 const PURPOSES = [HOLY_PURPOSE, '맛집투어', '자연·힐링'];
 const DURATIONS = ['당일치기', '1박2일'];
+/** 기본 코스: 하루에 들를 곳 수와, 가까운 곳을 고를 후보 수. */
+const PLACES_PER_DAY = 5;
+const CANDIDATE_COUNT = 40;
+const courseDays = (duration: string) => (duration === '1박2일' ? 2 : 1);
 const SLOT_LABEL: Record<string, string> = { morning: '오전', afternoon: '오후', evening: '저녁' };
 
 /** 구간 이동 한 줄 (벤치마킹 H5): estimateMinutes 와 같은 15분/km 기준. 1.5km 까지는 도보로 적는다. */
@@ -136,7 +140,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
         const areaCode = REGION_CODES[region] ?? '1';
         // 맛집 코스: TourAPI 실패 또는 빈 목록이면 같은 지역 성지 맛집, 일반 성지 순으로 조회한다.
         const loadRestaurantCourse = async (holyKnownEmpty: boolean) => {
-            const restaurants = await fetchRestaurants({ areaCode, numOfRows: 12, pageNo: 1 }).catch(() => []);
+            const restaurants = await fetchRestaurants({ areaCode, numOfRows: CANDIDATE_COUNT, pageNo: 1 }).catch(() => []);
             if (!alive) return;
             if (restaurants.length > 0) {
                 setPois(restaurants);
@@ -148,7 +152,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
             const places = food.length > 0 ? food : await fetchHolyPois({ areaCode });
             if (!alive) return;
             if (places.length === 0) throw new Error('empty');
-            setPois(places.slice(0, 12));
+            setPois(places.slice(0, CANDIDATE_COUNT));
             setTourFallback(true);
         };
         const loadHolyCourse = async () => {
@@ -156,14 +160,14 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                 const mine = await fetchHolyPois({ areaCode, artistId }).catch(() => []);
                 if (!alive) return;
                 if (mine.length > 0) {
-                    setPois(mine.slice(0, 12));
+                    setPois(mine.slice(0, CANDIDATE_COUNT));
                     return;
                 }
             }
             const holy = await fetchHolyPois({ areaCode }).catch(() => []);
             if (!alive) return;
             if (holy.length > 0) {
-                setPois(holy.slice(0, 12));
+                setPois(holy.slice(0, CANDIDATE_COUNT));
                 if (artistId !== null) setHolyNotice('no-artist-place');
                 return;
             }
@@ -185,7 +189,7 @@ export default function RouteScreen(_props: ScreenControllerProps) {
         return () => { alive = false; };
     }, []);
 
-    const tourData = useMemo(() => tourPoisToRouteMapData(pois), [pois]);
+    const tourData = useMemo(() => tourPoisToRouteMapData(pois, { days: courseDays(duration), perDay: PLACES_PER_DAY }), [pois, duration]);
     const aiRouteData = useMemo(() => (aiData ? normalizeRouteMapData(aiData) : null), [aiData]);
     const mapData = mode === 'ai' ? aiRouteData : tourData;
     const markers = useMemo(() => mapData?.markers ?? [], [mapData]);
@@ -402,8 +406,8 @@ export default function RouteScreen(_props: ScreenControllerProps) {
                     {markers.length > 0 && (
                         <div className="route-summary">
                             <SummaryCard value={String(markers.length)} label="방문지" accent />
-                            <SummaryCard value={formatMinutes(estimateMinutes(markers))} label="예상 소요" />
-                            <SummaryCard value={`${routeDistanceKm(markers)}km`} label="이동 거리" />
+                            <SummaryCard value={formatMinutes(dayGroups.reduce((sum, g) => sum + estimateMinutes(g.markers), 0))} label={dayGroups.length > 1 ? `예상 소요 · ${dayGroups.length}일 합계` : '예상 소요'} />
+                            <SummaryCard value={`${Math.round(dayGroups.reduce((sum, g) => sum + routeDistanceKm(g.markers), 0) * 10) / 10}km`} label="이동 거리" />
                         </div>
                     )}
 
