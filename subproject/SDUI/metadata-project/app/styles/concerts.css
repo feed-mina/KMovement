@@ -16,7 +16,7 @@
 .cx-cover::before{background:currentColor;opacity:.9;-webkit-mask:url("/img/concert-seats.svg") right top/390px auto no-repeat;mask:url("/img/concert-seats.svg") right top/390px auto no-repeat}
 .cx-cover::after{background:radial-gradient(115% 105% at 0 100%,var(--c) 22%,transparent 66%)}
 .cx-name{container-type:inline-size;margin:0;font-family:var(--font-poster);font-weight:900;text-transform:uppercase;line-height:.86;letter-spacing:-.005em;color:inherit}
-.cx-name>span{display:block;white-space:nowrap;font-size:min(var(--max),calc(100cqw / (var(--w) * .56)))}
+.cx-name>span{display:block;white-space:nowrap;font-size:min(var(--max),calc(100cqw / (var(--w) * .53)))}
 .cx-name--ko{font-family:inherit;font-weight:800;letter-spacing:-.04em;line-height:1.05}
 .cx-dday{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:var(--kride-radius-pill);background:var(--on);color:var(--c);font-weight:800;font-size:13px}
 .cx-c--tangerine .cx-dday,.cx-c--butter .cx-dday,.cx-c--mint .cx-dday,.cx-c--sky .cx-dday{color:#fff}

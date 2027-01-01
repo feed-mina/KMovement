@@ -3,25 +3,13 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import KpopNav from '@/components/plugins/kpop/KpopNav';
 import ArtistReturn from '@/components/plugins/kpop/ArtistReturn';
-import { areaOf, monthLabel, monthsOf, nextRound, weekOf, type AreaFilter, type Show } from '@/lib/kpop/concerts';
+import { areaOf, groupByWeek, monthLabel, monthsOf, nextRound, type AreaFilter } from '@/lib/kpop/concerts';
 import { detailHref, ShowRowTicket } from './ShowParts';
 import { useShows } from './useShows';
 
 const AREAS: Array<[Exclude<AreaFilter, ''>, string]> = [['seoul', '서울'], ['capital', '인천·경기'], ['busan', '부산'], ['other', '그 밖의 지역']];
 /** 해외·온라인까지 나라와 날짜로 고르는 원래 목록. */
 export const ALL_EVENTS = '/view/KPOP_EVENTS?scope=all';
-
-/** 목록을 주마다 나눈다. 주는 아직 안 지난 첫 회로 정한다. */
-export const groupByWeek = (shows: Show[], today: string) => {
-    const weeks: Array<{ key: string; label: string; shows: Show[] }> = [];
-    for (const show of [...shows].sort((a, b) => nextRound(a, today).date.localeCompare(nextRound(b, today).date))) {
-        const week = weekOf(nextRound(show, today).date, today);
-        const last = weeks[weeks.length - 1];
-        if (last?.key === week.key) last.shows.push(show);
-        else weeks.push({ ...week, shows: [show] });
-    }
-    return weeks;
-};
 
 /** 공연 목록 (2027-01-01 가이드 4단계, 시안 2번): 고르기 칸 없이 첫 화면부터 공연이 보인다. */
 export default function ConcertListScreen() {
