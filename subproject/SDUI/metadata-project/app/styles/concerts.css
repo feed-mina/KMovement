@@ -178,7 +178,9 @@
 .cx-public__bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1120px;margin:0 auto;padding:8px 20px}
 .cx-public__brand{display:inline-flex;align-items:center;min-height:44px;font-size:22px;font-weight:800;color:var(--semantic-accent);text-decoration:none}
 .cx-public__lang{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 15px;border:1px solid var(--border-hair);border-radius:var(--kride-radius-pill);background:var(--surface-card);color:var(--text-strong);font-size:14px;font-weight:600;text-decoration:none}
-.cx-public .cx-list h1{margin:8px 0 6px;font-size:28px;letter-spacing:-.02em;line-height:1.25}
+/* 앱 틀(kride-site-content) 밖이라 좌우 여백과 폭을 스스로 정한다. */
+.cx-public>main{box-sizing:border-box;width:100%;max-width:1120px;margin:0 auto;padding:4px 20px 48px}
+.cx-public .cx-list h1{margin:8px 0 6px;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
 .cx .cx-public__intro{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--kride-text-sub)}
 .cx-public [lang=en],.cx-public[lang=en]{word-break:normal}
 .cx-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px}
