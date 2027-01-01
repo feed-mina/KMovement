@@ -293,6 +293,8 @@ def tour_saved_heart(out: Path, w: int, h: int) -> dict:
     bar = "저장한 1곳으로 코스 만들기"
     files: list[str] = []
 
+    EXPLORE = "kride://TOUR_EXPLORE?category=HOLY"
+
     def shot(name: str) -> None:
         screencap(out / name)
         files.append(name)
@@ -310,7 +312,9 @@ def tour_saved_heart(out: Path, w: int, h: int) -> dict:
     def scroll() -> None:
         swipe_up(w, h)
 
-    cold_start("kride://TOUR_EXPLORE")
+    # 성지 목록(우리 DB)에서 ♡를 누른다. 기본 탭인 맛집은 TourAPI 를 실시간으로 불러서
+    # 그날 사용량이 다 차거나 TourAPI 가 느리면 목록이 비어 이 시험이 장소 저장과 상관없이 떨어진다.
+    cold_start(EXPLORE)
     wait_ready()
     heart = wait_for(button(" 저장"), timeout=60, on_miss=scroll)
     if not heart:
@@ -324,7 +328,7 @@ def tour_saved_heart(out: Path, w: int, h: int) -> dict:
     shot("heart_1_saved.png")
     time.sleep(2)
 
-    cold_start("kride://TOUR_EXPLORE")
+    cold_start(EXPLORE)
     if not wait_for(lambda xml: bar in xml, timeout=60):
         shot("heart_2_lost.png")
         return result("lost_after_restart", place)
