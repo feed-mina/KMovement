@@ -1,5 +1,4 @@
-import { priceRange, weekday } from '@/lib/kpop/concerts';
-import { shortDay } from '@/lib/kpop/showText';
+import { priceRange, shortDay, weekday } from '@/lib/kpop/concerts';
 import type { Diff, FormRound, Run, SaleOpen, ShowForm, ShowItem, SourceCode } from '@/services/adminShowService';
 
 /** 관리자 화면 "공연 확인"의 규칙. 화면도 요청도 모르는 순수한 함수만 둔다. */

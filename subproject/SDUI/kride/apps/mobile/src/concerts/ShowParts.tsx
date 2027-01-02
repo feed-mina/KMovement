@@ -5,8 +5,8 @@ import { coverColors } from './covers';
 import {
   dayRange, dday, monthLabel, nextRound, posterLines, posterWidth, priceFrom, roundTimes, SOURCE_LABEL, weekdayRange, type Lang, type Show,
 } from './concerts';
-import type { PlaceStatus } from './places';
-import { KOPIS_SOURCE, nameText, otherLang, TEXT, titleText, venueText } from './showText';
+import type { SpotStatus } from './showCourse';
+import { KOPIS_SOURCE, nameText, STATUS_TEXT, TEXT, titleText, venueText } from './showText';
 
 /** "엑소 유닛, 카이·세훈" 이 있으면 그것, 팀과 무대 이름이 다르면 팀 이름. */
 export const actLine = (show: Show) => show.actNote ?? (show.name !== show.artist ? show.artist : '');
@@ -66,13 +66,6 @@ export const DdayChip = ({ artist, label }: { artist?: string | null; label: str
     </View>
   );
 };
-
-/** 공연 목록과 상세의 말을 바꾸는 단추. */
-export const LangChip = ({ lang, onChange }: { lang: Lang; onChange: (lang: Lang) => void }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={lang === 'ko' ? 'Read in English' : '한국어로 보기'} className="min-h-11 justify-center rounded-full border border-gray-300 bg-white px-4" onPress={() => onChange(otherLang(lang))}>
-    <Text className="text-sm font-semibold text-gray-900">{TEXT[lang].other}</Text>
-  </Pressable>
-);
 
 /** 엄지로 누르는 큰 단추. */
 export const BigButton = ({ label, onPress, line = false, disabled = false }: { label: string; onPress: () => void; line?: boolean; disabled?: boolean }) => (
@@ -182,16 +175,16 @@ export const MiniTicket = ({ show, today, onOpen }: { show: Show; today: string;
   );
 };
 
-const STATUS: Record<PlaceStatus, { ko: string; en: string; box: string; text: string }> = {
-  verified: { ko: '확인된 장소', en: 'Verified', box: 'bg-[#e4f6ea]', text: 'text-[#166534]' },
-  unofficial: { ko: '비공식', en: 'Fan info', box: 'bg-[#efe8ff]', text: 'text-[#5b21b6]' },
-  pending: { ko: '확인 필요', en: 'Not checked', box: 'bg-[#fff3d6]', text: 'text-[#8a4b00]' },
+const STATUS: Record<SpotStatus, { box: string; text: string }> = {
+  verified: { box: 'bg-[#e4f6ea]', text: 'text-[#166534]' },
+  unofficial: { box: 'bg-[#efe8ff]', text: 'text-[#5b21b6]' },
+  pending: { box: 'bg-[#fff3d6]', text: 'text-[#8a4b00]' },
 };
-export const StatusChip = ({ status, lang = 'ko' }: { status?: PlaceStatus; lang?: Lang }) =>
-  status ? <View className={`rounded-full px-2.5 py-1 ${STATUS[status].box}`}><Text className={`text-xs font-bold ${STATUS[status].text}`}>{STATUS[status][lang]}</Text></View> : null;
+export const StatusChip = ({ status, lang = 'ko' }: { status?: SpotStatus; lang?: Lang }) =>
+  status ? <View className={`rounded-full px-2.5 py-1 ${STATUS[status].box}`}><Text className={`text-xs font-bold ${STATUS[status].text}`}>{STATUS_TEXT[lang][status]}</Text></View> : null;
 
 /** 장소 한 줄. 사진 대신 표지 색을 쓴다. */
-export const PlaceRow = ({ title: placeTitle, note, status, lang = 'ko' }: { title: string; note?: string; status?: PlaceStatus; lang?: Lang }) => (
+export const PlaceRow = ({ title: placeTitle, note, status, lang = 'ko' }: { title: string; note?: string; status?: SpotStatus; lang?: Lang }) => (
   <View className="min-h-[66px] flex-row items-center gap-3 border-b border-gray-200 py-2">
     <CoverBox artist={placeTitle} className="h-[46px] w-[46px] items-center justify-center rounded-lg">
       <Text style={{ color: coverColors(placeTitle).on, fontSize: 20 }} accessibilityElementsHidden importantForAccessibility="no">◎</Text>

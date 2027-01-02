@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
-import { artistPath, concertPath, concertsPath, languagePaths, loadShows } from '@/lib/seo/concerts';
-import type { Lang } from '@/lib/kpop/concerts';
+import { LANGS } from '@/lib/kpop/showLang';
+import { artistPath, concertPath, concertsPath, languagePaths, type PathOf } from '@/lib/seo/concertPaths';
+import { loadShows } from '@/lib/seo/concerts';
 import { publicMarketingPaths, siteConfig } from '@/lib/seo/siteConfig';
 
 // 공연이 늘고 끝나므로 한 시간마다 새로 만든다.
@@ -14,10 +15,10 @@ function priorityOf(path: string) {
 }
 const full = (path: string) => new URL(path, siteConfig.url).toString();
 
-/** 한국어와 영어 주소를 한 줄씩 넣고, 서로가 같은 화면의 다른 언어라고 적는다. */
-function bothLanguages(path: (lang: Lang) => string, priority: number): MetadataRoute.Sitemap {
+/** 언어마다 주소를 한 줄씩 넣고, 서로가 같은 화면의 다른 언어라고 적는다. */
+function everyLanguage(path: PathOf, priority: number): MetadataRoute.Sitemap {
     const languages = Object.fromEntries(Object.entries(languagePaths(path)).map(([lang, value]) => [lang, full(value)]));
-    return (['ko', 'en'] as const).map((lang) => ({ url: full(path(lang)), changeFrequency: 'daily', priority, alternates: { languages } }));
+    return LANGS.map((lang) => ({ url: full(path(lang)), changeFrequency: 'daily', priority, alternates: { languages } }));
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -31,8 +32,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const artists = [...new Set(shows.map((show) => show.artistId))].filter((id) => id > 0);
     return [
         ...guides,
-        ...bothLanguages(concertsPath, 0.9),
-        ...shows.flatMap((show) => bothLanguages((lang) => concertPath(show.id, lang), 0.7)),
-        ...artists.flatMap((id) => bothLanguages((lang) => artistPath(id, lang), 0.6)),
+        ...everyLanguage(concertsPath, 0.9),
+        ...shows.flatMap((show) => everyLanguage((lang) => concertPath(show.id, lang), 0.7)),
+        ...artists.flatMap((id) => everyLanguage((lang) => artistPath(id, lang), 0.6)),
     ];
 }

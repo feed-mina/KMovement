@@ -4,7 +4,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import KpopNav from '@/components/plugins/kpop/KpopNav';
 import ArtistReturn from '@/components/plugins/kpop/ArtistReturn';
 import { areaOf, groupByWeek, monthLabel, monthsOf, nextRound, type AreaFilter } from '@/lib/kpop/concerts';
-import Icon from './Icon';
+import { concertsPath } from '@/lib/seo/concertPaths';
+import LangMenu from './LangMenu';
 import { detailHref, KopisSource, ShowRowTicket } from './ShowParts';
 import { useShows } from './useShows';
 
@@ -38,7 +39,7 @@ export default function ConcertListScreen() {
     return (
         <section className="page-wrap cx cx-list" aria-label="한국 공연">
             <KpopNav counts={{ events: status === 'ready' && !mine ? shows.length : undefined }} /><ArtistReturn />
-            <div className="cx-titlebar"><h1>한국 공연</h1><Link className="cx-public__lang" href="/en/concerts" hrefLang="en" lang="en"><Icon name="globe" size={17} />English</Link></div>
+            <div className="cx-titlebar"><h1>한국 공연</h1><LangMenu path={concertsPath} /></div>
             <div className="cx-chips" role="group" aria-label="공연 고르기">
                 {months.map(({ key, count }) => <button key={key} type="button" className="cx-chip" aria-pressed={month === key} onClick={() => go({ m: month === key ? '' : key })}>{monthLabel(`${key}-01`)} {count}건</button>)}
                 <button type="button" className="cx-chip" aria-pressed={mine} onClick={() => go({ mine: mine ? '' : '1', m: '', area: '' })}>내 아티스트</button>

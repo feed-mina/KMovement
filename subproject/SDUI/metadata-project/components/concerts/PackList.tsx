@@ -19,7 +19,7 @@ export default function PackList({ eventId, lang = 'ko' }: { eventId: number; la
     };
     return (
         <ul className="cx-pack">
-            {PACK.map((item) => <li key={item.key}><label><input type="checkbox" checked={done.includes(item.key)} onChange={() => toggle(item.key)} /><span><b>{item[lang]}</b>{lang === 'en' ? item.enNote : item.koNote}</span></label></li>)}
+            {PACK.map((item) => <li key={item.key}><label><input type="checkbox" checked={done.includes(item.key)} onChange={() => toggle(item.key)} /><span><b>{item.name[lang]}</b>{item.note[lang]}</span></label></li>)}
         </ul>
     );
 }

@@ -1,11 +1,12 @@
-export type PlaceStatus = 'verified' | 'unofficial' | 'pending';
+import type { SpotStatus } from './showCourse';
+
 export type HolyPlace = {
   contentId?: string; title: string; addr?: string; mapX?: number; mapY?: number; areaCode?: string; artist?: string;
   contentTypeId?: string; verificationStatus?: string | null; verified?: boolean | null;
 };
 
 /** 아티스트로 고른 장소(?artistId=)만 쓴다. 그 목록은 근거가 있는 곳만 오므로 표시가 없으면 확인된 장소다. */
-export const artistPlaceStatus = (place: HolyPlace): PlaceStatus =>
+export const artistPlaceStatus = (place: HolyPlace): SpotStatus =>
   place.verificationStatus === 'UNOFFICIAL' ? 'unofficial' : place.verificationStatus === 'PENDING' ? 'pending' : 'verified';
 
 const SIDO = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];

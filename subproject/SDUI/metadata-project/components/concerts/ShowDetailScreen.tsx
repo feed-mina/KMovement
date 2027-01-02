@@ -7,12 +7,15 @@ import { LegacyEventCatalogScreen } from '@/components/plugins/kpop/EventCatalog
 import { SavedToggle } from '@/components/plugins/kpop/PersonalSaved';
 import SourceLink from '@/components/plugins/kpop/SourceLink';
 import type { ScreenControllerProps } from '@/components/screens/types';
-import { dday, koreaToday, monthLabel, priceFrom, priceRange, SOURCE_LABEL, weekday, type Show } from '@/lib/kpop/concerts';
+import { dday, koreaToday, monthLabel, priceFrom, priceRange, shortDay, SOURCE_LABEL, weekday, type Show } from '@/lib/kpop/concerts';
 import { seatText, stationLine } from '@/lib/kpop/showText';
-import { directionsUrl, type Venue } from '@/lib/kpop/venues';
+import { areaCodeOf, directionsUrl, type Venue } from '@/lib/kpop/venues';
+import { concertPath } from '@/lib/seo/concertPaths';
 import { shortAddress } from './artistPlaces';
 import Icon from './Icon';
+import LangMenu from './LangMenu';
 import PackList from './PackList';
+import PartnerRows from './PartnerRows';
 import SaleCalendarLink from './SaleCalendarLink';
 import { useShow, useSpots } from './showData';
 import { actLine, courseHref, coverClass, detailHref, KopisSource, PlaceRow, PosterName } from './ShowParts';
@@ -21,8 +24,6 @@ const LIST = '/view/KPOP_EVENTS';
 const TABS = [['about', '개요'], ['go', '가는 길'], ['back', '돌아오는 길'], ['pack', '준비']] as const;
 type Tab = (typeof TABS)[number][0];
 const NEAR_KM = 3;
-
-const shortDay = (date: string) => `${monthLabel(date)} ${Number(date.slice(8))}일`;
 
 /** 공연 상세 (2027-01-01 가이드 3단계, 시안 3번). 한국 공연이 아니면 원래 상세 화면을 쓴다. */
 export default function ShowDetailScreen(props: ScreenControllerProps) {
@@ -57,7 +58,7 @@ function Detail({ show, eventId, today, back }: { show: Show; eventId: number; t
         <section className={`page-wrap cx cx-detail ${coverClass(show.artist)}`} aria-label={`${show.name} 공연 상세`}>
             <ArtistReturn />
             <header className="cx-detail__hero cx-cover">
-                <div className="cx-ticket__top"><span className="cx-hero-links"><Link className="cx-artist__back" href={back}><Icon name="back" />공연 목록으로</Link><Link className="cx-artist__back" href={`/en/concerts/${show.id}`} hrefLang="en" lang="en"><Icon name="globe" size={17} />English</Link></span><SavedToggle kind="events" itemRef={eventId} guestPrompt saveLabel="♡ 저장" savedLabel="♥ 저장됨" /></div>
+                <div className="cx-ticket__top"><span className="cx-hero-links"><Link className="cx-artist__back" href={back}><Icon name="back" />공연 목록으로</Link><LangMenu className="cx-artist__back" path={(lang) => concertPath(show.id, lang)} /></span><SavedToggle kind="events" itemRef={eventId} guestPrompt saveLabel="♡ 저장" savedLabel="♥ 저장됨" /></div>
                 <div className="cx-ticket__name">
                     <span className="cx-dday">{dday(round.date, today)}</span>
                     <PosterName show={show} as="h1" max={92} />
@@ -92,6 +93,7 @@ function Detail({ show, eventId, today, back }: { show: Show; eventId: number; t
                     {status === 'ready' && near.length === 0 && <p className="cx-note">{NEAR_KM}km 안에는 모아 둔 장소가 아직 없어요.</p>}
                     <div className="cx-places">{near.slice(0, 5).map((spot) => <PlaceRow key={spot.id} title={spot.title} note={[spot.artist, spot.km < 0.1 ? '바로 근처' : `약 ${spot.km.toFixed(1)}km`].filter(Boolean).join(' · ')} status={spot.status} artist={spot.title} />)}</div>
                 </>)}
+                {tab === 'about' && <PartnerRows areaCode={venue?.areaCode ?? areaCodeOf(show.region)} />}
                 {tab === 'go' && <WayThere venue={venue} show={show} />}
                 {tab === 'back' && <WayBack venue={venue} />}
                 {tab === 'pack' && <PackList eventId={round.id} />}

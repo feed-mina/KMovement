@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ScreenControllerProps } from '@/components/screens/types';
 import { fullDate, koreaToday, type Round, type Show } from '@/lib/kpop/concerts';
 import { minutesOf, planShowDay, showStopId, timeOf, type Leg, type PlanStop } from '@/lib/kpop/showCourse';
+import { TEXT } from '@/lib/kpop/showText';
 import type { Venue } from '@/lib/kpop/venues';
 import { intervalsOn, type VisitHours } from '@/lib/travel/savedCourse';
 import { createTrip } from '@/lib/travel/trips';
@@ -83,7 +84,7 @@ function Planner({ show, round, showAt, venue, spots }: { show: Show; round: Rou
                 ))}
                 <li><div className="cx-stop"><span className="cx-num">{timeOf(plan.arriveAt)}</span><div><b>{venue.name} 도착</b><p>본인 확인과 입장 줄을 생각해 1시간 30분 먼저 가요</p></div></div></li>
                 <li className="cx-strip__show cx-cover"><span className="cx-num">{timeOf(showAt)}</span><div><PosterName show={show} max={31} /><p>{[actLine(show), show.venue].filter(Boolean).join(' · ')}</p></div></li>
-                <li><div className="cx-stop"><span className="cx-num" aria-hidden="true">→</span><div><b>돌아가는 길</b><p>{venue.station ? `${venue.station}${venue.walk ? `, ${venue.walk}` : ''}` : venue.stationUnknown ? '가까운 역을 지도에서 먼저 찾아봐 주세요' : '공항버스나 셔틀버스를 미리 확인하세요'}</p></div></div></li>
+                <li><div className="cx-stop"><span className="cx-num" aria-hidden="true">→</span><div><b>돌아가는 길</b><p>{venue.station ? `${venue.station}${venue.walk ? `, ${TEXT.ko.walk(venue.walk.exit, venue.walk.minutes)}` : ''}` : venue.stationUnknown ? '가까운 역을 지도에서 먼저 찾아봐 주세요' : '공항버스나 셔틀버스를 미리 확인하세요'}</p></div></div></li>
             </ol>
             <p className="cx-last"><Icon name="moon" /><span><b>막차 정보 없음</b>막차 시간은 모아 둔 자료가 없어요. 지도 앱이나 역 안내에서 꼭 확인해 주세요.</span></p>
             <p className="cx-foot">이동 시간은 곧은 거리로 어림한 값이에요. {unsure && '표시가 없거나 "확인 필요"인 곳은 가기 전에 여는지 확인해 주세요.'}</p>

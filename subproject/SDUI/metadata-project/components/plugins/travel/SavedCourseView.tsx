@@ -156,9 +156,9 @@ function SavedCourseContent() {
             {first && (
                 <div className="saved-course__booking" aria-label="외부 예약 연결">
                     {bookingLinks(first).map((link) => (
-                        <a key={link.category} href={link.url} target="_blank" rel="noopener noreferrer"
+                        <a key={link.category} href={link.url} target="_blank" rel={link.ad ? 'noopener noreferrer sponsored' : 'noopener noreferrer'}
                             onClick={() => recordBookingClick(link.category, first.id, 'saved_course')}>
-                            <span className="saved-course__booking-tag">{BOOKING_LABEL[link.category]}</span>
+                            <span className="saved-course__booking-tag">{[link.ad, BOOKING_LABEL[link.category]].filter(Boolean).join(' · ')}</span>
                             <strong>{link.label}</strong>
                             <span>{link.note} · 외부 사이트로 이동</span>
                         </a>
