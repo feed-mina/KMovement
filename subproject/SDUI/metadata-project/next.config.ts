@@ -16,6 +16,7 @@ const withPWA = require('next-pwa')({
                 url.pathname === '/api/kpop/product-images' ||
                 url.pathname.startsWith('/api/travel-video/') || url.pathname === '/travel/video' ||
                 url.pathname === '/admin/holy-review' ||
+                url.pathname === '/admin/shows' || url.pathname.startsWith('/api/admin/shows') ||
                 (url.pathname.startsWith('/api/v1/kpop/me/') || url.pathname === '/api/v1/kpop/event-feed') ||
                 url.pathname === '/view/KPOP_EVENTS' ||
                 url.pathname === '/api/v1/kpop/saved-items' ||

@@ -122,12 +122,13 @@ public class ShowIntakeRepository {
 
     // ── 받은 기록 ───────────────────────────────────────────
 
-    /** 새로 받기 시작했다고 적는다. 이미 받는 중이면 빈 값. 오래 소식이 없는 기록은 서버가 꺼져 멈춘 것으로 본다. */
+    /** 오래 소식이 없는 받기는 서버가 꺼지면서 멈춘 것으로 본다. */
+    private static final String STUCK = "status = 'RUNNING' AND alive_at < now() - INTERVAL '5 minutes'";
+    private static final String STUCK_MESSAGE = "서버가 다시 켜지면서 멈췄어요. 다시 받아 오기를 눌러 주세요.";
+
+    /** 새로 받기 시작했다고 적는다. 이미 받는 중이면 빈 값. */
     public Optional<Long> startRun(String startedBy, Long actor) {
-        jdbc.update("""
-                UPDATE show_intake_run SET status = 'FAILED', finished_at = now(), message = '서버가 다시 켜지면서 멈췄어요. 다시 받아 오기를 눌러 주세요.'
-                WHERE status = 'RUNNING' AND alive_at < now() - INTERVAL '5 minutes'
-                """, Map.of());
+        jdbc.update("UPDATE show_intake_run SET status = 'FAILED', finished_at = now(), message = :message WHERE " + STUCK, params("message", STUCK_MESSAGE));
         return jdbc.queryForList("INSERT INTO show_intake_run (started_by, status, actor_user_sqno) VALUES (:by, 'RUNNING', :actor) ON CONFLICT DO NOTHING RETURNING run_id",
                 params("by", startedBy).addValue("actor", actor), Long.class).stream().findFirst();
     }
@@ -142,8 +143,13 @@ public class ShowIntakeRepository {
                 params("id", runId).addValue("status", status).addValue("message", message));
     }
 
+    /** 멈춘 받기는 실패로 보여 준다. 그래야 화면에서 바로 다시 받아 올 수 있다. */
     public List<Run> recentRuns(int limit) {
-        return jdbc.query("SELECT * FROM show_intake_run ORDER BY started_at DESC, run_id DESC LIMIT :limit", params("limit", limit), RUN);
+        return jdbc.query("""
+                SELECT run_id, started_by, CASE WHEN stuck THEN 'FAILED' ELSE status END AS status, started_at, finished_at,
+                       listed_count, detail_count, waiting_count, CASE WHEN stuck THEN :message ELSE message END AS message
+                FROM (SELECT *, %s AS stuck FROM show_intake_run) run ORDER BY started_at DESC, run_id DESC LIMIT :limit
+                """.formatted(STUCK), params("limit", limit).addValue("message", STUCK_MESSAGE), RUN);
     }
 
     public void listDone(long runId) {

@@ -143,3 +143,15 @@ describe('Sidebar — 로그인 사용자 메뉴', () => {
         });
     });
 });
+
+describe('Sidebar — 관리자 메뉴', () => {
+    it('공연 확인 화면으로 간다', () => {
+        mockHandleAction.mockClear();
+        mockPathname = '/view/admin/ADMIN_DASHBOARD';
+        mockAuth = { user: { role: 'ROLE_ADMIN' }, isLoggedIn: true };
+        render(<Sidebar collapsed={false} onToggle={jest.fn()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: '공연 확인' }));
+        expect(mockHandleAction).toHaveBeenCalledWith({ actionType: 'ROUTE', actionUrl: '/admin/shows' });
+    });
+});

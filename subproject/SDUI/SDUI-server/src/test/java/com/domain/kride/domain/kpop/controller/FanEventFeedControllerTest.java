@@ -43,4 +43,18 @@ class FanEventFeedControllerTest {
   mvc.perform(get("/api/v1/kpop/event-feed?geography=domestic")).andExpect(jsonPath("$.data.counts.domestic").value(4)).andExpect(jsonPath("$.data.items[*].id",contains(2,7,3,4)));
   f.jdbc.update("UPDATE artist SET approved_yn='N' WHERE artist_id=1",Map.of());mvc.perform(get("/api/v1/kpop/event-feed")).andExpect(jsonPath("$.data.totalCount").value(0));
  }
+ @Test void pageSizeDefaultsToTwelveAndStopsAtOneHundred() throws Exception {
+  for(int i=10;i<30;i++)f.jdbc.update("INSERT INTO event(event_id,artist_id,title_ko,region,event_date,approved_yn) VALUES(:i,1,'Fixture','서울','2026-10-06','Y')",Map.of("i",i));
+  mvc.perform(get("/api/v1/kpop/event-feed")).andExpect(jsonPath("$.data.items",hasSize(12))).andExpect(jsonPath("$.data.pageSize").value(12));
+  mvc.perform(get("/api/v1/kpop/event-feed?size=100")).andExpect(jsonPath("$.data.items",hasSize(24))).andExpect(jsonPath("$.data.pageSize").value(100)).andExpect(jsonPath("$.data.totalCount").value(24));
+  mvc.perform(get("/api/v1/kpop/event-feed?size=20&page=2")).andExpect(jsonPath("$.data.items",hasSize(4)));
+  mvc.perform(get("/api/v1/kpop/event-feed?size=100&page=100000")).andExpect(jsonPath("$.data.items",hasSize(0)));
+  for(String q:List.of("size=0","size=101","size=-1"))mvc.perform(get("/api/v1/kpop/event-feed?"+q)).andExpect(status().isBadRequest());
+ }
+ @Test void showFactsAreSentOnlyWhenKnown() throws Exception {
+  f.jdbc.update("UPDATE event SET start_time='19:00:00',round_no=1,run_end_date=DATE '2026-10-07',venue_lat=37.5,venue_lng=127.1,price_min=0,price_max=0,price_text='전석 무료',sale_opens='[{\"label\":\"일반 예매\",\"date\":\"2026-09-01\",\"time\":\"20:00\"}]',source_kind='PUBLIC',checked_on=DATE '2026-10-01',kopis_id='PF1' WHERE event_id=2",Map.of());
+  mvc.perform(get("/api/v1/kpop/event-feed")).andExpect(jsonPath("$.data.items[0].id").value(2)).andExpect(jsonPath("$.data.items[0].startTime").value("19:00")).andExpect(jsonPath("$.data.items[0].runEndDate").value("2026-10-07"))
+   .andExpect(jsonPath("$.data.items[0].priceMin").value(0)).andExpect(jsonPath("$.data.items[0].saleOpens[0].label").value("일반 예매")).andExpect(jsonPath("$.data.items[0].checkedOn").value("2026-10-01")).andExpect(jsonPath("$.data.items[0].kopisId").value("PF1"))
+   .andExpect(jsonPath("$.data.items[0]",not(hasKey("ageLimit")))).andExpect(jsonPath("$.data.items[1]",not(hasKey("startTime")))).andExpect(jsonPath("$.data.items[1]",not(hasKey("kopisId"))));
+ }
 }

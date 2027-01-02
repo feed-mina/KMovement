@@ -566,6 +566,9 @@ class ShowIntakePostgresTest {
         assertThat(send("/fetch", Map.of(), 409).path("message").asText()).contains("이미 받는 중");
         assertThat(overview().path("running").path("id").asLong()).isEqualTo(running);
         jdbc.update("UPDATE show_intake_run SET alive_at = now() - INTERVAL '6 minutes' WHERE run_id = ?", running);
+        assertThat(overview().path("running").isNull()).isTrue();
+        assertThat(overview().path("lastRun").path("status").asText()).isEqualTo("FAILED");
+        assertThat(overview().path("lastRun").path("message").asText()).contains("다시 받아 오기를 눌러 주세요");
         send("/fetch", Map.of(), 202);
         JsonNode run = null;
         for (int i = 0; i < 100 && (run == null || run.path("status").asText().equals("RUNNING")); i++) {
