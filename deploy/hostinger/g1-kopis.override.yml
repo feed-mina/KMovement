@@ -1,0 +1,13 @@
+# 관리자 화면 "공연 확인"(/admin/shows)이 쓰는 KOPIS 열쇠를 Spring 에 비밀 파일로 넣는 덧붙임 설정.
+# 파일은 "KOPIS 열쇠 넣기" 워크플로가 GitHub 시크릿(KOPIS_SERVICE_KEY)을 실제 호출로 확인한 뒤 서버에 만든다.
+# 이 설정을 빼면 매일 받아 오기만 쉬고, 이미 승인한 공연은 그대로 보인다.
+# 값은 환경변수·이미지·로그에 남기지 않는다(configtree 로만 읽음).
+services:
+  spring:
+    secrets:
+      - source: spring_kopis_service_key
+        target: kopis.service-key
+
+secrets:
+  spring_kopis_service_key:
+    file: ${KMOVEMENT_G1_SECRETS_DIR:?Set KMOVEMENT_G1_SECRETS_DIR}/spring_kopis_service_key

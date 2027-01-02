@@ -1,0 +1,143 @@
+name: KOPIS 열쇠 넣기
+
+# 관리자 화면 "공연 확인"(/admin/shows)이 쓰는 KOPIS 열쇠를 GitHub 시크릿에서 운영 서버 비밀 파일로 옮긴다.
+#   KOPIS_SERVICE_KEY  공연예술통합전산망(KOPIS) 오픈 API 서비스 키
+# 하루 한 번 받기는 운영 서버에서 돌므로 확인 호출도 운영 서버에서 해 보고, 통과한 열쇠만
+# 서버 /docker/kmovement-g1/secrets 에 0400 파일로 쓴다.
+# 값은 로그·artifact·명령줄 인자에 남기지 않는다(ssh 와 curl 의 표준입력으로만 보냄).
+
+"on":
+  workflow_dispatch:
+    inputs:
+      apply_now:
+        description: 열쇠를 넣은 뒤 Spring 을 바로 다시 올린다 (1~2분 걸려요. 끄면 다음 Spring 교체 때 들어가요)
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# 지하철·버스 열쇠 넣기와 함께 돌면 Spring 을 두 번 다시 올리게 되므로 같은 줄에 세운다.
+concurrency:
+  group: hostinger-transit-keys
+  cancel-in-progress: false
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Require main and the secret
+        shell: bash
+        env:
+          KOPIS_KEY: ${{ secrets.KOPIS_SERVICE_KEY }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main || { echo "::error::main 에서 눌러 주세요."; exit 1; }
+          test -n "$KOPIS_KEY" || { echo "::error::KOPIS_SERVICE_KEY 시크릿이 비어 있어요. 저장소 Settings > Secrets and variables > Actions 에 먼저 넣어 주세요."; exit 1; }
+
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Configure pinned SSH
+        shell: bash
+        env:
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST || 'kmovement.feedmina.tech' }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT || '22' }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER || 'root' }}
+          SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY" || { echo "::error::HOSTINGER_SSH_PRIVATE_KEY 가 필요해요."; exit 1; }
+          test -n "$SSH_KNOWN_HOSTS" || { echo "::error::HOSTINGER_SSH_KNOWN_HOSTS 가 필요해요."; exit 1; }
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          umask 077
+          install -d -m 0700 "$RUNNER_TEMP/kmovement-ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$RUNNER_TEMP/kmovement-ssh/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$RUNNER_TEMP/kmovement-ssh/known_hosts"
+          ssh-keygen -y -P '' -f "$RUNNER_TEMP/kmovement-ssh/key" >/dev/null
+          cat > "$RUNNER_TEMP/kmovement-ssh/config" <<EOF
+          Host kmovement-hostinger
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile $RUNNER_TEMP/kmovement-ssh/key
+            UserKnownHostsFile $RUNNER_TEMP/kmovement-ssh/known_hosts
+            StrictHostKeyChecking yes
+            IdentitiesOnly yes
+            BatchMode yes
+            ConnectTimeout 15
+          EOF
+          ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger 'test "$(hostname)" = srv2260120'
+
+      - name: Check the key with a real call from the server
+        id: check
+        shell: bash
+        env:
+          KOPIS_KEY: ${{ secrets.KOPIS_SERVICE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          S=(ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger)
+          out="$(mktemp)"
+          trap 'rm -f "$out"' EXIT
+          enc="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read().strip(),safe=""))' <<<"$KOPIS_KEY")"
+          from="$(TZ=Asia/Seoul date +%Y%m%d)"; to="$(TZ=Asia/Seoul date -d '+30 days' +%Y%m%d)"
+          code=0
+          # 열쇠가 주소 안에 들어가는 방식이라 curl 설정 파일(표준입력)로 넘기고, curl 의 오류 글은 버린다.
+          printf 'url = "https://www.kopis.or.kr/openApi/restful/pblprfr?service=%s&stdate=%s&eddate=%s&cpage=1&rows=5&shcate=CCCD"\n' "$enc" "$from" "$to" \
+            | "${S[@]}" 'curl --silent --max-time 30 --config - 2>/dev/null' > "$out" || code=$?
+          if [ "$code" != 0 ]; then
+            echo "::error::운영 서버에서 KOPIS 에 연결하지 못했어요 (curl 오류 $code). 잠시 뒤에 다시 눌러 주세요."; exit 1
+          fi
+          python3 deploy/hostinger/check_kopis_answer.py "$out"
+          echo "kopis=ok" >> "$GITHUB_OUTPUT"
+
+      - name: Write the secret file and the override on the server
+        shell: bash
+        env:
+          KOPIS_KEY: ${{ secrets.KOPIS_SERVICE_KEY }}
+        run: |
+          set -euo pipefail
+          S=(ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger)
+          # 비밀 폴더를 .env 에서 읽고, 기존 Spring 비밀 파일(카카오)과 같은 주인·권한으로 쓴다.
+          python3 -c 'import sys;sys.stdout.write(sys.stdin.read().strip())' <<<"$KOPIS_KEY" | "${S[@]}" "bash -c '
+            set -euo pipefail; umask 077
+            d=\$(grep -E \"^KMOVEMENT_G1_SECRETS_DIR=\" /docker/kmovement-g1/.env | tail -1 | cut -d= -f2-)
+            test -d \"\$d\"; ref=\"\$d/spring_kakao_rest_api_key\"; test -f \"\$ref\"
+            t=\$(mktemp \"\$d/.spring_kopis_service_key.XXXXXX\")
+            cat > \"\$t\"; chown --reference=\"\$ref\" \"\$t\"; chmod --reference=\"\$ref\" \"\$t\"; mv -f \"\$t\" \"\$d/spring_kopis_service_key\"
+            echo \"spring_kopis_service_key: written\"
+          '"
+          "${S[@]}" 'umask 022; cat > /docker/kmovement-g1/g1-kopis.override.yml' < deploy/hostinger/g1-kopis.override.yml
+          echo "override copied"
+
+      - name: Restart Spring with the KOPIS override
+        if: inputs.apply_now
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -F "$RUNNER_TEMP/kmovement-ssh/config" kmovement-hostinger 'bash -s' < deploy/hostinger/apply_kopis_override.sh
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## KOPIS 열쇠"
+            echo "- 운영 서버에서 확인 호출: ${{ steps.check.outputs.kopis || '통과하지 못함' }}"
+            echo "- Spring 다시 올림: ${{ inputs.apply_now }}"
+            echo "- 다음 할 일: 관리자 화면 https://kmovement.feedmina.tech/admin/shows 에서 '지금 받아 오기'를 눌러 주세요."
+            echo "- 다시 올리지 않았다면, 다음 Spring 교체 때 g1-kopis.override.yml 을 -f 로 함께 넣어야 열쇠가 들어가요."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove runner SSH files
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/kmovement-ssh"

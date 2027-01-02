@@ -1,57 +1,32 @@
 package com.domain.kride.domain.kpop.show.service;
 
-import com.domain.kride.domain.kpop.show.service.ShowArtistMatcher.Alias;
-import com.domain.kride.domain.kpop.show.service.ShowArtistMatcher.Kind;
+import com.domain.kride.domain.kpop.show.SeedAliases;
 import com.domain.kride.domain.kpop.show.service.ShowArtistMatcher.Level;
 import com.domain.kride.domain.kpop.show.service.ShowArtistMatcher.Match;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** 실제 별명표(V142)로 KOPIS 에 실제로 올라온 공연을 찾아 본다. */
 class ShowArtistMatcherTest {
 
-    private static final Map<String, Long> IDS = new LinkedHashMap<>();
-    private static final ShowArtistMatcher MATCHER = new ShowArtistMatcher(seed());
-
-    private static List<Alias> seed() {
-        try (var in = ShowArtistMatcherTest.class.getResourceAsStream("/db/migration/V142__seed_artist_alias.sql")) {
-            String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8), text = "(NULL|'((?:[^']|'')*)')";
-            Matcher row = Pattern.compile("^\\s+\\(" + text + ", " + text + ", " + text + ", " + text + ", " + text + ", " + text + ", (true|false)\\)", Pattern.MULTILINE).matcher(sql);
-            List<Alias> out = new ArrayList<>();
-            while (row.find()) {
-                String slug = row.group(2);
-                long id = IDS.computeIfAbsent(slug, key -> IDS.size() + 1L);
-                out.add(new Alias(id, slug, Kind.valueOf(row.group(4)), row.group(6), row.group(8), row.group(10), row.group(12).replace("''", "'"), row.group(13).equals("true")));
-            }
-            return out;
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
+    private static final SeedAliases SEED = new SeedAliases();
+    private static final ShowArtistMatcher MATCHER = new ShowArtistMatcher(SEED.aliases());
 
     private static Match match(String title, String cast) {
         return MATCHER.match(title, cast);
     }
 
     private static String artist(Match match) {
-        return IDS.entrySet().stream().filter(entry -> entry.getValue().equals(match.artistId())).map(Map.Entry::getKey).findFirst().orElse(null);
+        return SEED.slug(match.artistId());
     }
 
     @Test
     void readsTheWholeSeed() {
-        assertThat(IDS).hasSize(44);
+        assertThat(SEED.artists()).isEqualTo(44);
+        assertThat(SEED.aliases()).hasSize(580);
     }
 
     @ParameterizedTest
