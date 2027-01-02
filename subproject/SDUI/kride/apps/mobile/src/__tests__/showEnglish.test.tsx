@@ -1,4 +1,6 @@
 import React from 'react';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
@@ -69,6 +71,11 @@ const change = (from: Lang, to: Lang) => {
 const detail = () => render(<ShowDetailNativeScreen apiBase="https://api.example" eventId={1} onNavigate={jest.fn()} onBack={jest.fn()} onAbroad={jest.fn()} />);
 /** 화면에 남은 한국어. */
 const koreanLeft = () => [...JSON.stringify(screen.toJSON()).matchAll(/"([^"]*[가-힣][^"]*)"/g)].map(([, text]) => text.trim());
+
+it('keeps the language button names that the phone tour presses', () => {
+  const tour = readFileSync(resolve(__dirname, '../../e2e/course_android.py'), 'utf8');
+  for (const lang of LANGS) expect(tour).toContain(`pick_language("${TEXT[lang].language}: ${LANG_NAME[lang]}"`);
+});
 
 it('switches the list and the detail to English and remembers it', async () => {
   const view = render(<ConcertListNativeScreen apiBase="https://api.example" onNavigate={jest.fn()} />);
