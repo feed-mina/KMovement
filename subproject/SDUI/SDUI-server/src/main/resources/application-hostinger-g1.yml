@@ -63,6 +63,8 @@ kakao:
 transit:
   kakao-rest-key: ${kakao.client-id:}
 
+# KOPIS 공연 열쇠(kopis.service-key)는 g1-kopis.override.yml 의 비밀 파일로 들어온다. 없으면 매일 받아 오기만 쉰다.
+
 fastapi:
   url: http://disabled-fastapi:8000
   internal-api-key: disabled-g1

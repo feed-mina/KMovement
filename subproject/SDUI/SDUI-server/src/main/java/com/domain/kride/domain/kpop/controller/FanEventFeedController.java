@@ -14,10 +14,11 @@ public class FanEventFeedController {
     @GetMapping({"/event-feed","/me/event-feed"})
     public ResponseEntity<?> get(jakarta.servlet.http.HttpServletRequest request,@AuthenticationPrincipal CustomUserDetails user,
         @RequestParam(required=false) String artistId,@RequestParam(defaultValue="all") String geography,@RequestParam(required=false) String countryCode,
-        @RequestParam(required=false) String from,@RequestParam(required=false) String to,@RequestParam(defaultValue="1") int page) {
+        @RequestParam(required=false) String from,@RequestParam(required=false) String to,@RequestParam(defaultValue="1") int page,
+        @RequestParam(defaultValue=""+FanEventFeedService.PAGE_SIZE) int size) {
         boolean personal=request.getRequestURI().endsWith("/me/event-feed");
         if(personal&&(user==null||user.getUserSqno()==null))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Login required.");
         return ResponseEntity.ok().header("Cache-Control","private, no-store").header("Vary","Cookie, Authorization").header("X-Event-Feed-Policy","fan-events-v1")
-            .body(ApiResponse.success(feed.feed(personal?user.getUserSqno():null,artistId,geography,countryCode,from,to,page)));
+            .body(ApiResponse.success(feed.feed(personal?user.getUserSqno():null,artistId,geography,countryCode,from,to,page,size)));
     }
 }

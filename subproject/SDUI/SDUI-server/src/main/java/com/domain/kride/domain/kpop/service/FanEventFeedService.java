@@ -20,8 +20,11 @@ public class FanEventFeedService {
         String geo=region.equals("온라인")?"online":KOREA.contains(region)?"domestic":COUNTRIES.containsKey(region)?"overseas":"unknown";
         return Map.of("geography",geo,"countryCode",geo.equals("domestic")?"KR":COUNTRIES.getOrDefault(region,""),"locationBasis","registered_region");
     }
-    public Map<String,Object> feed(Long owner,String artist,String geo,String country,String from,String to,int page) {
-        if(!Set.of("all","domestic","overseas","online","unknown").contains(geo)||page<1||page>100000)throw bad();
+    /** 한 쪽에 담는 수. 값을 보내지 않던 때의 12개가 기본이다. */
+    public static final int PAGE_SIZE=12,MAX_PAGE_SIZE=100;
+    public Map<String,Object> feed(Long owner,String artist,String geo,String country,String from,String to,int page) {return feed(owner,artist,geo,country,from,to,page,PAGE_SIZE);}
+    public Map<String,Object> feed(Long owner,String artist,String geo,String country,String from,String to,int page,int size) {
+        if(!Set.of("all","domestic","overseas","online","unknown").contains(geo)||page<1||page>100000||size<1||size>MAX_PAGE_SIZE)throw bad();
         long artistId=0;
         if(artist!=null&&!artist.isBlank()) {try{if(!artist.matches("[1-9][0-9]{0,17}"))throw bad();artistId=Long.parseLong(artist);}catch(NumberFormatException ex){throw bad();}}
         String code=country==null?"":country.trim();
@@ -34,8 +37,8 @@ public class FanEventFeedService {
         Map<String,Long> counts=new LinkedHashMap<>();for(String g:List.of("all","domestic","overseas","online","unknown"))counts.put(g,g.equals("all")?(long)cohort.size():cohort.stream().filter(x->g.equals(x.get("geography"))).count());
         Map<String,String> countries=new TreeMap<>();for(var x:cohort)if(x.get("geography").equals("overseas"))countries.put(x.get("countryCode").toString(),x.get("region").toString());
         List<Map<String,Object>> filtered=cohort.stream().filter(x->geo.equals("all")||geo.equals(x.get("geography"))).filter(x->code.isEmpty()||code.equals(x.get("countryCode"))).toList();
-        int start=Math.min((page-1)*12,filtered.size());
-        Map<String,Object> out=new LinkedHashMap<>();out.put("items",filtered.subList(start,Math.min(start+12,filtered.size())));out.put("totalCount",filtered.size());out.put("page",page);out.put("pageSize",12);out.put("artists",artists);out.put("counts",counts);out.put("countries",countries);out.put("today",today.toString());out.put("dateBasis","registered_date");out.put("audience",owner==null?"all":"mine");return out;
+        int start=(int)Math.min((page-1L)*size,filtered.size());
+        Map<String,Object> out=new LinkedHashMap<>();out.put("items",filtered.subList(start,Math.min(start+size,filtered.size())));out.put("totalCount",filtered.size());out.put("page",page);out.put("pageSize",size);out.put("artists",artists);out.put("counts",counts);out.put("countries",countries);out.put("today",today.toString());out.put("dateBasis","registered_date");out.put("audience",owner==null?"all":"mine");return out;
     }
     private ResponseStatusException bad(){return new ResponseStatusException(HttpStatus.BAD_REQUEST,"일정 검색 조건을 확인해 주세요.");}
 }

@@ -240,7 +240,7 @@ public class ShowIntakeService {
             tried++;
             try {
                 // 제목과 기간은 목록의 글자를 쓴다. 두 글자가 조금 달라도 날마다 바뀐 것으로 보지 않게 한다.
-                KopisShow detail = ask(progress, () -> kopis.detail(row.kopisId())).withList(row.received());
+                KopisShow detail = ask(progress, () -> kopis.detail(row.kopisId())).withList(row.received()).keepPlace(row.received());
                 repository.saveReceived(row.id(), detail, KopisRules.region(detail.area(), detail.address()), "DONE");
                 progress.detailed++;
                 failedInRow = 0;

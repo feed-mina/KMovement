@@ -32,6 +32,12 @@ public record KopisShow(
                 updatedAt, sellers, place.address(), place.lat(), place.lng());
     }
 
+    /** 자세한 값을 다시 받아도 공연장이 그대로면 전에 받은 주소와 좌표를 이어 쓴다. */
+    public KopisShow keepPlace(KopisShow before) {
+        return address != null || before.address == null || !java.util.Objects.equals(venueId, before.venueId) ? this
+                : withPlace(new Place(before.address, before.lat, before.lng));
+    }
+
     /** 목록에서 새로 받은 값만 바꾸고 자세한 값은 그대로 둔다. */
     public KopisShow withList(KopisShow listed) {
         return new KopisShow(id, listed.title, listed.from, listed.to, listed.venue, listed.area, listed.state,
