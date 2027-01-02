@@ -309,6 +309,20 @@ def run_block_book(out: Path) -> None:
     screencap(out / "book_09_book.png")
 
 
+def pick_language(button: str, language: str, then: str) -> None:
+    """공연 화면의 언어 단추를 누르고 목록에서 고른다. then 은 바뀐 화면에 보일 글자."""
+    tap(scroll_to(button))
+    wait_text(language, 30)
+    tap(scroll_to(language))
+    wait_text(then, 30)
+    time.sleep(2)
+
+
+def check_ticket(price: str, button: str) -> None:
+    texts = texts_of(dump_xml())
+    check(price in " ".join(texts) and button in texts, f"값({price})과 예매 단추({button})가 고른 언어로 나온다")
+
+
 def run_concerts(out: Path) -> None:
     """홈 → 공연 목록 → 아티스트 → 공연 상세 → 거꾸로 짠 하루. 공연은 서버에 넣을 자료(V140)와 같다."""
     global shows_on
@@ -348,18 +362,26 @@ def run_concerts(out: Path) -> None:
     scroll_to("KSPO DOME 도착")
     scroll_to("막차 정보 없음")
     screencap(out / "show_06_course_end.png")
+    print("[공연] 언어 단추로 네 언어를 오가고, 고른 언어는 앱을 다시 켜도 남는다")
     cold_start("kride://KPOP_EVENTS")
-    tap(scroll_to("Read in English"))
-    wait_text("K-pop concerts in Korea", 30)
-    time.sleep(2)
+    pick_language("언어 바꾸기: 한국어", "English", "K-pop concerts in Korea")
     screencap(out / "show_07_list_en.png")
+    pick_language("Change language: English", "日本語", "韓国のK-POPコンサート")
+    screencap(out / "show_07_list_ja.png")
+    pick_language("言語を変更: 日本語", "繁體中文", "韓國K-POP演唱會")
+    screencap(out / "show_07_list_zh.png")
     cold_start(f"kride://KPOP_EVENT_DETAIL?eventId={event}")
-    wait_text("days to go", 90)
+    wait_text("還有", 90)
     time.sleep(2)
+    screencap(out / "show_08_detail_zh.png")
+    check_ticket("韓元", "前往購票")
+    pick_language("切換語言: 繁體中文", "日本語", "あと")
+    screencap(out / "show_08_detail_ja.png")
+    check_ticket("ウォン", "チケットを見る")
+    pick_language("言語を変更: 日本語", "English", "days to go")
     screencap(out / "show_08_detail_en.png")
-    check("KRW" in " ".join(texts_of(dump_xml())), "고른 영어가 다시 켜도 남고, 상세의 값도 영어로 나온다")
-    tap(scroll_to("한국어로 보기"))
-    wait_text("이 공연으로 코스 만들기", 30)
+    check_ticket("KRW", "Open ticket page")
+    pick_language("Change language: English", "한국어", "이 공연으로 코스 만들기")
     shows_on = False
 
 
