@@ -4,7 +4,7 @@ import { fullDate, koreaToday, type Round, type Show } from '../concerts/concert
 import { coverColors } from '../concerts/covers';
 import { minutesOf, planShowDay, showStopId, timeOf, type Leg, type PlanStop, type Spot } from '../concerts/showCourse';
 import { openHoursOn, readHours, useShow, useSpots } from '../concerts/showData';
-import { actLine, BigButton, CoverBox, Note, PosterName, PosterNumber, StatusChip } from '../concerts/ShowParts';
+import { actLine, BigButton, CoverBox, KopisSource, Note, PosterName, PosterNumber, StatusChip } from '../concerts/ShowParts';
 import type { Venue } from '../concerts/venues';
 import type { VisitHours } from '../course/savedCourse';
 import { startTrip } from '../travel/tripStore';
@@ -100,7 +100,7 @@ function Planner({ apiBase, show, round, showAt, venue, spots, onNavigate }: { a
           <View className="w-[62px] items-end"><PosterNumber size={27} color={on}>{timeOf(showAt)}</PosterNumber></View>
           <View className="flex-1 gap-1.5"><PosterName show={show} artist={show.artist} inset={150} max={31} /><Text className="text-[13px] font-semibold" style={{ color: on }}>{[actLine(show), show.venue].filter(Boolean).join(' · ')}</Text></View>
         </CoverBox>
-        <Stop time="→" title="돌아가는 길" note={venue.station ? `${venue.station}${venue.walk ? `, ${venue.walk}` : ''}` : '공항버스나 셔틀버스를 미리 확인하세요'} />
+        <Stop time="→" title="돌아가는 길" note={venue.station ? `${venue.station}${venue.walk ? `, ${venue.walk}` : ''}` : venue.stationUnknown ? '가까운 역을 지도에서 먼저 찾아봐 주세요' : '공항버스나 셔틀버스를 미리 확인하세요'} />
       </View>
       <View className="mt-2"><LastTrain /></View>
       <Text className="mt-4 text-[13px] leading-5 text-gray-600">{`이동 시간은 곧은 거리로 어림한 값이에요.${unsure ? ' 표시가 없거나 "확인 필요"인 곳은 가기 전에 여는지 확인해 주세요.' : ''}`}</Text>
@@ -109,6 +109,7 @@ function Planner({ apiBase, show, round, showAt, venue, spots, onNavigate }: { a
         <View className="flex-1"><BigButton line label={changing ? '다 바꿨어요' : '장소 바꾸기'} disabled={!changing && plan.stops.length === 0 && skip.size === 0} onPress={() => { if (!changing && plan.stops.length === 0) setSkip(new Set()); setChanging(!changing); }} /></View>
         <View className="flex-[1.5]"><BigButton label="이대로 저장" onPress={() => void save()} /></View>
       </View>
+      <KopisSource shows={[show]} />
     </>
   );
 }

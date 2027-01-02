@@ -5,7 +5,7 @@ import { AuthContext } from '@/context/AuthContext';
 import { SavedToggle } from '@/components/plugins/kpop/PersonalSaved';
 import { monthLabel, monthsOf, nextRound, shortName } from '@/lib/kpop/concerts';
 import Icon, { type IconName } from './Icon';
-import { courseHref, coverClass, detailHref, MiniTicket, ShowTicket } from './ShowParts';
+import { courseHref, coverClass, detailHref, KopisSource, MiniTicket, ShowTicket } from './ShowParts';
 import { useShows } from './useShows';
 
 const SHORTCUTS: Array<{ href: string; icon: IconName; label: string }> = [
@@ -63,6 +63,7 @@ export default function HomeShows() {
                     <div className="cx-head"><h2>{monthLabel(`${month.key}-01`)} 한국 공연 <em>{month.count}건</em></h2><Link href="/view/KPOP_EVENTS">모두 보기</Link></div>
                     {others.length > 0 && <div className="cx-minis">{others.map((show) => <MiniTicket key={show.id} show={show} today={today} />)}</div>}
                     <nav className="cx-short" aria-label="바로 가기">{SHORTCUTS.map((item) => <Link key={item.href} href={item.href}><Icon name={item.icon} />{item.label}</Link>)}</nav>
+                    <KopisSource shows={[hero, ...others]} />
                 </div>
             </div>
         </section>

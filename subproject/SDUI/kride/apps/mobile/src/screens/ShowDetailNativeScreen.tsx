@@ -7,8 +7,8 @@ import PackList from '../concerts/PackList';
 import SaleAlertButton from '../concerts/SaleAlertButton';
 import SaveButton from '../concerts/SaveButton';
 import { useShow, useSpots } from '../concerts/showData';
-import { BigButton, CoverBox, DdayChip, LangChip, Note, PlaceRow, PosterName, PosterNumber } from '../concerts/ShowParts';
-import { actText, ageText, checkedText, kmText, saleText, sellerText, shortDay, stationText, TEXT, titleText, venueText, walkText } from '../concerts/showText';
+import { BigButton, CoverBox, DdayChip, KopisSource, LangChip, Note, PlaceRow, PosterName, PosterNumber } from '../concerts/ShowParts';
+import { actText, ageText, checkedText, kmText, saleText, seatText, sellerText, shortDay, stationLine, stationText, TEXT, titleText, venueText } from '../concerts/showText';
 import { directionsUrl, type Venue } from '../concerts/venues';
 
 const TABS = ['about', 'go', 'way', 'pack'] as const;
@@ -89,7 +89,7 @@ function Detail({ lang, apiBase, show, eventId, today, onNavigate, onBack }: Omi
         </View>
         <View className="mt-2">
           <Fact name={text.venue}><Text className="text-[14.5px] leading-6 text-gray-700"><Text className="font-bold text-gray-900">{venueText(show.venue, lang)}</Text>{en ? (venueText(show.venue, lang) !== show.venue ? ` ${show.venue}` : '') : ` ${venue ? venue.address.split(' ').slice(0, 2).join(' ') : show.region}`}</Text></Fact>
-          <Fact name={text.price}><Text className="text-[14.5px] leading-6 text-gray-700"><Text className="font-bold text-gray-900">{priceRange(show, lang)}</Text>{show.age ? ` ${ageText(show.age, lang)}` : ''}</Text></Fact>
+          <Fact name={text.price}><Text className="text-[14.5px] leading-6 text-gray-700"><Text className="font-bold text-gray-900">{priceRange(show, lang)}</Text>{show.age ? ` ${ageText(show.age, lang)}` : ''}</Text>{seatText(show, lang) ? <Text className="text-[13px] leading-5 text-gray-600">{seatText(show, lang)}</Text> : null}</Fact>
           <Fact name={text.tickets}>
             <Text className="text-[14.5px] font-bold leading-6 text-gray-900">{sellerText(show.seller, lang)}</Text>
             <View className="flex-row flex-wrap">
@@ -128,6 +128,7 @@ function Detail({ lang, apiBase, show, eventId, today, onNavigate, onBack }: Omi
         {tab === 'go' ? <WayThere venue={venue} show={show} lang={lang} /> : null}
         {tab === 'way' ? <WayBack venue={venue} lang={lang} /> : null}
         {tab === 'pack' ? <PackList eventId={round.id} lang={lang} /> : null}
+        <KopisSource shows={[show]} lang={lang} />
       </ScrollView>
       <View className="flex-row items-center gap-3.5 border-t border-gray-200 bg-white px-5 py-3">
         <View className="max-w-[42%]">
@@ -147,11 +148,11 @@ const Para = ({ head, children }: { head: string; children: string }) => (
 function WayThere({ venue, show, lang }: { venue?: Venue; show: Show; lang: Lang }) {
   const text = TEXT[lang];
   if (!venue) return <Note>{text.venueUnknown}</Note>;
-  const station = stationText(venue, lang);
+  const station = stationLine(venue, lang);
   return (
     <View className="mt-4 gap-3.5">
       <Para head={venueText(show.venue, lang)}>{venue.address}</Para>
-      <Para head={station ? `${text.station}: ${station}` : text.noStation}>{station ? walkText(venue, lang) : text.bus}</Para>
+      <Para head={station.head}>{station.note}</Para>
       <BigButton line label={text.map} onPress={() => void Linking.openURL(directionsUrl({ title: venue.name, lat: venue.lat, lng: venue.lng }))} />
     </View>
   );

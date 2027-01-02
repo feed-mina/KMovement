@@ -8,7 +8,7 @@ import { SavedToggle } from '@/components/plugins/kpop/PersonalSaved';
 import { shortName } from '@/lib/kpop/concerts';
 import { artistPlaceStatus, shortAddress, sidoOf, type HolyPlace } from './artistPlaces';
 import Icon from './Icon';
-import { artistCover, coverClass, detailHref, PlaceRow, PosterName, ShowRowTicket } from './ShowParts';
+import { artistCover, coverClass, detailHref, KopisSource, PlaceRow, PosterName, ShowRowTicket } from './ShowParts';
 import { useShows } from './useShows';
 
 const TABS = ['overview', 'shows', 'places', 'products', 'events'] as const;
@@ -116,6 +116,7 @@ export default function ArtistProfile({ artist, backHref, channels }: Props) {
                     {tab === 'events' && <><ArtistMedia id={artist.id} name={name} />{channels}</>}
                     <ArtistRelated key={`${artist.id}:${tab}`} id={artist.id} name={name} embedded />
                 </>}
+                {(tab === 'overview' || tab === 'shows' || tab === 'events') && <KopisSource shows={tab === 'overview' ? shows.shows.slice(0, 1) : shows.shows} />}
             </div>
         </div>
     );

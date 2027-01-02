@@ -103,6 +103,18 @@ TourAPI 키는 `Seal Hostinger F4 TourAPI secret` workflow가 실제 `areaCode2`
 `apply_now` 를 켜면 지금 Spring 설정 묶음 끝에 이 덧붙임 파일을 붙여 Spring 만 다시 올립니다
 (`deploy/hostinger/apply_transit_override.sh`). 켜지 않았다면 다음 Spring 교체 때 `-f g1-transit.override.yml` 을 함께 넣습니다.
 
+관리자 화면 「공연 확인」(`/admin/shows`)이 쓰는 KOPIS 열쇠는 GitHub 시크릿 한 개로 넣습니다.
+
+| GitHub 시크릿 | 어디서 받나 | 서버 비밀 파일 → Spring 설정 |
+|---|---|---|
+| `KOPIS_SERVICE_KEY` | 공연예술통합전산망(KOPIS) 오픈 API 서비스 키 | `spring_kopis_service_key` → `kopis.service-key` |
+
+`KOPIS 열쇠 넣기` 워크플로를 main 에서 실행하면 운영 서버에서 KOPIS 를 한 번 불러 보고, 통과한 열쇠만 서버 비밀 폴더에 씁니다.
+함께 `/docker/kmovement-g1/g1-kopis.override.yml` 을 복사하고, `apply_now`(기본 켜짐)면 Spring 만 다시 올립니다
+(`deploy/hostinger/apply_kopis_override.sh`). 다음 Spring 교체 때도 `-f g1-kopis.override.yml` 을 빼지 않습니다.
+열쇠가 없거나 KOPIS 가 쉬면 매일 06:10(한국) 받아 오기만 멈추고, 이미 승인한 공연은 그대로 보입니다.
+KOPIS 키는 받은 지 12개월이 지나거나 3개월 동안 쓰지 않으면 막히므로, 새 키를 받으면 시크릿만 바꾸고 워크플로를 다시 누릅니다.
+
 배포 환경 파일에는 비밀값 대신 경로와 digest만 둡니다.
 
 ```dotenv

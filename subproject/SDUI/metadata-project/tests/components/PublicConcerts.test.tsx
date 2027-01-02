@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import ConcertDay from '@/components/concerts/ConcertDay';
+import { KOPIS_SOURCE } from '@/lib/kpop/showText';
 import { artistPage, detailPage, listPage } from '@/lib/seo/concertPages';
 import { createTrip } from '@/lib/travel/trips';
 
@@ -14,10 +15,10 @@ const about = (time: string) => `무대 정한 × 조슈아 (세븐틴 유닛) /
 const row = (id: number, date: string, time: string) => ({ id, artistId: 20, artistNameKo: '세븐틴(SEVENTEEN)', titleKo: 'JOURNEY INTO [DREAMING]', titleEn: 'JOURNEY INTO [DREAMING] BUSAN', date, region: '부산', venue: '벡스코 제1전시장', officialUrl: 'https://nol.yanolja.com/a', description: about(time) });
 const ROWS = [row(3, '2027-01-30', '18:00'), row(4, '2027-01-31', '17:00')];
 const PLACES = [{ contentId: 'museum', title: '부산시립미술관', mapY: 35.1667, mapX: 129.137, artist: '방탄소년단', verified: true }];
-const serve = (status = 200) => {
+const serve = (status = 200, rows: unknown[] = ROWS) => {
     global.fetch = jest.fn(async (input: string) => {
         const url = String(input);
-        const data = url.includes('event-feed') ? { items: ROWS, totalCount: 2, artists: [{ id: 20, name: '세븐틴(SEVENTEEN)' }, { id: 30, name: '이영지' }] } : url.includes('/kpop/events/') ? null : url.includes('artistId=') ? [] : PLACES;
+        const data = url.includes('event-feed') ? { items: rows, totalCount: 2, artists: [{ id: 20, name: '세븐틴(SEVENTEEN)' }, { id: 30, name: '이영지' }] } : url.includes('/kpop/events/') ? null : url.includes('artistId=') ? [] : PLACES;
         const code = status !== 200 ? status : data === null ? 404 : 200;
         return { ok: code === 200, status: code, json: async () => ({ data }) } as unknown as Response;
     }) as unknown as typeof fetch;
@@ -56,6 +57,17 @@ describe('영어 공연 화면', () => {
         expect(events).toHaveLength(2);
         expect(events[0]).toMatchObject({ '@type': 'MusicEvent', startDate: '2027-01-30T18:00:00+09:00', offers: { lowPrice: 143000, url: 'https://world.nol.com/a' } });
         expect(events[0]).not.toHaveProperty('endDate');
+    });
+    test('KOPIS 공연이 있으면 목록과 상세의 맨 아래에 정해진 출처를 적는다', async () => {
+        const view = await show(listPage('en').Page());
+        expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();
+        view.unmount();
+        serve(200, ROWS.map((item) => ({ ...item, kopisId: 'PF1' })));
+        const list = await show(listPage('en').Page());
+        expect(screen.getByText(KOPIS_SOURCE).closest('p')).toHaveTextContent('Includes public data from KOPIS, the Korean performing arts database. 출처:');
+        list.unmount();
+        await show(detailPage('ko').Page(props('3')));
+        expect(screen.getByText(KOPIS_SOURCE)).toBeInTheDocument();
     });
     test('둘째 날 번호는 한 주소로 모으고, 없는 공연과 못 읽은 공연을 구분한다', async () => {
         await expect(detailPage('en').Page(props('4'))).rejects.toThrow('MOVED /en/concerts/3');

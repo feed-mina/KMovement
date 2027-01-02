@@ -19,6 +19,26 @@ export type ShowRow = {
   description?: string | null;
   geography?: string | null;
   followed?: boolean;
+  // 2027-01-02 부터 표에 있는 칸(V141). 값이 있을 때만 오고, 예전 서버는 보내지 않는다.
+  startTime?: string | null;
+  venueAddress?: string | null;
+  venueLat?: number | null;
+  venueLng?: number | null;
+  priceMin?: number | null;
+  priceMax?: number | null;
+  priceText?: string | null;
+  ageLimit?: string | null;
+  ticketSeller?: string | null;
+  ticketUrl?: string | null;
+  ticketUrlGlobal?: string | null;
+  saleOpens?: SaleOpen[] | null;
+  actKo?: string | null;
+  actEn?: string | null;
+  actNote?: string | null;
+  sourceKind?: string | null;
+  checkedOn?: string | null;
+  /** KOPIS 공연 번호. 이 값이 있는 공연을 보여 주는 화면은 맨 아래에 KOPIS 출처를 적는다. */
+  kopisId?: string | null;
 };
 
 // ── 확인한 곳의 종류 ─────────────────────────────────────────
@@ -30,6 +50,7 @@ const HOSTS: Array<[SourceKind, string[]]> = [
   ['official', ['weverse.io', 'jype.com', 'kqent.com', 'bstage.in', 'berriz.in', 'ksponco.or.kr', 'ibighit.com', 'ygfamily.com', 'smtown.com', 'smentertainment.com', 'pledis.co.kr', 'starship-ent.com', 'cubeent.co.kr']],
 ];
 const KIND_WORDS: Record<string, SourceKind> = { '공식 공지': 'official', 예매처: 'seller', '공공 자료': 'public', '참고 글': 'reference' };
+const KIND_CODES: Record<string, SourceKind> = { OFFICIAL: 'official', SELLER: 'seller', PUBLIC: 'public', REFERENCE: 'reference' };
 
 const hostOf = (url?: string | null): string => /^https:\/\/([^/?#:]+)/i.exec(String(url ?? ''))?.[1].toLowerCase() ?? '';
 
@@ -55,7 +76,8 @@ export const SOURCE_LABEL: Record<Lang, Record<SourceKind, string>> = {
 };
 
 // ── 설명에 적힌 값 ───────────────────────────────────────────
-// 시작 시간·가격·예매처는 표에 칸이 없어서 설명에 "이름 값 / 이름 값" 으로 적는다(V140).
+// 표에 칸이 생기기 전에는 시작 시간·가격·예매처를 설명에 "이름 값 / 이름 값" 으로 적었다(V140).
+// 공개된 앱이 읽을 수 있게 서버는 지금도 설명을 같은 모양으로 함께 적는다. 화면은 칸을 먼저 쓴다(rowFacts).
 const parts = (description?: string | null): string[] => String(description ?? '').split(' / ').map((item) => item.trim()).filter(Boolean);
 const facts = (description: string | null | undefined, name: string): string[] =>
   parts(description).filter((item) => item.startsWith(`${name} `)).map((item) => item.slice(name.length + 1).trim()).filter(Boolean);
@@ -70,6 +92,8 @@ export type ShowFacts = {
   age?: string;
   /** 무대에 서는 멤버나 유닛: "EXO-KASE". */
   act?: string;
+  /** 무대 이름을 로마자로: "KAI". 한글이 섞였으면 쓰지 않는다. */
+  actEn?: string;
   /** "엑소 유닛, 카이·세훈" */
   actNote?: string;
   seller?: string;
@@ -77,10 +101,17 @@ export type ShowFacts = {
   globalUrl?: string;
   checkedOn?: string;
   opens: SaleOpen[];
+  /** 좌석마다 다른 가격: "R석 165,000원, S석 143,000원". */
+  seats?: string;
+  /** 공연장 주소와 좌표. 우리 공연장 표(venues.ts)에 없는 곳도 길을 안내할 수 있게 한다. */
+  address?: string;
+  lat?: number;
+  lng?: number;
 };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const HANGUL = /[가-힣]/;
 
 export const parseShowFacts = (description?: string | null): ShowFacts => {
   const time = fact(description, '시작');
@@ -109,6 +140,37 @@ export const parseShowFacts = (description?: string | null): ShowFacts => {
   };
 };
 
+const written = (value?: string | null): string | undefined => String(value ?? '').trim() || undefined;
+const amount = (value?: number | null): number | undefined => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined);
+
+/** 공연 한 회의 값. 표의 칸을 먼저 쓰고, 칸이 비었으면 설명에서 읽는다. */
+export const rowFacts = (row: ShowRow): ShowFacts => {
+  const old = parseShowFacts(row.description);
+  const time = written(row.startTime);
+  const checkedOn = written(row.checkedOn);
+  const priceMin = amount(row.priceMin);
+  const act = written(row.actKo);
+  const actEn = written(row.actEn);
+  const lat = row.venueLat;
+  const lng = row.venueLng;
+  const opens = (Array.isArray(row.saleOpens) ? row.saleOpens : []).filter((open) => open?.label && DATE.test(open.date) && CLOCK.test(open.time));
+  return {
+    ...old,
+    time: time && CLOCK.test(time) ? time : old.time,
+    ...(priceMin === undefined ? {} : { priceMin, priceMax: amount(row.priceMax) ?? priceMin }),
+    age: written(row.ageLimit) ?? old.age,
+    ...(act ? { act, actNote: written(row.actNote), actEn: actEn && !HANGUL.test(actEn) ? actEn : undefined } : {}),
+    seller: written(row.ticketSeller) ?? old.seller,
+    ticketUrl: isHttps(row.ticketUrl) ? row.ticketUrl : old.ticketUrl,
+    globalUrl: isHttps(row.ticketUrlGlobal) ? row.ticketUrlGlobal : old.globalUrl,
+    checkedOn: checkedOn && DATE.test(checkedOn) ? checkedOn : old.checkedOn,
+    opens: opens.length > 0 ? opens : old.opens,
+    seats: written(row.priceText),
+    address: written(row.venueAddress),
+    ...(Number.isFinite(lat) && Number.isFinite(lng) ? { lat: Number(lat), lng: Number(lng) } : {}),
+  };
+};
+
 // ── 회차를 공연 한 건으로 묶기 ───────────────────────────────
 export type Round = { id: number; date: string; time?: string };
 export type Show = ShowFacts & {
@@ -126,6 +188,8 @@ export type Show = ShowFacts & {
   venue: string;
   sourceUrl?: string;
   source?: SourceKind;
+  /** KOPIS(공연예술통합전산망) 자료가 든 공연. */
+  kopis?: boolean;
   followed: boolean;
   rounds: Round[];
 };
@@ -143,7 +207,6 @@ const ENGLISH: Record<string, string> = {
   백예린: 'Yerin Baek', 장원영: 'Jang Wonyoung', 차은우: 'Cha Eun Woo', 세븐틴: 'SEVENTEEN', 엑소: 'EXO', 아이브: 'IVE',
   에이티즈: 'ATEEZ', '스트레이 키즈': 'Stray Kids',
 };
-const HANGUL = /[가-힣]/;
 
 /** 표지 글꼴(로마자만 있음)로 적을 이름. 모르면 undefined 이고 표지는 한글 이름을 보통 글꼴로 적는다. */
 export const englishName = (name?: string | null): string | undefined => {
@@ -159,8 +222,9 @@ export const groupShows = (rows: ShowRow[]): Show[] => {
   for (const row of rows) {
     const title = baseTitle(row.titleKo) || baseTitle(row.titleEn);
     if (!Number.isSafeInteger(row.id) || !title || !DATE.test(String(row.date ?? ''))) continue;
-    const info = parseShowFacts(row.description);
-    const key = `${row.artistId ?? ''}|${title}|${row.venue ?? ''}`;
+    const info = rowFacts(row);
+    // 같은 제목으로 다른 달에 또 하는 공연은 KOPIS 번호가 달라서 따로 묶인다.
+    const key = written(row.kopisId) ?? `${row.artistId ?? ''}|${title}|${row.venue ?? ''}`;
     const round: Round = { id: row.id, date: String(row.date), time: info.time };
     const known = found.get(key);
     if (known) {
@@ -176,13 +240,14 @@ export const groupShows = (rows: ShowRow[]): Show[] => {
       artistId: Number(row.artistId ?? 0),
       artist,
       name,
-      nameEn: englishName(name),
+      nameEn: info.actEn ?? englishName(name),
       title,
       titleEn: baseTitle(row.titleEn) || undefined,
       region: String(row.region ?? '').trim(),
       venue: String(row.venue ?? '').trim(),
       sourceUrl: isHttps(row.officialUrl) ? row.officialUrl : undefined,
-      source: sourceKind(row.officialUrl, row.description),
+      source: (isHttps(row.officialUrl) && KIND_CODES[row.sourceKind ?? '']) || sourceKind(row.officialUrl, row.description),
+      kopis: Boolean(written(row.kopisId)),
       followed: row.followed === true,
       rounds: [round],
     });
@@ -272,10 +337,11 @@ export const weekOf = (date: string, today: string, lang: Lang = 'ko'): { key: s
 
 // ── 가격 ─────────────────────────────────────────────────────
 const comma = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-/** 목록: "121,000원부터", 한 가지 값이면 "77,000원". 모르면 "가격 확인 중". */
+/** 목록: "121,000원부터", 한 가지 값이면 "77,000원", 돈을 받지 않으면 "무료". 모르면 "가격 확인 중". */
 export const priceFrom = (show: Pick<ShowFacts, 'priceMin' | 'priceMax'>, lang: Lang = 'ko'): string => {
   if (show.priceMin === undefined) return lang === 'en' ? 'Price to be confirmed' : '가격 확인 중';
   const one = show.priceMax === undefined || show.priceMax === show.priceMin;
+  if (one && show.priceMin === 0) return lang === 'en' ? 'Free' : '무료';
   return lang === 'en' ? `${one ? '' : 'from '}KRW ${comma(show.priceMin)}` : `${comma(show.priceMin)}원${one ? '' : '부터'}`;
 };
 /** 상세: "121,000~165,000원". */
@@ -356,8 +422,10 @@ export const groupByWeek = (shows: Show[], today: string, lang: Lang = 'ko') => 
   return weeks;
 };
 
-/** 한 쪽에 12줄씩 오는 목록을 끝까지 받는다. 줄이 아주 많아도 MAX_PAGES 에서 멈춘다. */
-const MAX_PAGES = 12;
+/** 한 번에 받을 줄 수(size). 예전 서버는 이 값을 몰라서 12줄씩 주므로, 쪽수는 첫 쪽에 온 줄 수로 센다. */
+export const PAGE_ROWS = 60;
+/** 목록을 끝까지 받는다. 줄이 아주 많아도 MAX_PAGES 에서 멈춘다. */
+const MAX_PAGES = 40;
 export const readAllRows = async (readPage: (page: number) => Promise<{ items: ShowRow[]; totalCount: number }>): Promise<ShowRow[]> => {
   const first = await readPage(1);
   const size = first.items.length;

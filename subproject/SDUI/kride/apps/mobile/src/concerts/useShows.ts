@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { authFetch, useSessionStore } from '@kride/core';
-import { groupShows, koreaToday, readAllRows, type Show, type ShowRow } from './concerts';
+import { groupShows, koreaToday, PAGE_ROWS, readAllRows, type Show, type ShowRow } from './concerts';
 
 type Loaded = { shows: Show[]; artists: Array<{ id: number; name: string }>; today: string };
 export type ShowsState = { status: 'loading' | 'ready' | 'error' | 'login'; retry: () => void } & Loaded;
@@ -15,7 +15,7 @@ const nextYear = (today: string) => {
 /** 오늘부터 1년 안의 한국 일정을 끝까지 읽어 공연 단위로 묶는다 (웹 components/concerts/useShows.ts 와 같다). */
 export const readShows = async (apiBase: string, { mine = false, artistId }: { mine?: boolean; artistId?: number } = {}): Promise<Loaded> => {
   const today = koreaToday();
-  const query = `geography=domestic&from=${today}&to=${nextYear(today)}${artistId ? `&artistId=${artistId}` : ''}`;
+  const query = `geography=domestic&from=${today}&to=${nextYear(today)}&size=${PAGE_ROWS}${artistId ? `&artistId=${artistId}` : ''}`;
   let artists: Loaded['artists'] = [];
   const rows = await readAllRows(async (page) => {
     const url = `${apiBase}/api/v1/kpop/${mine ? 'me/' : ''}event-feed?${query}&page=${page}`;

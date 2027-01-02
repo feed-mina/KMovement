@@ -1,5 +1,5 @@
 import { collectSpots, distanceKm, eventIdOfStop, legBetween, minutesOf, planShowDay, showStopId, timeOf, type HolyRow } from '@/lib/kpop/showCourse';
-import { directionsUrl, venueOf } from '@/lib/kpop/venues';
+import { areaCodeOf, directionsUrl, venueOf, venueOfShow } from '@/lib/kpop/venues';
 
 const bexco = venueOf('벡스코 제1전시장')!;
 const row = (contentId: string, title: string, lat: number, lng: number, extra: Partial<HolyRow> = {}): HolyRow => ({ contentId, title, mapY: lat, mapX: lng, ...extra });
@@ -15,6 +15,26 @@ test('V140 의 공연장을 모두 안다', () => {
     for (const name of ['KSPO DOME', '올림픽홀', '티켓링크 라이브 아레나', 'YES24 LIVE HALL', '고척스카이돔', '무신사 개러지', '연세대학교 대강당', '고려대학교 화정체육관', '벡스코 제1전시장 1홀', '킨텍스 제1전시장 3, 4홀', '인스파이어 아레나']) expect(venueOf(name)).toBeDefined();
     expect(venueOf('처음 듣는 곳')).toBeUndefined();
     expect(directionsUrl({ title: '킨텍스 3, 4홀', lat: 37.6, lng: 126.7 })).toBe(`https://map.kakao.com/link/to/${encodeURIComponent('킨텍스 3  4홀')},37.6,126.7`);
+});
+
+describe('KOPIS 에서 온 공연장', () => {
+    test('KOPIS 가 적는 이름도 표의 공연장을 찾는다', () => {
+        const names = ['올림픽공원 (KSPO DOME (체조경기장))', '예스24 라이브홀', '고척 스카이돔', '연세대학교 신촌캠퍼스 대강당', '벡스코(BEXCO) 제1전시장', '킨텍스 (KINTEX) 1전시장', '인스파이어 엔터테인먼트 리조트 (인스파이어 아레나)'];
+        expect(names.map((name) => venueOf(name)?.name)).toEqual(['KSPO DOME', 'YES24 LIVE HALL', '고척스카이돔', '연세대학교 대강당', '벡스코', '킨텍스 제1전시장', '인스파이어 아레나']);
+        expect(venueOf('킨텍스 제2전시장')).toBeUndefined();
+    });
+    test('표에 없는 곳은 저장된 주소와 좌표로 안내하고, 역은 모른다고 한다', () => {
+        expect(venueOfShow({ venue: '대구 엑스코', region: '대구', address: '대구광역시 북구 엑스코로 10', lat: 35.907, lng: 128.613 }))
+            .toMatchObject({ name: '대구 엑스코', areaCode: '4', districts: ['북구'], lat: 35.907, stationUnknown: true });
+        expect(venueOfShow({ venue: '처음 듣는 곳', region: '서울' })).toBeUndefined();
+        expect(venueOfShow()).toBeUndefined();
+    });
+    test('이름이 비슷해도 시·도가 다르거나 멀면 표의 공연장이 아니다', () => {
+        expect(venueOfShow({ venue: '벡스코 제1전시장', region: '부산' })).toMatchObject({ station: '벡스코역' });
+        expect(venueOfShow({ venue: '올림픽홀', region: '광주', address: '광주광역시 서구 금화로 278', lat: 35.133, lng: 126.875 })).toMatchObject({ areaCode: '5', stationUnknown: true });
+        expect(venueOfShow({ venue: '올림픽홀', region: '광주' })).toBeUndefined();
+        expect([areaCodeOf('충청북도 청주시'), areaCodeOf('충북'), areaCodeOf('일본 도쿄')]).toEqual(['33', '33', undefined]);
+    });
 });
 
 describe('둘레 장소 모으기', () => {

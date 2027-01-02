@@ -4,6 +4,7 @@ import ArtistProfile from '@/components/concerts/ArtistProfile';
 import HomeShows from '@/components/concerts/HomeShows';
 import EventCatalogScreen from '@/components/plugins/kpop/EventCatalogScreen';
 import { AuthContext } from '@/context/AuthContext';
+import { KOPIS_SOURCE } from '@/lib/kpop/showText';
 
 let query = '';
 const mockReplace = jest.fn();
@@ -48,6 +49,12 @@ describe('홈 맨 위의 공연', () => {
         expect(within(ticket).getByRole('link', { name: '이 공연으로 코스 만들기' })).toHaveAttribute('href', '/view/SHOW_COURSE/1');
         expect(screen.getByRole('heading', { name: '1월 한국 공연 2건' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /정한 × 조슈아/ })).toHaveAttribute('href', '/view/KPOP_EVENT_DETAIL/3');
+        expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();
+    });
+    test('KOPIS 공연이 있으면 홈에도 출처를 적는다', async () => {
+        mockFetch(ROWS.map((row) => ({ ...row, kopisId: `PF${row.artistId}` })));
+        render(<HomeShows />);
+        expect(await screen.findByText(KOPIS_SOURCE)).toBeInTheDocument();
     });
     test('아티스트를 누르면 그 아티스트의 공연으로 바뀐다', async () => {
         render(<HomeShows />);
@@ -79,7 +86,19 @@ describe('공연 목록', () => {
         expect(screen.getByRole('region', { name: '1월 11일부터 17일' })).toContainElement(row);
         expect(screen.getByRole('link', { name: /정한/ })).toHaveTextContent('예매처');
         expect(screen.getByRole('link', { name: /이영지/ })).toHaveTextContent('가격 확인 중');
-        expect((fetch as jest.Mock).mock.calls[0][0]).toContain('geography=domestic&from=2027-01-01&to=2028-01-01');
+        expect((fetch as jest.Mock).mock.calls[0][0]).toContain('geography=domestic&from=2027-01-01&to=2028-01-01&size=60');
+        expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();
+    });
+    test('KOPIS 공연이 보이면 맨 아래에 출처를 적는다', async () => {
+        query = 'area=busan';
+        mockFetch([ROWS[0], { ...ROWS[2], kopisId: 'PF1' }]);
+        const view = list();
+        expect(await screen.findByText(KOPIS_SOURCE)).toBeInTheDocument();
+        view.unmount();
+        query = 'area=seoul';
+        list();
+        expect(await screen.findByRole('link', { name: /태연/ })).toBeInTheDocument();
+        expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();
     });
     test('달·지역 단추는 주소에 남고 그 조건만 보여준다', async () => {
         list();

@@ -8,13 +8,14 @@ import { SavedToggle } from '@/components/plugins/kpop/PersonalSaved';
 import SourceLink from '@/components/plugins/kpop/SourceLink';
 import type { ScreenControllerProps } from '@/components/screens/types';
 import { dday, koreaToday, monthLabel, priceFrom, priceRange, SOURCE_LABEL, weekday, type Show } from '@/lib/kpop/concerts';
+import { seatText, stationLine } from '@/lib/kpop/showText';
 import { directionsUrl, type Venue } from '@/lib/kpop/venues';
 import { shortAddress } from './artistPlaces';
 import Icon from './Icon';
 import PackList from './PackList';
 import SaleCalendarLink from './SaleCalendarLink';
 import { useShow, useSpots } from './showData';
-import { actLine, courseHref, coverClass, detailHref, PlaceRow, PosterName } from './ShowParts';
+import { actLine, courseHref, coverClass, detailHref, KopisSource, PlaceRow, PosterName } from './ShowParts';
 
 const LIST = '/view/KPOP_EVENTS';
 const TABS = [['about', '개요'], ['go', '가는 길'], ['back', '돌아오는 길'], ['pack', '준비']] as const;
@@ -72,7 +73,7 @@ function Detail({ show, eventId, today, back }: { show: Show; eventId: number; t
             </div>
             <dl className="cx-facts">
                 <div><dt>장소</dt><dd><b>{show.venue || '확인 중'}</b> {venue ? venue.address.split(' ').slice(0, 2).join(' ') : show.region}</dd></div>
-                <div><dt>가격</dt><dd><b>{priceRange(show)}</b>{show.age && ` ${show.age}`}</dd></div>
+                <div><dt>가격</dt><dd><b>{priceRange(show)}</b>{show.age && ` ${show.age}`}{seatText(show) && <small>{seatText(show)}</small>}</dd></div>
                 <div><dt>예매</dt><dd><b>{show.seller ?? '확인 중'}</b>{show.ticketUrl && <> <a href={show.ticketUrl} target="_blank" rel="noopener noreferrer">예매처 열기 ↗</a></>}{show.globalUrl && <> <a href={show.globalUrl} target="_blank" rel="noopener noreferrer">해외 팬용 ↗</a></>}</dd></div>
                 {show.opens.map((open) => <div key={open.label + open.date}><dt>예매 열림</dt><dd><b>{open.label}</b> {shortDay(open.date)} {weekday(open.date)}요일 {open.time}</dd></div>)}
             </dl>
@@ -95,6 +96,7 @@ function Detail({ show, eventId, today, back }: { show: Show; eventId: number; t
                 {tab === 'back' && <WayBack venue={venue} />}
                 {tab === 'pack' && <PackList eventId={round.id} />}
             </div>
+            <KopisSource shows={[show]} />
             <div className="cx-buy">
                 <p><b>{priceFrom(show)}</b>{seller}</p>
                 {ended ? <span className="cx-btn cx-btn--line" aria-disabled="true">끝난 공연이에요</span> : <Link className="cx-btn" href={courseHref(round.id)}>이 공연으로 코스 만들기</Link>}
@@ -105,10 +107,11 @@ function Detail({ show, eventId, today, back }: { show: Show; eventId: number; t
 
 function WayThere({ venue, show }: { venue?: Venue; show: Show }) {
     if (!venue) return <p className="cx-note">공연장 위치를 아직 확인하지 못했어요. 예매처 안내를 봐 주세요.</p>;
+    const station = stationLine(venue);
     return (
         <div className="cx-way">
             <p><b>{show.venue}</b>{venue.address}</p>
-            <p><b>{venue.station ? `가까운 역: ${venue.station}` : '가까운 역이 없어요'}</b>{venue.station ? venue.walk ?? '어느 출구인지는 지도에서 확인해 주세요.' : '공항버스나 셔틀버스를 먼저 알아보세요.'}</p>
+            <p><b>{station.head}</b>{station.note}</p>
             <a className="cx-btn cx-btn--line" href={directionsUrl({ title: venue.name, lat: venue.lat, lng: venue.lng })} target="_blank" rel="noopener noreferrer">카카오맵으로 길찾기 ↗</a>
         </div>
     );

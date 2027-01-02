@@ -5,7 +5,7 @@ import KpopNav from '@/components/plugins/kpop/KpopNav';
 import ArtistReturn from '@/components/plugins/kpop/ArtistReturn';
 import { areaOf, groupByWeek, monthLabel, monthsOf, nextRound, type AreaFilter } from '@/lib/kpop/concerts';
 import Icon from './Icon';
-import { detailHref, ShowRowTicket } from './ShowParts';
+import { detailHref, KopisSource, ShowRowTicket } from './ShowParts';
 import { useShows } from './useShows';
 
 const AREAS: Array<[Exclude<AreaFilter, ''>, string]> = [['seoul', '서울'], ['capital', '인천·경기'], ['busan', '부산'], ['other', '그 밖의 지역']];
@@ -61,6 +61,7 @@ export default function ConcertListScreen() {
             ))}
             <p className="cx-foot">날짜와 시간은 바뀔 수 있어요. 예매하기 전에 공연을 눌러 확인한 곳을 열어 보세요.</p>
             <Link className="cx-btn cx-btn--line" href={ALL_EVENTS}>해외·온라인 일정까지 보기</Link>
+            <KopisSource shows={shown} />
         </section>
     );
 }

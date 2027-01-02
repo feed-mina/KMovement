@@ -4,7 +4,7 @@ import KpopTabs from '../components/KpopTabs';
 import { areaOf, groupByWeek, monthLabel, monthsOf, nextRound, type AreaFilter } from '../concerts/concerts';
 import { showDetailPath } from '../concerts/HomeShows';
 import { readShowLang, setShowLang, useShowLang } from '../concerts/lang';
-import { BigButton, Chip, LangChip, Note, ShowRowTicket } from '../concerts/ShowParts';
+import { BigButton, Chip, KopisSource, LangChip, Note, ShowRowTicket } from '../concerts/ShowParts';
 import { TEXT } from '../concerts/showText';
 import { useShows } from '../concerts/useShows';
 
@@ -57,6 +57,7 @@ export default function ConcertListNativeScreen({ apiBase, onNavigate }: { apiBa
       )) : null}
       <Text className="mb-3 mt-5 text-[13px] leading-5 text-gray-600">{text.listIntro}</Text>
       <BigButton line label={en ? 'Overseas and online dates (in Korean)' : '해외·온라인 일정까지 보기'} onPress={() => onNavigate('/KPOP_EVENTS?scope=all')} />
+      <KopisSource shows={shown} lang={lang} />
     </ScrollView>
   );
 }

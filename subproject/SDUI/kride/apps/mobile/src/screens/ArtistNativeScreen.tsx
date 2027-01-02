@@ -6,7 +6,7 @@ import { coverColors } from '../concerts/covers';
 import { showDetailPath } from '../concerts/HomeShows';
 import { artistPlaceStatus, fetchArtistPlaces, shortAddress, sidoOf, type HolyPlace } from '../concerts/places';
 import SaveButton from '../concerts/SaveButton';
-import { BigButton, Chip, CoverBox, Note, PlaceRow, PosterName, ShowRowTicket } from '../concerts/ShowParts';
+import { BigButton, Chip, CoverBox, KopisSource, Note, PlaceRow, PosterName, ShowRowTicket } from '../concerts/ShowParts';
 import { useShows } from '../concerts/useShows';
 import { ArtistDetailBody } from '../leaves';
 
@@ -134,6 +134,7 @@ function Profile({ apiBase, artist, onNavigate }: { apiBase: string; artist: Art
       ) : null}
       {tab === 'products' ? <Note action={<BigButton label={`${name} 상품 보기`} onPress={() => onNavigate(`/KPOP_PRODUCTS?artistId=${artist.id}`)} />}>공개된 상품 정보만 모았어요. 아티스트의 실제 사용이나 협찬을 뜻하지는 않아요.</Note> : null}
       {tab === 'events' ? <View className="mt-4 rounded-2xl border border-gray-200 bg-white"><ArtistDetailBody data={artist} meta={{}} onAction={(_meta, data) => { if (data?.id) onNavigate(showDetailPath(Number(data.id))); }} /></View> : null}
+      {tab === 'overview' || tab === 'shows' || tab === 'events' ? <KopisSource shows={tab === 'overview' ? shows.shows.slice(0, 1) : shows.shows} /> : null}
     </View>
   );
 }

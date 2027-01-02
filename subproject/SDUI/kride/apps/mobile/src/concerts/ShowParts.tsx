@@ -6,7 +6,7 @@ import {
   dayRange, dday, monthLabel, nextRound, posterLines, posterWidth, priceFrom, roundTimes, SOURCE_LABEL, weekdayRange, type Lang, type Show,
 } from './concerts';
 import type { PlaceStatus } from './places';
-import { nameText, otherLang, TEXT, titleText, venueText } from './showText';
+import { KOPIS_SOURCE, nameText, otherLang, TEXT, titleText, venueText } from './showText';
 
 /** "엑소 유닛, 카이·세훈" 이 있으면 그것, 팀과 무대 이름이 다르면 팀 이름. */
 export const actLine = (show: Show) => show.actNote ?? (show.name !== show.artist ? show.artist : '');
@@ -106,6 +106,9 @@ export const Note = ({ children, action }: { children: string; action?: ReactNod
   </View>
 );
 
+/** KOPIS 에서 온 공연이 하나라도 보이는 화면의 맨 아래에 적는 출처. 없으면 아무것도 그리지 않는다. */
+export const KopisSource = ({ shows, lang = 'ko' }: { shows: Array<Pick<Show, 'kopis'>>; lang?: Lang }) =>
+  shows.some((show) => show.kopis) ? <Text className="mt-5 text-[13px] leading-5 text-gray-600">{[TEXT[lang].kopis, KOPIS_SOURCE].filter(Boolean).join(' ')}</Text> : null;
 
 /** 공연 목록의 한 줄: 왼쪽 색 칸에 날짜, 오른쪽에 이름·공연장·가격·확인한 곳. */
 export const ShowRowTicket = ({ show, lang = 'ko', onOpen }: { show: Show; lang?: Lang; onOpen: () => void }) => {

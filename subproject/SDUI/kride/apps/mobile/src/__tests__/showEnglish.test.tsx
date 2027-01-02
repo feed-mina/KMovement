@@ -7,6 +7,7 @@ import ConcertDay from '../concerts/ConcertDay';
 import { groupShows } from '../concerts/concerts';
 import { setShowLang } from '../concerts/lang';
 import SaleAlertButton from '../concerts/SaleAlertButton';
+import { KOPIS_SOURCE } from '../concerts/showText';
 import ConcertListNativeScreen from '../screens/ConcertListNativeScreen';
 import ShowDetailNativeScreen from '../screens/ShowDetailNativeScreen';
 import { resetTripsForTest, startTrip } from '../travel/tripStore';
@@ -69,6 +70,20 @@ it('switches the list and the detail to English and remembers it', async () => {
   expect(screen.getByText('Last train: no data yet')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('한국어로 보기'));
   expect(screen.getByText('D-29')).toBeTruthy();
+});
+
+it('shows seat prices, the KOPIS source, and a venue known only by its address', async () => {
+  const hall = { ...ROW, region: '대구', venue: '대구 엑스코', venueAddress: '대구광역시 북구 엑스코로 10', venueLat: 35.907, venueLng: 128.613, priceMin: 99000, priceMax: 143000, priceText: 'R석 143,000원, S석 99,000원', kopisId: 'PF1' };
+  global.fetch = jest.fn(async (input: string) => {
+    const url = String(input);
+    const data = url.includes('/kpop/events/') ? hall : url.includes('event-feed') ? { items: [hall], totalCount: 1, artists: [] } : [];
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ data }) };
+  }) as unknown as typeof fetch;
+  render(<ShowDetailNativeScreen apiBase="https://api.example" eventId={1} onNavigate={jest.fn()} onBack={jest.fn()} onAbroad={jest.fn()} />);
+  expect(await screen.findByText('R석 143,000원, S석 99,000원')).toBeTruthy();
+  expect(screen.getByText(KOPIS_SOURCE)).toBeTruthy();
+  fireEvent.press(screen.getByText('가는 길'));
+  expect(screen.getByText('가까운 역은 아직 확인하지 못했어요')).toBeTruthy();
 });
 
 describe('ticket alerts', () => {

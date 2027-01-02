@@ -5,7 +5,7 @@ import {
     coverOf, dayRange, dday, englishName, monthLabel, nextRound, posterLines, posterWidth, priceFrom, roundTimes, SOURCE_LABEL, weekdayRange,
     type Lang, type Show,
 } from '@/lib/kpop/concerts';
-import { nameText, titleText, venueText } from '@/lib/kpop/showText';
+import { KOPIS_SOURCE, nameText, TEXT, titleText, venueText } from '@/lib/kpop/showText';
 
 /** 아티스트마다 정한 표지 색. 이 클래스가 배경색(--c)과 글자색(--on)을 함께 정한다. */
 export const coverClass = (artist?: string | null) => `cx-c cx-c--${coverOf(artist)}`;
@@ -29,6 +29,12 @@ export function PosterName({ show, max = 93, as: Tag = 'div', lang = 'ko' }: { s
 export function SourceSeen({ show, lang = 'ko' }: { show: Show; lang?: Lang }) {
     if (!show.source) return null;
     return <span className={`cx-seen cx-seen--${show.source}`}>{show.source !== 'reference' && <Icon name="check" size={15} />}{SOURCE_LABEL[lang][show.source]}</span>;
+}
+
+/** KOPIS 에서 온 공연이 하나라도 보이는 화면의 맨 아래에 적는 출처. 없으면 아무것도 그리지 않는다. */
+export function KopisSource({ shows, lang = 'ko' }: { shows: Array<Pick<Show, 'kopis'>>; lang?: Lang }) {
+    if (!shows.some((show) => show.kopis)) return null;
+    return <p className="cx-foot">{TEXT[lang].kopis} <span lang="ko">{KOPIS_SOURCE}</span></p>;
 }
 
 /** 공연 목록의 한 줄: 왼쪽 색 칸에 날짜, 오른쪽에 이름·공연장·가격·확인한 곳. */

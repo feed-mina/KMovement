@@ -1,6 +1,8 @@
+import { ageText, seatText, stationLine } from '@/lib/kpop/showText';
+import { venueOf } from '@/lib/kpop/venues';
 import {
     areaOf, coverOf, COVERS, dayRange, dday, detailLines, groupShows, isHttps, koreaToday, monthsOf, nextRound, parseShowFacts, posterLines, posterWidth,
-    priceFrom, priceRange, readAllRows, roundTimes, shortName, showLine, sourceKind, weekdayRange, weekOf, type ShowRow,
+    priceFrom, priceRange, readAllRows, roundTimes, rowFacts, shortName, showLine, sourceKind, weekdayRange, weekOf, type ShowRow,
 } from '@/lib/kpop/concerts';
 
 const DESCRIPTION = '무대 EXO-KASE (엑소 유닛, 카이·세훈) / 시작 19:00 / 가격 143,000~165,000원 / 나이 만 7세 이상 / 예매처 멜론티켓 https://ticket.melon.com/a / 해외 예매 https://tkglobal.melon.com/a / 예매 열림 선예매 2027-01-11 20:00 / 확인처 공식 공지 / 확인한 날 2027-01-01 / 구분: 콘서트';
@@ -47,6 +49,52 @@ describe('설명에 적힌 값', () => {
         expect(detailLines(DESCRIPTION)).toContain('예매처 멜론티켓');
         expect(detailLines(DESCRIPTION).join()).not.toContain('https://');
         expect(detailLines('팬 투어 소개 글')).toEqual(['팬 투어 소개 글']);
+    });
+});
+
+describe('표의 칸에 든 값 (2027-01-02 부터)', () => {
+    const columns: Partial<ShowRow> = {
+        startTime: '20:00', priceMin: 77000, priceMax: 99000, priceText: 'R석 99,000원, S석 77,000원', ageLimit: '만 7세 이상', actKo: '카이', actEn: 'KAI', actNote: '엑소 멤버',
+        ticketSeller: '예스24', ticketUrl: 'https://ticket.yes24.com/a', ticketUrlGlobal: 'https://ticket.yes24.com/en/a', checkedOn: '2027-01-03', sourceKind: 'PUBLIC',
+        venueAddress: '서울특별시 광진구 구천면로 20', venueLat: 37.5458, venueLng: 127.108, saleOpens: [{ label: '일반 예매', date: '2027-01-05', time: '20:00' }], kopisId: 'PF1',
+    };
+    test('칸을 먼저 쓰고, 빈 칸은 설명에서 읽는다', () => {
+        expect(rowFacts(row(1, '2027-01-12', { description: DESCRIPTION, ...columns }))).toMatchObject({
+            time: '20:00', priceMin: 77000, priceMax: 99000, seats: 'R석 99,000원, S석 77,000원', age: '만 7세 이상', act: '카이', actEn: 'KAI', actNote: '엑소 멤버',
+            seller: '예스24', ticketUrl: 'https://ticket.yes24.com/a', globalUrl: 'https://ticket.yes24.com/en/a', checkedOn: '2027-01-03', lat: 37.5458, lng: 127.108,
+            opens: [{ label: '일반 예매', date: '2027-01-05', time: '20:00' }],
+        });
+        const { seats, address, ...old } = rowFacts(row(1, '2027-01-12', { description: DESCRIPTION }));
+        expect([seats, address]).toEqual([undefined, undefined]);
+        expect(old).toEqual(parseShowFacts(DESCRIPTION));
+    });
+    test('모양이 틀린 값은 쓰지 않는다', () => {
+        const odd = rowFacts(row(1, '2027-01-12', { startTime: '20시', priceMin: -1, ticketUrl: 'http://a', checkedOn: '어제', venueLat: 37.5, venueLng: null, actKo: '카이', actEn: '카이', saleOpens: [{ label: '일반', date: '1월', time: '20:00' }] }));
+        expect(odd).toMatchObject({ time: undefined, priceMin: undefined, ticketUrl: undefined, checkedOn: undefined, actEn: undefined, opens: [] });
+        expect(odd).not.toHaveProperty('lat');
+    });
+    test('KOPIS 번호가 같으면 한 건이고, 다르면 제목이 같아도 따로다', () => {
+        const shows = groupShows([
+            row(1, '2027-01-12', columns), row(2, '2027-01-13', { ...columns, titleKo: 'TAEYEON CONCERT (18:00)' }), row(3, '2027-06-12', { ...columns, kopisId: 'PF2' }), row(4, '2027-07-01', { officialUrl: 'https://weverse.io/a' }),
+        ]);
+        expect(shows.map((show) => show.rounds.map((round) => round.id))).toEqual([[1, 2], [3], [4]]);
+        expect(shows[0]).toMatchObject({ kopis: true, name: '카이', nameEn: 'KAI', source: undefined });
+        expect(shows[2]).toMatchObject({ kopis: false, source: 'official' });
+        expect(groupShows([row(1, '2027-01-12', { ...columns, officialUrl: 'https://blog.example.com/a' })])[0].source).toBe('public');
+    });
+    test('무료, 좌석 가격, 나이', () => {
+        expect(priceFrom({ priceMin: 0, priceMax: 0 })).toBe('무료');
+        expect(priceFrom({ priceMin: 0, priceMax: 0 }, 'en')).toBe('Free');
+        expect(seatText({ seats: '전석 77,000원', priceMin: 77000, priceMax: 77000 })).toBe('');
+        expect(seatText({ seats: 'R석 99,000원, S석 77,000원', priceMin: 77000, priceMax: 99000 })).toBe('R석 99,000원, S석 77,000원');
+        expect(seatText({ seats: 'R석 99,000원, S석 77,000원', priceMin: 77000, priceMax: 99000 }, 'en')).toBe('');
+        expect([ageText('전체 관람가', 'en'), ageText('36개월 이상', 'en'), ageText('만 7세 이상', 'en')]).toEqual(['All ages', '36 months and up', 'Ages 7+']);
+    });
+    test('역이 없는 곳과 역을 아직 모르는 곳을 다르게 말한다', () => {
+        const arena = venueOf('인스파이어 아레나')!;
+        expect(stationLine(arena).head).toBe('가까운 역이 없어요');
+        expect(stationLine({ ...arena, stationUnknown: true })).toEqual({ head: '가까운 역은 아직 확인하지 못했어요', note: '지도에서 가까운 역을 먼저 찾아봐 주세요.' });
+        expect(stationLine(venueOf('YES24 LIVE HALL')!)).toEqual({ head: '가까운 역: 광나루역', note: '2번 출구에서 걸어서 5분' });
     });
 });
 

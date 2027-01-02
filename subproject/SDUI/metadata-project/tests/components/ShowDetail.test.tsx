@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ShowCourseScreen from '@/components/concerts/ShowCourseScreen';
 import EventCatalogScreen from '@/components/plugins/kpop/EventCatalogScreen';
+import { KOPIS_SOURCE } from '@/lib/kpop/showText';
 import { listTrips } from '@/lib/travel/trips';
 
 let query = '';
@@ -22,12 +23,12 @@ const PLACES = [
     { contentId: 'gukbap', title: '수영 돼지국밥', addr: '부산 수영구', mapY: 35.165, mapX: 129.115, artist: 'NCT', contentTypeId: 'HOLY_FOOD', verificationStatus: 'PENDING' },
 ];
 type Row = Record<string, unknown>;
-const serve = ({ event = ROWS[0] as Row | null, status = 200, places = PLACES as unknown[] } = {}) => {
+const serve = ({ event = ROWS[0] as Row | null, status = 200, places = PLACES as unknown[], rows = ROWS as Row[] } = {}) => {
     global.fetch = jest.fn((url: string) => {
         const path = String(url);
         const reply = (data: unknown, code = 200, extra = {}) => Promise.resolve({ ok: code === 200, status: code, headers: { get: (name: string) => (name === 'X-Kpop-Today' ? '2027-01-01' : name === 'X-Kpop-Time-Zone' ? 'Asia/Seoul' : 'fan-events-v1') }, json: async () => ({ data, ...extra }) } as unknown as Response);
         if (path.includes('/kpop/events/')) return reply(event, status);
-        if (path.includes('event-feed')) return reply({ items: ROWS, totalCount: 2, artists: [] });
+        if (path.includes('event-feed')) return reply({ items: rows, totalCount: rows.length, artists: [] });
         if (path.includes('visit-hours')) return reply(null, 200, { hours: { museum: { status: 'verified', weekly: Object.fromEntries([...Array(7)].map((_, day) => [day, [[600, 1080]]])) } } });
         if (path.includes('artistId=')) return reply([]);
         return reply(places);
@@ -65,6 +66,22 @@ describe('공연 상세', () => {
         expect(JSON.parse(window.localStorage.getItem('kride:show-pack:1')!)).toEqual(['battery']);
         fireEvent.click(screen.getByRole('tab', { name: '가는 길' }));
         expect(screen.getByText('가까운 역: 벡스코역')).toBeInTheDocument();
+    });
+    test('KOPIS 공연: 좌석 가격과 출처를 적고, 표에 없는 공연장은 저장된 주소로 안내한다', async () => {
+        const hall = { ...ROWS[0], region: '대구', venue: '대구 엑스코', venueAddress: '대구광역시 북구 엑스코로 10', venueLat: 35.907, venueLng: 128.613, priceMin: 99000, priceMax: 143000, priceText: 'R석 143,000원, S석 99,000원', kopisId: 'PF1' };
+        serve({ event: hall, rows: [hall] });
+        const view = open();
+        expect(await screen.findByText('R석 143,000원, S석 99,000원')).toBeInTheDocument();
+        expect(screen.getByText('99,000~143,000원')).toBeInTheDocument();
+        expect(screen.getByText(KOPIS_SOURCE)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('tab', { name: '가는 길' }));
+        expect(screen.getByText('가까운 역은 아직 확인하지 못했어요')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /카카오맵으로 길찾기/ }).getAttribute('href')).toContain('35.907,128.613');
+        view.unmount();
+        serve();
+        open();
+        await screen.findByRole('heading', { level: 1, name: '정한 × 조슈아' });
+        expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();
     });
     test('없는 공연과 읽지 못한 공연을 다르게 말한다', async () => {
         serve({ event: null, status: 404 });

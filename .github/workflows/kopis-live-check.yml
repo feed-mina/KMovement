@@ -1,0 +1,86 @@
+name: KOPIS 실제 값 견주기
+
+# 진짜 KOPIS 답이 우리 읽는 규칙과 맞는지 본다. 공연 표나 서버는 건드리지 않는다.
+# KOPIS_SERVICE_KEY 시크릿이 없으면 알리기만 하고 넘어간다. 기록에는 공개된 공연 정보만 남고 열쇠는 남지 않는다.
+
+"on":
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/kopis-live-check.yml"
+      - ".github/workflows/hostinger-kopis-key.yml"
+      - "deploy/hostinger/*kopis*"
+      - "tests/test_kopis_key_check.py"
+      - "subproject/SDUI/SDUI-server/src/main/java/com/domain/kride/domain/kpop/show/**"
+      - "subproject/SDUI/SDUI-server/src/main/resources/db/migration/V142__seed_artist_alias.sql"
+      - "subproject/SDUI/SDUI-server/src/test/java/com/domain/kride/domain/kpop/show/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kopis-live-check
+  cancel-in-progress: true
+
+jobs:
+  key-button:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Run the key workflow against a pretend server
+        run: python3 -m unittest tests.test_kopis_key_check -v
+      - name: Render Spring with every key override
+        run: >-
+          docker compose
+          --env-file deploy/hostinger/g1.env.example
+          -f deploy/hostinger/g1.compose.yml
+          -f deploy/hostinger/g1-transit.override.yml
+          -f deploy/hostinger/g1-kopis.override.yml
+          config --format json
+          | jq -e '[.services.spring.secrets[].target] | (index("kopis.service-key") != null) and (index("transit.seoul-subway-key") != null) and (length == (unique | length))'
+
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: See whether the key is there
+        id: key
+        shell: bash
+        env:
+          KOPIS_SERVICE_KEY: ${{ secrets.KOPIS_SERVICE_KEY }}
+        run: |
+          if [ -n "$KOPIS_SERVICE_KEY" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::KOPIS_SERVICE_KEY 시크릿이 아직 없어서 실제 값 견주기를 건너뛰었어요."
+            echo "KOPIS_SERVICE_KEY 시크릿이 아직 없어서 건너뛰었어요." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Ask KOPIS slowly and compare
+        if: steps.key.outputs.ready == 'true'
+        working-directory: subproject/SDUI/SDUI-server
+        env:
+          KOPIS_SERVICE_KEY: ${{ secrets.KOPIS_SERVICE_KEY }}
+        run: bash gradlew test --no-daemon --tests '*KopisLiveTest'
+
+      - name: Show what came back
+        if: always() && steps.key.outputs.ready == 'true'
+        shell: bash
+        working-directory: subproject/SDUI/SDUI-server
+        run: |
+          test -f build/kopis-live.md || { echo "결과 파일이 없어요."; exit 0; }
+          cat build/kopis-live.md
+          cat build/kopis-live.md >> "$GITHUB_STEP_SUMMARY"

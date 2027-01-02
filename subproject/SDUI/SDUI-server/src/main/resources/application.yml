@@ -82,6 +82,13 @@ transit:
   gyeonggi-bus-key: ${TRANSIT_GYEONGGI_BUS_KEY:}
   timeout: 5s
 
+# 관리자 화면 "공연 확인"(/admin/shows)이 쓰는 KOPIS(공연예술통합전산망) 열쇠. 비우면 받아 오기만 쉬고 나머지는 그대로다.
+# 열쇠가 주소 안에 들어가는 방식이라 KopisClient 밖에서 부르지 않는다. 값은 환경변수나 비밀 파일로만 넣는다.
+kopis:
+  service-key: ${KOPIS_SERVICE_KEY:}
+  base-url: ${KOPIS_BASE_URL:https://www.kopis.or.kr/openApi/restful}
+  timeout: 20s
+
 slack:
   webhook-url: ${SLACK_WEBHOOK_URL:}
   bot-token: ${SLACK_BOT_TOKEN:}

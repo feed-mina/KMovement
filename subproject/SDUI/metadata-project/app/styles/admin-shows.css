@@ -1,0 +1,71 @@
+/* 관리자 "공연 확인" (/admin/shows). 관리자 화면은 앱 틀 없이 열려서 바탕과 폭, 여백을 스스로 정한다. */
+/* 여기서 Tailwind 여백과 단추 테두리를 쓰면 layout.css 와 pages.css 의 초기화에 지워진다. 그래서 as- 로 시작하는 규칙만 쓴다. */
+.as{min-height:100vh;padding:24px max(16px,calc((100vw - 900px)/2)) 120px;background:var(--surface-page);font-size:15px;line-height:1.6}
+.as h1{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.35}
+.as :focus-visible{outline:3px solid var(--focus-outline);outline-offset:2px}
+.as .as-quiet{font-size:14px;color:var(--kride-text-sub)}
+.as .as-warn{margin-top:10px;padding:10px 14px;border-radius:var(--r-s);background:#FFF3D6;color:#111;font-size:14px}
+.as-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+.as-top p{font-size:14px;color:var(--text-body)}
+.as-list{display:grid;gap:14px;padding-top:12px}
+.as-list>*{min-width:0}
+.as-list>.as-btn{justify-self:start}
+
+.as .as-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:0;border-radius:var(--r-s);background:var(--surface-card);box-shadow:inset 0 0 0 1px var(--border-strong);color:var(--text-strong);font-size:14px;font-weight:700;cursor:pointer}
+.as .as-btn--main{background:var(--semantic-accent);box-shadow:none;color:#fff}
+.as .as-btn[aria-pressed=true]{background:#111;box-shadow:none;color:#fff}
+.as .as-btn:disabled{opacity:.5;cursor:not-allowed}
+.as-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.as .as-warn .as-btn{margin-top:8px}
+.as .as-actions a,.as .as-warn a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* 공연 하나 */
+.as-card{padding:18px;border-radius:var(--r-m);background:var(--surface-card);box-shadow:inset 0 0 0 1px var(--border-hair)}
+.as-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+.as-card h2{font-size:18px;font-weight:800;line-height:1.4}
+.as-card>.as-quiet{margin-top:8px}
+.as-diffs{width:100%;margin-top:14px;border-collapse:collapse;font-size:14px;line-height:1.5}
+.as-diffs th,.as-diffs td{padding:10px 14px 10px 0;border-top:1px solid var(--border-hair);text-align:left}
+.as-diffs thead th{padding-top:0;border:0;font-size:13px;font-weight:600;color:var(--kride-text-sub)}
+.as-diffs tbody th{width:116px;font-weight:700}
+.as-diffs td:last-child{width:236px;padding-right:0}
+.as-diffs [role=group]{display:flex;gap:6px}
+.as-diffs .as-btn{padding:0 12px}
+.as-diffs small{display:block;font-size:13px;color:var(--kride-text-sub)}
+
+/* 고치기와 별명표 */
+.as-form fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0;margin-top:20px;padding-top:12px;border:0;border-top:1px solid var(--border-hair)}
+.as-form legend{padding-right:10px;font-size:15px;font-weight:800}
+.as-form label{display:block;margin-bottom:5px;font-size:14px;font-weight:600}
+.as-wide{grid-column:1/-1}
+.as .as-hint{margin-top:4px;font-size:13px;line-height:1.5;color:var(--kride-text-sub)}
+.as select,.as input[type=date],.as input[type=time]{width:100%;height:48px;padding:0 12px;border:1px solid var(--kride-border);border-radius:var(--r-s);background:var(--surface-card);color:var(--text-strong);font-size:15px}
+.as-lines{grid-column:1/-1;display:grid;gap:8px;list-style:none}
+.as-lines li{display:flex;flex-wrap:wrap;gap:8px}
+.as .as-lines input{flex:1 1 140px;width:auto;min-width:0}
+.as-form .as-check{display:flex;gap:10px;margin:0;font-weight:400}
+.as-check input{flex:none;width:22px;height:22px;accent-color:var(--semantic-accent)}
+.as-search{display:flex;flex-wrap:wrap;gap:8px}
+.as .as-search input,.as .as-search select{flex:1 1 200px;width:auto;min-width:0}
+.as .as-search .as-btn{min-height:48px}
+.as-names{padding:4px 18px;border-radius:var(--r-m);background:var(--surface-card);box-shadow:inset 0 0 0 1px var(--border-hair);list-style:none}
+.as-names li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.as-names li+li{border-top:1px solid var(--border-hair)}
+.as-names small{display:block;font-size:13px;color:var(--kride-text-sub)}
+
+/* 된 일과 안 된 까닭 */
+.as-notice{position:fixed;z-index:30;left:50%;bottom:calc(16px + var(--kride-safe-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:min(720px,calc(100vw - 32px));max-height:40vh;overflow:auto;padding:12px 14px 12px 18px;border-radius:var(--r-m);background:#111;color:#fff;box-shadow:0 8px 24px rgba(17,17,17,.28)}
+.as-notice[role=alert]{background:var(--danger-strong)}
+.as-notice p{flex:1;font-size:14px}
+.as .as-notice .as-btn{flex:none;background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);color:#fff}
+.as-notice :focus-visible{outline-color:#fff}
+
+@media(max-width:760px){
+  .as-form fieldset{grid-template-columns:minmax(0,1fr)}
+  .as-diffs,.as-diffs tbody{display:block}
+  .as-diffs thead{display:none}
+  .as-diffs tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:12px 0;border-top:1px solid var(--border-hair)}
+  .as-diffs tbody th,.as-diffs tbody td{width:auto;padding:0;border:0}
+  .as-diffs tbody th,.as-diffs td:last-child{grid-column:1/-1}
+  .as-diffs td[data-label]::before{content:attr(data-label);display:block;font-size:13px;color:var(--kride-text-sub)}
+}

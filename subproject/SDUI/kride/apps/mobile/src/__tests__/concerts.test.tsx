@@ -7,6 +7,7 @@ import { COVERS } from '../concerts/concerts';
 import { COVER_COLORS } from '../concerts/covers';
 import HomeShows from '../concerts/HomeShows';
 import { artistPlaceStatus, shortAddress, sidoOf } from '../concerts/places';
+import { KOPIS_SOURCE } from '../concerts/showText';
 import ArtistNativeScreen from '../screens/ArtistNativeScreen';
 import ConcertListNativeScreen from '../screens/ConcertListNativeScreen';
 
@@ -77,14 +78,23 @@ describe('show list', () => {
     const go = jest.fn();
     render(<ConcertListNativeScreen apiBase={API} onNavigate={go} />);
     expect(await screen.findByText('1월 11일부터 17일')).toBeTruthy();
-    expect(String(mock.mock.calls[0][0])).toBe('https://api.example/api/v1/kpop/event-feed?geography=domestic&from=2027-01-01&to=2028-01-01&page=1');
+    expect(String(mock.mock.calls[0][0])).toBe('https://api.example/api/v1/kpop/event-feed?geography=domestic&from=2027-01-01&to=2028-01-01&size=60&page=1');
     expect(screen.getByText('121,000원부터')).toBeTruthy();
     expect(screen.getByText('✓ 공식 공지')).toBeTruthy();
     expect(screen.getByText('가격 확인 중')).toBeTruthy();
+    expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();
     fireEvent.press(screen.getByText('부산'));
     expect(screen.queryByText('태연')).toBeNull();
     fireEvent.press(screen.getByText('해외·온라인 일정까지 보기'));
     expect(go).toHaveBeenCalledWith('/KPOP_EVENTS?scope=all');
+  });
+
+  it('names KOPIS at the bottom when one of the shown concerts came from it', async () => {
+    serve(() => feed([ROWS[0], { ...ROWS[2], kopisId: 'PF1' }]));
+    render(<ConcertListNativeScreen apiBase={API} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(KOPIS_SOURCE)).toBeTruthy();
+    fireEvent.press(screen.getByText('서울'));
+    expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();
   });
 
   it('asks for a login before reading my artists, and says an error is not an empty list', async () => {

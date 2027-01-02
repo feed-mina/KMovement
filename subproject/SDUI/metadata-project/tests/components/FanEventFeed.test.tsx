@@ -2,6 +2,7 @@ import React from 'react';
 import {act,fireEvent,render,screen} from '@testing-library/react';
 import FanEventFeed, {defaultEventRange} from '@/components/plugins/kpop/FanEventFeed';
 import {AuthContext} from '@/context/AuthContext';
+import {KOPIS_SOURCE} from '@/lib/kpop/showText';
 let query='';const push=jest.fn();
 jest.mock('next/navigation',()=>({usePathname:()=>'/view/KPOP_EVENTS',useRouter:()=>({push}),useSearchParams:()=>new URLSearchParams(query)}));
 jest.mock('@/context/AuthContext',()=>({AuthContext:jest.requireActual('react').createContext(undefined)}));
@@ -19,6 +20,10 @@ test('guest reads public feed, filters reset page and country, detail returns to
  const link=await screen.findByRole('link',{name:'서울 팬 일정'});expect(new URL(link.getAttribute('href')!,'https://test').searchParams.get('returnEvents')).toContain('countryCode=JP&page=2');
  expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/kpop/event-feed?'),expect.objectContaining({credentials:'omit',cache:'no-store'}));
  fireEvent.click(screen.getByRole('button',{name:/국내 · 대한민국/}));const p=new URL(push.mock.calls[0][0],'https://test').searchParams;expect(p.get('geography')).toBe('domestic');expect(p.has('page')).toBe(false);expect(p.has('countryCode')).toBe(false);
+});
+test('KOPIS source line appears only when a listed event carries a KOPIS number',async()=>{
+ (fetch as jest.Mock).mockReturnValue(response(feed()));const view=render(<FanEventFeed/>);await screen.findByRole('link',{name:'서울 팬 일정'});expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();view.unmount();
+ (fetch as jest.Mock).mockReturnValue(response(feed({items:[{...item,kopisId:'PF1'}]})));render(<FanEventFeed/>);expect(await screen.findByText(KOPIS_SOURCE)).toBeInTheDocument();
 });
 test('guest mine has login return and never makes private request',async()=>{
  query='scope=mine&geography=online';render(<FanEventFeed/>);expect(await screen.findByRole('link',{name:'로그인하고 돌아오기'})).toHaveAttribute('href',expect.stringContaining(encodeURIComponent('scope=mine&geography=online')));expect(fetch).not.toHaveBeenCalled();

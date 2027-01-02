@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { intervalsOn, type VisitHours } from '../course/savedCourse';
 import { fetchVisitHours } from '../course/courseApi';
 import { groupShows, type Show, type ShowRow } from './concerts';
 import { sidoOf } from './places';
 import { collectSpots, type HolyRow, type OpenHours, type Spot } from './showCourse';
 import { readShows } from './useShows';
-import { venueOf, type Venue } from './venues';
+import { venueOf, venueOfShow, type Venue } from './venues';
 
 /** 웹 components/concerts/showData.ts 와 같은 규칙으로 공연과 둘레 장소를 읽는다. */
 export type ShowState = { status: 'loading' | 'ready' | 'missing' | 'error' | 'abroad'; show?: Show; today?: string; retry: () => void };
@@ -59,7 +59,8 @@ export const readSpots = async (apiBase: string, venue: Venue, artistId: number,
 };
 
 export function useSpots(apiBase: string, show?: Show) {
-  const venue = venueOf(show?.venue);
+  const { venue: name, region, address, lat, lng } = show ?? {};
+  const venue = useMemo(() => venueOfShow({ venue: name, region, address, lat, lng }), [name, region, address, lat, lng]);
   const [retry, setRetry] = useState(0);
   const artist = show?.artist ?? '';
   const artistId = show?.artistId ?? 0;

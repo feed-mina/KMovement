@@ -149,11 +149,13 @@ jobs:
           --tests 'com.domain.kride.domain.tour.*'
           --tests 'com.domain.kride.domain.kpop.controller.ArtistCatalogControllerTest'
           --tests 'com.domain.kride.domain.kpop.controller.EventCatalogControllerTest'
+          --tests 'com.domain.kride.domain.kpop.controller.FanEventFeedControllerTest'
           --tests 'com.domain.kride.domain.kpop.controller.PublicProductCatalogControllerTest'
           --tests 'com.domain.kride.domain.kpop.controller.PersonalSavedControllerTest'
           --tests 'com.domain.kride.domain.kpop.controller.KpopControllerTest'
           --tests 'com.domain.kride.domain.kpop.service.PublicProductPostgresTest'
           --tests 'com.domain.kride.domain.kpop.service.PersonalSavedPostgresTest'
+          --tests 'com.domain.kride.domain.kpop.show.*'
 
       - name: Upload PostgreSQL request and response test results
         if: always()

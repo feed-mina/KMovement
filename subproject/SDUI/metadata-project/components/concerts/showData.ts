@@ -1,8 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { groupShows, type Show, type ShowRow } from '@/lib/kpop/concerts';
 import { collectSpots, type HolyRow, type Spot } from '@/lib/kpop/showCourse';
-import { venueOf, type Venue } from '@/lib/kpop/venues';
+import { venueOf, venueOfShow, type Venue } from '@/lib/kpop/venues';
 import type { VisitHours } from '@/lib/travel/savedCourse';
 import { sidoOf } from './artistPlaces';
 import { readShows } from './useShows';
@@ -61,7 +61,8 @@ export async function readSpots(venue: Venue, artistId: number, artist: string, 
 }
 
 export function useSpots(show?: Show) {
-    const venue = venueOf(show?.venue);
+    const { venue: name, region, address, lat, lng } = show ?? {};
+    const venue = useMemo(() => venueOfShow({ venue: name, region, address, lat, lng }), [name, region, address, lat, lng]);
     const [retry, setRetry] = useState(0);
     const key = venue && show ? `${venue.name}:${show.artistId}:${retry}` : '';
     const [result, setResult] = useState<{ key: string; status: 'loading' | 'ready' | 'error'; spots: Spot[] }>({ key: '', status: 'loading', spots: [] });

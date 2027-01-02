@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useSessionStore } from '@kride/core';
 import { monthLabel, monthsOf, nextRound, shortName } from './concerts';
 import { coverColors } from './covers';
-import { BigButton, Chip, MiniTicket, ShowTicket } from './ShowParts';
+import { BigButton, Chip, KopisSource, MiniTicket, ShowTicket } from './ShowParts';
 import { useShows } from './useShows';
 
 const SHORTCUTS: Array<[string, string, string]> = [
@@ -66,6 +66,7 @@ export default function HomeShows({ apiBase, onNavigate }: { apiBase: string; on
           </Pressable>
         ))}
       </View>
+      <KopisSource shows={[hero, ...others]} />
     </View>
   );
 }
