@@ -1,8 +1,8 @@
 import { cache } from 'react';
-import { groupShows, koreaToday, readAllRows, type Lang, type Show, type ShowRow } from '@/lib/kpop/concerts';
+import { groupShows, koreaToday, PAGE_ROWS, readAllRows, type Lang, type Show, type ShowRow } from '@/lib/kpop/concerts';
 import { nameText, regionText, titleText, venueText } from '@/lib/kpop/showText';
 import { collectSpots, type HolyRow, type Spot } from '@/lib/kpop/showCourse';
-import { venueOf } from '@/lib/kpop/venues';
+import { areaCodeOf, venueOf, venueOfShow } from '@/lib/kpop/venues';
 import { resolveBackendBaseUrl } from './foodAreaSpots';
 import { siteConfig } from './siteConfig';
 import type { JsonLd } from './structuredData';
@@ -32,7 +32,7 @@ const loadAll = cache(async (): Promise<Loaded> => {
     const today = koreaToday();
     let artists: Artist[] = [];
     const rows = await readAllRows(async (page) => {
-        const data = await read<{ items?: ShowRow[]; totalCount?: number; artists?: Artist[] }>(`/api/v1/kpop/event-feed?geography=domestic&from=${shift(today, -PAST_DAYS)}&to=${shift(today, 365)}&page=${page}`);
+        const data = await read<{ items?: ShowRow[]; totalCount?: number; artists?: Artist[] }>(`/api/v1/kpop/event-feed?geography=domestic&from=${shift(today, -PAST_DAYS)}&to=${shift(today, 365)}&size=${PAGE_ROWS}&page=${page}`);
         if (!Array.isArray(data?.items) || !Number.isInteger(data.totalCount)) throw new Error('contract');
         if (page === 1) artists = data.artists ?? [];
         return { items: data.items, totalCount: data.totalCount as number };
@@ -58,13 +58,13 @@ export const loadShow = cache(async (ref: string): Promise<ShowPage> => {
         // 아주 지난 공연이나 해외 공연일 수 있다. 한국 공연일 때만 이 주소에서 보여 준다.
         const row = await read<ShowRow>(`/api/v1/kpop/events/${id}`);
         const [own] = groupShows(row ? [row] : []);
-        return own && venueOf(own.venue) ? { status: 'ready', show: own, today: all.today } : { status: 'missing' };
+        return own && (venueOf(own.venue) || areaCodeOf(own.region)) ? { status: 'ready', show: own, today: all.today } : { status: 'missing' };
     } catch { return { status: 'error' }; }
 });
 
 /** 공연장 둘레의 장소. 공연장을 모르거나 읽지 못하면 null. */
 export async function loadSpots(show: Show): Promise<Spot[] | null> {
-    const venue = venueOf(show.venue);
+    const venue = venueOfShow(show);
     if (!venue) return null;
     const base = `/api/v1/tour/holy?areaCode=${venue.areaCode}`;
     const urls = [`${base}&artistId=${show.artistId}`, ...venue.districts.map((name) => `${base}&sigunguName=${encodeURIComponent(name)}`)];
@@ -85,7 +85,7 @@ export const languagePaths = (path: (lang: Lang) => string) => ({ ko: path('ko')
 // ── 검색 결과에 공연으로 보이게 하는 표시 ─────────────────────
 /** 회마다 하나. 모르는 값(끝나는 시간, 가격, 표 남음)은 적지 않는다. */
 export function showJsonLd(show: Show, today: string, lang: Lang): JsonLd[] {
-    const venue = venueOf(show.venue);
+    const venue = venueOfShow(show);
     return show.rounds.filter((round) => round.date >= today).map((round) => ({
         '@context': 'https://schema.org',
         '@type': 'MusicEvent',

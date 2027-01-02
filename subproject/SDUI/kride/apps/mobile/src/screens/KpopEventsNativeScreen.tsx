@@ -4,6 +4,7 @@ import { authFetch } from '@kride/core';
 import ArtistPhoto from '../components/ArtistPhoto';
 import KpopTabs from '../components/KpopTabs';
 import { isHttps, showLine, sourceKind, SOURCE_LABEL } from '../concerts/concerts';
+import { KOPIS_SOURCE } from '../concerts/showText';
 
 const POLICY = 'fan-events-v1';
 /** Faces shown before "+N". The feed lists every artist; drawing them all at once is slow on a phone. */
@@ -20,6 +21,7 @@ type FanEvent = {
   geography?: string;
   officialUrl?: string;
   description?: string;
+  kopisId?: string;
 };
 type Feed = {
   items: FanEvent[];
@@ -425,6 +427,7 @@ export default function KpopEventsNativeScreen({ apiBase, initialArtistId = '', 
           {feed && feed.items.length > 0 ? (
             <Text className="mt-4 text-xs leading-5 text-gray-500">일정은 바뀔 수 있어요. 가기 전에 주최 측 안내를 확인해 주세요.</Text>
           ) : null}
+          {feed?.items.some((event) => event.kopisId) ? <Text className="mt-2 text-xs leading-5 text-gray-500">{KOPIS_SOURCE}</Text> : null}
         </>
       )}
     </ScrollView>

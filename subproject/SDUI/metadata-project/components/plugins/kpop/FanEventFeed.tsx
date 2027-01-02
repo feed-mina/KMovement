@@ -8,8 +8,9 @@ import {SavedToggle} from './PersonalSaved';
 import {reviewedPhoto} from './ArtistMedia';
 import SourceLink from './SourceLink';
 import {showLine} from '@/lib/kpop/concerts';
+import {KOPIS_SOURCE} from '@/lib/kpop/showText';
 
-type Event={id:number;artistId:number;artistNameKo:string;titleKo:string;date:string;region:string;venue:string;officialUrl:string;geography:string;description?:string|null};
+type Event={id:number;artistId:number;artistNameKo:string;titleKo:string;date:string;region:string;venue:string;officialUrl:string;geography:string;description?:string|null;kopisId?:string|null};
 type Feed={items:Event[];totalCount:number;page:number;pageSize:number;artists:{id:number;name:string}[];counts:Record<string,number>;countries:Record<string,string>;audience:string};
 const areas:Record<string,string>={all:'전체',domestic:'국내 · 대한민국',overseas:'해외',online:'온라인',unknown:'위치 미확인'};
 
@@ -70,6 +71,7 @@ export default function FanEventFeed(){
     {current.state==='invalid'&&<p role="alert">날짜와 검색 조건을 확인해 주세요. 조건 초기화로 다시 볼 수 있어요.</p>}
     {current.state==='ready'&&(scope==='mine'&&!artists.length?<div className="fan-event-notice"><h3>좋아하는 아티스트부터 담아볼까요?</h3><p>아직 공개된 내 아티스트가 없어요.</p><a href="/view/kpop">아티스트 고르기</a></div>:!data!.items.length?<div className="fan-event-notice"><h3>{Number(page)>1?'이 페이지에 일정이 없어요':'이 조건의 일정이 아직 없어요'}</h3><p>아티스트·개최 구분·날짜 조건을 바꿔보세요.</p>{Number(page)>1&&<button onClick={()=>navigate({page:'1'})}>첫 페이지로</button>}</div>:data!.items.map(event=><article className="fan-event-row" key={event.id}><time className="fan-event-date" dateTime={event.date}><small>{event.date.slice(5,7)}월</small><b>{event.date.slice(8)}</b><small>{event.date.slice(0,4)}</small></time><div><p className="fan-event-artist">{event.artistNameKo} <span>{areas[event.geography]}</span></p><h3><a href={'/view/KPOP_EVENT_DETAIL/'+event.id+'?'+new URLSearchParams({returnEvents:back})}>{event.titleKo}</a></h3><p>{event.region||'위치 미확인'} · {event.venue||'장소 확인 필요'}</p><small>{showLine(event.description)||'시간과 가격은 확인 중이에요.'}</small></div><div className="fan-event-actions"><SavedToggle kind="events" itemRef={event.id} guestPrompt saveLabel="♡ 일정 저장" savedLabel="저장됨 · 해제"/><SourceLink url={event.officialUrl} description={event.description}/></div></article>))}
     {data&&data.totalCount>12&&<nav className="fan-pagination" aria-label="일정 페이지"><button disabled={data.page<=1} onClick={()=>navigate({page:String(data.page-1)})}>이전</button><span>{data.page} / {Math.ceil(data.totalCount/12)}</span><button disabled={data.page*12>=data.totalCount} onClick={()=>navigate({page:String(data.page+1)})}>다음</button></nav>}
+    {data?.items.some(event=>event.kopisId)&&<p className="cx-foot">{KOPIS_SOURCE}</p>}
     </div></div>
   </>}
  </section>;

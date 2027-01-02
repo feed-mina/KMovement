@@ -1,7 +1,7 @@
 'use client';
 import { useContext, useEffect, useState } from 'react';
 import { AuthContext } from '@/context/AuthContext';
-import { groupShows, koreaToday, readAllRows, type Show, type ShowRow } from '@/lib/kpop/concerts';
+import { groupShows, koreaToday, PAGE_ROWS, readAllRows, type Show, type ShowRow } from '@/lib/kpop/concerts';
 
 export type FeedArtist = { id: number; name: string };
 type Loaded = { shows: Show[]; artists: FeedArtist[]; today: string };
@@ -16,7 +16,7 @@ const nextYear = (today: string) => {
 /** 오늘부터 1년 안의 한국 일정을 끝까지 읽어 공연 단위로 묶는다. mine 이면 내가 저장한 아티스트의 것만. */
 export async function readShows({ mine = false, artistId, signal }: { mine?: boolean; artistId?: number; signal?: AbortSignal }): Promise<Loaded> {
     const today = koreaToday();
-    const params = new URLSearchParams({ geography: 'domestic', from: today, to: nextYear(today) });
+    const params = new URLSearchParams({ geography: 'domestic', from: today, to: nextYear(today), size: String(PAGE_ROWS) });
     if (artistId) params.set('artistId', String(artistId));
     let artists: FeedArtist[] = [];
     const rows = await readAllRows(async (page) => {

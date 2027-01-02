@@ -43,8 +43,10 @@ const KO = {
   venueUnknown: '공연장 위치를 아직 확인하지 못했어요. 예매처 안내를 봐 주세요.',
   station: '가까운 역',
   noStation: '가까운 역이 없어요',
+  stationUnknown: '가까운 역은 아직 확인하지 못했어요',
   exit: '어느 출구인지는 지도에서 확인해 주세요.',
   bus: '공항버스나 셔틀버스를 먼저 알아보세요.',
+  askMap: '지도에서 가까운 역을 먼저 찾아봐 주세요.',
   map: '카카오맵으로 길찾기',
   wayHome: '돌아가는 길',
   takeFrom: (station: string) => `${station}에서 타요`,
@@ -54,6 +56,7 @@ const KO = {
   plan: '이 공연으로 코스 만들기',
   ended: '끝난 공연이에요',
   missing: '공연을 찾을 수 없어요.',
+  kopis: '',
 };
 type Text = { [K in keyof typeof KO]: (typeof KO)[K] extends (...args: infer A) => string ? (...args: A) => string : string };
 const EN: Text = {
@@ -94,8 +97,10 @@ const EN: Text = {
   venueUnknown: 'We have not confirmed where this venue is. Please check the ticket page.',
   station: 'Nearest station',
   noStation: 'No station within walking distance',
+  stationUnknown: 'Nearest station not confirmed yet',
   exit: 'Check the map for the right exit.',
   bus: 'Look up the airport bus or a shuttle first.',
+  askMap: 'Please find the nearest station on the map first.',
   map: 'Directions in KakaoMap',
   wayHome: 'Getting back',
   takeFrom: (station) => `Leave from ${station}`,
@@ -105,6 +110,7 @@ const EN: Text = {
   plan: 'Plan my day around it',
   ended: 'This show has ended',
   missing: 'We could not find this concert.',
+  kopis: 'Includes public data from KOPIS, the Korean performing arts database.',
 };
 export const TEXT: Record<Lang, Text> = { ko: KO, en: EN };
 export const otherLang = (lang: Lang): Lang => (lang === 'ko' ? 'en' : 'ko');
@@ -124,7 +130,14 @@ export const regionText = (region: string, lang: Lang = 'ko'): string => {
 /** 공연장 이름. 영어 이름을 확인한 공연장만 영어로 적는다. */
 export const venueText = (venue: string, lang: Lang = 'ko'): string => (lang === 'en' && venueOf(venue)?.nameEn) || venue || TEXT[lang].unknown;
 export const stationText = (venue: Venue, lang: Lang = 'ko'): string | undefined => (lang === 'en' ? venue.stationEn ?? venue.station : venue.station);
-export const walkText = (venue: Venue, lang: Lang = 'ko'): string => (lang === 'en' ? venue.walkEn : venue.walk) ?? TEXT[lang].exit;
+const walkText = (venue: Venue, lang: Lang): string => (lang === 'en' ? venue.walkEn : venue.walk) ?? TEXT[lang].exit;
+/** 가는 길의 첫 줄과 그 설명. 역을 아직 모르는 곳에서 "역이 없다"고 말하지 않는다. */
+export const stationLine = (venue: Venue, lang: Lang = 'ko'): { head: string; note: string } => {
+  const text = TEXT[lang];
+  const station = stationText(venue, lang);
+  if (station) return { head: `${text.station}: ${station}`, note: walkText(venue, lang) };
+  return venue.stationUnknown ? { head: text.stationUnknown, note: text.askMap } : { head: text.noStation, note: text.bus };
+};
 
 const SELLERS: Record<string, string> = { 'NOL 티켓': 'NOL Ticket', 'YES24 티켓': 'YES24 Ticket', 멜론티켓: 'Melon Ticket', 티켓링크: 'Ticketlink', '29CM': '29CM' };
 export const sellerText = (seller?: string, lang: Lang = 'ko'): string => (seller ? (lang === 'en' ? SELLERS[seller] ?? seller : seller) : TEXT[lang].unknown);
@@ -141,6 +154,9 @@ export const saleText = (open: SaleOpen, lang: Lang = 'ko'): { label: string; wh
 export const ageText = (age?: string, lang: Lang = 'ko'): string => {
   if (!age || lang === 'ko') return age ?? '';
   if (age === '초등학생 이상') return 'Elementary school age and up';
+  if (/^전체\s*관람\s*가(능)?$/.test(age)) return 'All ages';
+  const months = /^(\d+)개월 이상$/.exec(age);
+  if (months) return `${months[1]} months and up`;
   const found = /^(?:만 )?(\d+)세 이상(?:\((\d{4})년생까지\))?$/.exec(age);
   return found ? `Ages ${found[1]}+${found[2] ? ` (born in ${found[2]} or earlier)` : ''}` : age;
 };
@@ -166,3 +182,10 @@ export const checkedText = (show: Pick<Show, 'source' | 'checkedOn'>, lang: Lang
 /** "약 1.2km" / "about 1.2 km" */
 export const kmText = (km: number, lang: Lang = 'ko'): string =>
   km < 0.1 ? (lang === 'en' ? 'right here' : '바로 근처') : lang === 'en' ? `about ${km.toFixed(1)} km` : `약 ${km.toFixed(1)}km`;
+
+/** 좌석마다 다른 가격. 한 가지 값이면 위에 적은 가격과 같은 말이라서 적지 않고, 좌석 이름이 한국어라서 영어 화면에는 적지 않는다. */
+export const seatText = (show: Pick<Show, 'seats' | 'priceMin' | 'priceMax'>, lang: Lang = 'ko'): string =>
+  (lang === 'ko' && show.priceMin !== undefined && show.priceMin !== show.priceMax && show.seats) || '';
+
+/** KOPIS 에서 온 공연이 보이는 화면의 맨 아래에 꼭 적는 출처. KOPIS 가 정해 준 글자라서 영어 화면에서도 그대로 적는다. */
+export const KOPIS_SOURCE = '출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)';
