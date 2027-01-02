@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -74,11 +75,12 @@ public class EventCatalogService {
         return shown(rows).get(0);
     }
     private static List<Map<String, Object>> shown(List<Map<String, Object>> rows) {
-        for (Map<String, Object> row : rows) {
-            for (String name : SHOW_FACTS) if (row.get(name) == null) row.remove(name);
-            if (row.get("saleOpens") instanceof String opens) row.put("saleOpens", list(opens));
-        }
-        return rows;
+        return rows.stream().map(row -> {
+            Map<String, Object> out = new LinkedHashMap<>(row);
+            SHOW_FACTS.forEach(name -> { if (out.get(name) == null) out.remove(name); });
+            if (out.get("saleOpens") instanceof String opens) out.put("saleOpens", list(opens));
+            return out;
+        }).toList();
     }
     private static List<?> list(String json) {
         try { return JSON.readValue(json, List.class); } catch (JsonProcessingException ex) { return List.of(); }
