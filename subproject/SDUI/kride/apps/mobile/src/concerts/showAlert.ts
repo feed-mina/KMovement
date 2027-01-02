@@ -4,6 +4,13 @@ import type { Lang, Show } from './concerts';
 import { saleReminders } from './saleAlert';
 import { nameText, saleText, sellerText } from './showText';
 
+const SAY: Record<Lang, (name: string, sale: string, tomorrow: boolean) => string> = {
+  ko: (name, sale, tomorrow) => `${name} ${sale}, ${tomorrow ? '내일 열려요' : '10분 뒤에 열려요'}`,
+  en: (name, sale, tomorrow) => `${name}: ${sale} ${tomorrow ? 'opens tomorrow' : 'opens in 10 minutes'}`,
+  ja: (name, sale, tomorrow) => `${name}：${sale}は${tomorrow ? '明日' : '10分後に'}開始です`,
+  'zh-Hant': (name, sale, tomorrow) => `${name}：${sale}${tomorrow ? '明天' : '10分鐘後'}開賣`,
+};
+
 /**
  * 예매 시작 알림 (2027-01-01 가이드 6단계): 열리기 하루 전과 10분 전.
  * 휴대폰 안에서만 맡기므로 서버로 아무것도 보내지 않는다. 안드로이드가 몇 분 늦게 울릴 수 있다.
@@ -38,11 +45,8 @@ export const turnOnShowAlert = async (show: Show, lang: Lang = 'ko', now = Date.
     await turnOffShowAlert(show);
     for (const { at, kind, open } of saleReminders(show.opens, now)) {
       const sale = saleText(open, lang);
-      const title = lang === 'en'
-        ? `${nameText(show, lang)}: ${sale.label} ${kind === 'day' ? 'opens tomorrow' : 'opens in 10 minutes'}`
-        : `${show.name} ${sale.label}, ${kind === 'day' ? '내일 열려요' : '10분 뒤에 열려요'}`;
       ids.push(await Notifications.scheduleNotificationAsync({
-        content: { title, body: `${sale.when}, ${sellerText(show.seller, lang)}`, data: { screen: SHOW_ALERT_SCREEN, eventId: show.id } },
+        content: { title: SAY[lang](nameText(show, lang), sale.label, kind === 'day'), body: `${sale.when}, ${sellerText(show.seller, lang)}`, data: { screen: SHOW_ALERT_SCREEN, eventId: show.id } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: SHOW_ALERT_CHANNEL },
       }));
     }

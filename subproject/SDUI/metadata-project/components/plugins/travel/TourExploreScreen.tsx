@@ -914,10 +914,10 @@ function TourExploreScreenContent(_props: ScreenControllerProps) {
                             </div>
                             {selected.mapY != null && selected.mapX != null && (
                                 <div className="tour-detail-booking" aria-label="예약·교통 연결">
-                                    {bookingLinks({ title: selected.title, lat: Number(selected.mapY), lng: Number(selected.mapX) }).map((link) => (
-                                        <a key={link.category} href={link.url} target="_blank" rel="noopener noreferrer"
+                                    {bookingLinks({ title: selected.title, lat: Number(selected.mapY), lng: Number(selected.mapX), addr: selected.addr }).map((link) => (
+                                        <a key={link.category} href={link.url} target="_blank" rel={link.ad ? 'noopener noreferrer sponsored' : 'noopener noreferrer'}
                                             onClick={() => recordBookingClick(link.category, selected.contentId || 'unknown', 'poi_detail')}>
-                                            <span>{BOOKING_LABEL[link.category]}</span>{link.label}
+                                            <span>{[link.ad, BOOKING_LABEL[link.category]].filter(Boolean).join(' · ')}</span>{link.label}
                                         </a>
                                     ))}
                                 </div>

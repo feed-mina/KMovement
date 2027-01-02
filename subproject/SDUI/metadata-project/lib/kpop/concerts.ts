@@ -3,7 +3,9 @@
  * 글자 하나까지 같은 파일을 쓴다. 한쪽을 고치면 다른 쪽도 같이 고친다(tests/lib/concertsSync.test.ts 가 지킨다).
  * 화면도 저장도 모르는 순수한 함수만 둔다.
  */
-export type Lang = 'ko' | 'en';
+import { FORMAT, inLang, type Lang, type Names } from './showLang';
+
+export type { Lang };
 
 /** 공연 목록(/api/v1/kpop/event-feed)과 상세(/api/v1/kpop/events/{id})가 주는 한 줄 = 공연 한 회. */
 export type ShowRow = {
@@ -73,6 +75,8 @@ export const sourceKind = (url?: string | null, description?: string | null): So
 export const SOURCE_LABEL: Record<Lang, Record<SourceKind, string>> = {
   ko: { official: '공식 공지', seller: '예매처', public: '공공 자료', reference: '참고 글' },
   en: { official: 'Official notice', seller: 'Ticket seller', public: 'Public data', reference: 'Reference' },
+  ja: { official: '公式発表', seller: '予約サイト', public: '公共データ', reference: '参考ページ' },
+  'zh-Hant': { official: '官方公告', seller: '售票網站', public: '公共資料', reference: '參考文章' },
 };
 
 // ── 설명에 적힌 값 ───────────────────────────────────────────
@@ -200,19 +204,45 @@ const baseTitle = (title?: string | null) => String(title ?? '').replace(/ \(\d{
 /** "태연(Taeyeon)" → "태연". "(여자)아이들" 처럼 앞에 붙은 괄호는 이름이다. */
 export const shortName = (name?: string | null): string => String(name ?? '').replace(/(\S)\([^()]*\)$/, '$1').trim();
 
-const ENGLISH: Record<string, string> = {
-  성시경: 'Sung Si Kyung', 태연: 'Taeyeon', 악뮤: 'AKMU', 카이: 'KAI', 이무진: 'Lee Mujin', 볼빨간사춘기: 'BOL4',
-  '정한 × 조슈아': 'Jeonghan × Joshua', 미연: 'Miyeon', '(여자)아이들': 'i-dle', 쟈니: 'Johnny', 이영지: 'Lee Youngji',
-  태용: 'Taeyong', 아이유: 'IU', 지코: 'ZICO', 에스파: 'aespa', 임영웅: 'Lim Young Woong', 박효신: 'Park Hyo Shin',
-  백예린: 'Yerin Baek', 장원영: 'Jang Wonyoung', 차은우: 'Cha Eun Woo', 세븐틴: 'SEVENTEEN', 엑소: 'EXO', 아이브: 'IVE',
-  에이티즈: 'ATEEZ', '스트레이 키즈': 'Stray Kids',
+/**
+ * 한국어가 아닌 아티스트 이름. 영어 이름은 표지 글꼴(로마자만 있음)로도 쓴다.
+ * 일본어와 중국어 번체는 소속사, 현지 예매처, 현지 기사에서 2027-01-02 에 확인한 표기만 있다. 없으면 영어 이름을 쓴다.
+ */
+const NAMES: Record<string, Names> = {
+  성시경: { en: 'Sung Si Kyung', ja: 'ソン・シギョン', 'zh-Hant': '成始璄' },
+  태연: { en: 'Taeyeon', ja: 'TAEYEON', 'zh-Hant': '泰妍' },
+  악뮤: { en: 'AKMU' },
+  카이: { en: 'KAI' },
+  이무진: { en: 'Lee Mujin', ja: 'イ・ムジン', 'zh-Hant': '李茂珍' },
+  볼빨간사춘기: { en: 'BOL4', ja: 'BOL4（赤頬思春期）', 'zh-Hant': '臉紅的思春期（BOL4）' },
+  '정한 × 조슈아': { en: 'Jeonghan × Joshua', ja: 'JEONGHAN × JOSHUA', 'zh-Hant': '淨漢 × JOSHUA' },
+  미연: { en: 'Miyeon', ja: 'MIYEON', 'zh-Hant': '薇娟' },
+  쟈니: { en: 'Johnny', ja: 'JOHNNY' },
+  이영지: { en: 'Lee Youngji', ja: 'イ・ヨンジ', 'zh-Hant': '李泳知' },
+  태용: { en: 'Taeyong', ja: 'TAEYONG', 'zh-Hant': '泰容' },
+  임영웅: { en: 'Lim Young Woong', ja: 'イム・ヨンウン', 'zh-Hant': '林英雄' },
+  박효신: { en: 'Park Hyo Shin', ja: 'パク・ヒョシン', 'zh-Hant': '朴孝信' },
+  백예린: { en: 'Yerin Baek' }, 장원영: { en: 'Jang Wonyoung' }, 차은우: { en: 'Cha Eun Woo' }, 아이유: { en: 'IU' }, 지코: { en: 'ZICO' },
+  '(여자)아이들': { en: 'i-dle' }, 에스파: { en: 'aespa' }, 세븐틴: { en: 'SEVENTEEN' }, 엑소: { en: 'EXO' }, 아이브: { en: 'IVE' },
+  에이티즈: { en: 'ATEEZ' }, '스트레이 키즈': { en: 'Stray Kids' },
+  // 장소에는 그룹 이름이 한국어로 적혀 있다.
+  방탄소년단: { en: 'BTS' }, 블랙핑크: { en: 'BLACKPINK' }, 트와이스: { en: 'TWICE' }, 레드벨벳: { en: 'Red Velvet' }, 샤이니: { en: 'SHINee' },
+  소녀시대: { en: "Girls' Generation", ja: '少女時代', 'zh-Hant': '少女時代' }, 슈퍼주니어: { en: 'SUPER JUNIOR' }, 아스트로: { en: 'ASTRO' },
+  하이라이트: { en: 'HIGHLIGHT' }, 지드래곤: { en: 'G-DRAGON' }, 몬스타엑스: { en: 'MONSTA X' }, 뉴진스: { en: 'NewJeans' }, 엔시티: { en: 'NCT' },
+  르세라핌: { en: 'LE SSERAFIM' }, 라이즈: { en: 'RIIZE' }, 보이넥스트도어: { en: 'BOYNEXTDOOR' }, 투모로우바이투게더: { en: 'TOMORROW X TOGETHER' },
+  엔하이픈: { en: 'ENHYPEN' }, 있지: { en: 'ITZY' }, 데이식스: { en: 'DAY6' },
 };
 
 /** 표지 글꼴(로마자만 있음)로 적을 이름. 모르면 undefined 이고 표지는 한글 이름을 보통 글꼴로 적는다. */
 export const englishName = (name?: string | null): string | undefined => {
   const short = shortName(name);
   if (!short) return undefined;
-  return ENGLISH[short] ?? (HANGUL.test(short) ? undefined : short);
+  return NAMES[short]?.en ?? (HANGUL.test(short) ? undefined : short);
+};
+/** 화면에 적을 아티스트 이름. en 은 공연에 따로 저장된 로마자 이름이다. */
+export const artistText = (name: string | null | undefined, lang: Lang, en = englishName(name)): string => {
+  const short = shortName(name);
+  return inLang(short, { ...NAMES[short], en }, lang);
 };
 
 const order = (a: Round, b: Round) => a.date.localeCompare(b.date) || String(a.time ?? '').localeCompare(String(b.time ?? '')) || a.id - b.id;
@@ -277,23 +307,19 @@ export const daysUntil = (date: string, today: string): number => Math.round((ut
 export const nextRound = (show: Show, today: string): Round =>
   show.rounds.find((round) => round.date >= today) ?? show.rounds[show.rounds.length - 1];
 
-export const dday = (date: string, today: string, lang: Lang = 'ko'): string => {
-  const left = daysUntil(date, today);
-  if (lang === 'en') return left === 0 ? 'Today' : left === 1 ? '1 day to go' : left > 1 ? `${left} days to go` : 'Ended';
-  return left === 0 ? '오늘' : left > 0 ? `D-${left}` : '종료';
-};
-
-const WEEK: Record<Lang, string[]> = { ko: ['일', '월', '화', '수', '목', '금', '토'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
-const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export const weekday = (date: string, lang: Lang = 'ko'): string => WEEK[lang][new Date(utc(date)).getUTCDay()];
-export const monthLabel = (date: string, lang: Lang = 'ko'): string => {
-  const month = Number(date.slice(5, 7));
-  return lang === 'en' ? MONTH_EN[month - 1] : `${month}월`;
-};
-export const fullDate = (date: string, lang: Lang = 'ko'): string => {
-  const day = Number(date.slice(8, 10));
-  return lang === 'en' ? `${weekday(date, lang)}, ${monthLabel(date, lang)} ${day}, ${date.slice(0, 4)}` : `${date.slice(0, 4)}년 ${monthLabel(date)} ${day}일 ${weekday(date)}요일`;
-};
+export const dday = (date: string, today: string, lang: Lang = 'ko'): string => FORMAT[lang].left(daysUntil(date, today));
+export const weekday = (date: string, lang: Lang = 'ko'): string => FORMAT[lang].week[new Date(utc(date)).getUTCDay()];
+export const monthLabel = (date: string, lang: Lang = 'ko'): string => FORMAT[lang].month(Number(date.slice(5, 7)));
+const dayOnly = (date: string, lang: Lang): string => FORMAT[lang].dayOnly(Number(date.slice(8, 10)));
+/** "1월 5일" / "Jan 5" */
+export const shortDay = (date: string, lang: Lang = 'ko'): string => FORMAT[lang].day(monthLabel(date, lang), dayOnly(date, lang));
+/** "2027년 1월 5일" / "Jan 5, 2027" */
+export const yearDay = (date: string, lang: Lang = 'ko'): string => FORMAT[lang].year(date.slice(0, 4), shortDay(date, lang));
+/** "2027년 1월 5일 화요일" / "Tue, Jan 5, 2027" */
+export const fullDate = (date: string, lang: Lang = 'ko'): string => FORMAT[lang].withWeek(yearDay(date, lang), weekday(date, lang));
+/** 큰 날짜 숫자 옆에 적는 달과 요일: "1월 토" / "Sat, Jan" */
+export const monthWeekday = (date: string, lang: Lang = 'ko'): string =>
+  lang === 'ko' ? `${monthLabel(date)} ${weekday(date)}` : FORMAT[lang].withWeek(monthLabel(date, lang), weekday(date, lang));
 
 const uniqueDates = (rounds: Round[]) => [...new Set(rounds.map((round) => round.date))];
 
@@ -305,59 +331,60 @@ export const dayRange = (rounds: Round[]): string => {
   const joined = daysUntil(dates[dates.length - 1], dates[0]) === dates.length - 1;
   return joined ? `${day(dates[0])}–${day(dates[dates.length - 1])}` : dates.map(day).join(', ');
 };
-/** "금–일", 이틀이면 "토·일". */
+/** "2027년 1월 15–17일" / "Jan 15–17, 2027". 달이 바뀌면 "2027년 1월 30일–2월 1일". */
+export const showDays = (rounds: Round[], lang: Lang = 'ko'): string => {
+  const first = rounds[0].date;
+  const last = rounds[rounds.length - 1].date;
+  const days = first.slice(0, 7) === last.slice(0, 7) ? FORMAT[lang].day(monthLabel(first, lang), FORMAT[lang].dayOnly(dayRange(rounds))) : `${shortDay(first, lang)}–${shortDay(last, lang)}`;
+  return FORMAT[lang].year(first.slice(0, 4), days);
+};
+/** "금–일", 이틀이면 "토·일". 중국어는 "週六、日" 처럼 週를 한 번만 적는다. */
 export const weekdayRange = (rounds: Round[], lang: Lang = 'ko'): string => {
-  const names = uniqueDates(rounds).map((date) => weekday(date, lang));
-  if (names.length <= 1) return names.join('');
-  return names.length === 2 ? names.join('·') : `${names[0]}–${names[names.length - 1]}`;
+  const names = uniqueDates(rounds).map((date, index) => (index > 0 ? weekday(date, lang).replace('週', '') : weekday(date, lang)));
+  return names.length <= 2 ? names.join(FORMAT[lang].and) : `${names[0]}–${names[names.length - 1]}`;
 };
 
 /** "19:00". 영어 화면은 "7:00 PM". */
-export const clock = (time: string, lang: Lang = 'ko'): string => {
-  if (lang === 'ko') return time;
-  const hour = Number(time.slice(0, 2));
-  return `${hour % 12 || 12}:${time.slice(3)} ${hour < 12 ? 'AM' : 'PM'}`;
-};
-/** "금 19:00, 토 17:00". 시작 시간을 모르는 회는 지어내지 않고 "확인 중" 이라고 적는다. */
-export const roundTimes = (rounds: Round[], lang: Lang = 'ko'): string =>
-  rounds.map((round) => `${weekday(round.date, lang)} ${round.time ? clock(round.time, lang) : lang === 'en' ? 'time to be confirmed' : '시간 확인 중'}`).join(', ');
+export const clock = (time: string, lang: Lang = 'ko'): string => FORMAT[lang].clock(time);
+/** "1월 6일 수요일 20:00" / "Wed, Jan 6, 8:00 PM". 시각을 모르면 지어내지 않고 "시간 확인 중" 이라고 적는다. */
+export const dayTime = (date: string, time: string | undefined, lang: Lang = 'ko'): string =>
+  FORMAT[lang].at(FORMAT[lang].withWeek(shortDay(date, lang), weekday(date, lang)), time ? clock(time, lang) : FORMAT[lang].timeUnknown);
+/** "금 19:00, 토 17:00". */
+export const roundTimes = (rounds: Round[]): string => rounds.map((round) => `${weekday(round.date)} ${round.time ?? FORMAT.ko.timeUnknown}`).join(', ');
 
 /** 이번 주말 / 1월 4일부터 10일. 목록을 나누는 주(월요일 시작)의 첫날과 이름. */
 export const weekOf = (date: string, today: string, lang: Lang = 'ko'): { key: string; label: string } => {
   const monday = (value: string) => utc(value) - ((new Date(utc(value)).getUTCDay() + 6) % 7) * DAY_MS;
   const start = monday(date);
   const key = new Date(start).toISOString().slice(0, 10);
-  if (start <= monday(today)) return { key, label: lang === 'en' ? 'This week' : '이번 주' };
+  if (start <= monday(today)) return { key, label: FORMAT[lang].thisWeek };
   const end = new Date(start + 6 * DAY_MS).toISOString().slice(0, 10);
-  const name = (value: string) => (lang === 'en' ? `${monthLabel(value, lang)} ${Number(value.slice(8))}` : `${monthLabel(value)} ${Number(value.slice(8))}일`);
-  const sameMonth = key.slice(0, 7) === end.slice(0, 7);
-  if (lang === 'en') return { key, label: `${name(key)} – ${sameMonth ? Number(end.slice(8)) : name(end)}` };
-  return { key, label: `${name(key)}부터 ${sameMonth ? `${Number(end.slice(8))}일` : name(end)}` };
+  return { key, label: FORMAT[lang].span(shortDay(key, lang), key.slice(0, 7) === end.slice(0, 7) ? dayOnly(end, lang) : shortDay(end, lang)) };
 };
 
 // ── 가격 ─────────────────────────────────────────────────────
 const comma = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** 목록: "121,000원부터", 한 가지 값이면 "77,000원", 돈을 받지 않으면 "무료". 모르면 "가격 확인 중". */
 export const priceFrom = (show: Pick<ShowFacts, 'priceMin' | 'priceMax'>, lang: Lang = 'ko'): string => {
-  if (show.priceMin === undefined) return lang === 'en' ? 'Price to be confirmed' : '가격 확인 중';
+  const say = FORMAT[lang];
+  if (show.priceMin === undefined) return say.priceUnknown;
   const one = show.priceMax === undefined || show.priceMax === show.priceMin;
-  if (one && show.priceMin === 0) return lang === 'en' ? 'Free' : '무료';
-  return lang === 'en' ? `${one ? '' : 'from '}KRW ${comma(show.priceMin)}` : `${comma(show.priceMin)}원${one ? '' : '부터'}`;
+  if (one && show.priceMin === 0) return say.free;
+  return one ? say.price(comma(show.priceMin)) : say.priceFrom(comma(show.priceMin));
 };
 /** 상세: "121,000~165,000원". */
 export const priceRange = (show: Pick<ShowFacts, 'priceMin' | 'priceMax'>, lang: Lang = 'ko'): string => {
   if (show.priceMin === undefined || show.priceMax === undefined || show.priceMax === show.priceMin) return priceFrom(show, lang);
-  return lang === 'en' ? `KRW ${comma(show.priceMin)}–${comma(show.priceMax)}` : `${comma(show.priceMin)}~${comma(show.priceMax)}원`;
+  return FORMAT[lang].priceRange(comma(show.priceMin), comma(show.priceMax));
 };
 
 /** 목록 한 줄: "19:00 시작 · 121,000원부터 · 1월 1일 확인". 아는 값만 적고, 하나도 없으면 빈 글자. */
 export const showLine = (description?: string | null, lang: Lang = 'ko'): string => {
   const info = parseShowFacts(description);
-  const checked = info.checkedOn;
   return [
-    info.time && (lang === 'en' ? `Starts ${clock(info.time, lang)}` : `${info.time} 시작`),
+    info.time && FORMAT[lang].starts(clock(info.time, lang)),
     info.priceMin !== undefined && priceFrom(info, lang),
-    checked && (lang === 'en' ? `Checked ${monthLabel(checked, lang)} ${Number(checked.slice(8))}` : `${monthLabel(checked)} ${Number(checked.slice(8))}일 확인`),
+    info.checkedOn && FORMAT[lang].checked(shortDay(info.checkedOn, lang)),
   ].filter(Boolean).join(' · ');
 };
 /** 상세의 설명을 한 줄씩. 사람이 읽을 값만 남기고 주소와 확인처(따로 링크로 보임)는 뺀다. */

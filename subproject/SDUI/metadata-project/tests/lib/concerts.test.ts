@@ -1,8 +1,9 @@
-import { ageText, seatText, stationLine } from '@/lib/kpop/showText';
+import { LANGS } from '@/lib/kpop/showLang';
+import { ageText, nameText, seatText, stationLine, TEXT, venueText } from '@/lib/kpop/showText';
 import { venueOf } from '@/lib/kpop/venues';
 import {
-    areaOf, coverOf, COVERS, dayRange, dday, detailLines, groupShows, isHttps, koreaToday, monthsOf, nextRound, parseShowFacts, posterLines, posterWidth,
-    priceFrom, priceRange, readAllRows, roundTimes, rowFacts, shortName, showLine, sourceKind, weekdayRange, weekOf, type ShowRow,
+    areaOf, artistText, coverOf, COVERS, dayRange, dayTime, dday, detailLines, groupShows, isHttps, koreaToday, monthsOf, nextRound, parseShowFacts, posterLines, posterWidth,
+    priceFrom, priceRange, readAllRows, roundTimes, rowFacts, shortName, showDays, showLine, sourceKind, weekdayRange, weekOf, yearDay, type ShowRow,
 } from '@/lib/kpop/concerts';
 
 const DESCRIPTION = '무대 EXO-KASE (엑소 유닛, 카이·세훈) / 시작 19:00 / 가격 143,000~165,000원 / 나이 만 7세 이상 / 예매처 멜론티켓 https://ticket.melon.com/a / 해외 예매 https://tkglobal.melon.com/a / 예매 열림 선예매 2027-01-11 20:00 / 확인처 공식 공지 / 확인한 날 2027-01-01 / 구분: 콘서트';
@@ -136,11 +137,42 @@ describe('날짜', () => {
         expect(weekOf('2027-01-15', '2027-01-01')).toEqual({ key: '2027-01-11', label: '1월 11일부터 17일' });
         expect(weekOf('2027-01-31', '2027-01-01').label).toBe('1월 25일부터 31일');
     });
+    test('언어마다 날짜와 요일을 그 나라에서 쓰는 모양으로 적는다', () => {
+        const weekend = days('2027-01-16', '2027-01-17');
+        const all = (make: (lang: (typeof LANGS)[number]) => string) => LANGS.map(make);
+        expect(all((lang) => showDays(weekend, lang))).toEqual(['2027년 1월 16–17일', 'Jan 16–17, 2027', '2027年1月16–17日', '2027年1月16–17日']);
+        expect(all((lang) => showDays(days('2027-01-31', '2027-02-01'), lang))).toEqual(['2027년 1월 31일–2월 1일', 'Jan 31–Feb 1, 2027', '2027年1月31日–2月1日', '2027年1月31日–2月1日']);
+        expect(all((lang) => weekdayRange(weekend, lang))).toEqual(['토·일', 'Sat·Sun', '土・日', '週六、日']);
+        expect(all((lang) => weekdayRange(days('2027-01-15', '2027-01-16', '2027-01-17'), lang))).toEqual(['금–일', 'Fri–Sun', '金–日', '週五–日']);
+        expect(all((lang) => yearDay('2027-01-05', lang))).toEqual(['2027년 1월 5일', 'Jan 5, 2027', '2027年1月5日', '2027年1月5日']);
+        expect(all((lang) => dayTime('2027-01-06', '20:00', lang))).toEqual(['1월 6일 수요일 20:00', 'Wed, Jan 6, 8:00 PM', '1月6日(水) 20:00', '1月6日（週三）20:00']);
+        expect(all((lang) => dayTime('2027-01-06', undefined, lang))).toEqual(['1월 6일 수요일 시간 확인 중', 'Wed, Jan 6, time to be confirmed', '1月6日(水) 時間は確認中', '1月6日（週三）時間確認中']);
+        expect(all((lang) => weekOf('2027-01-15', '2027-01-01', lang).label)).toEqual(['1월 11일부터 17일', 'Jan 11 – 17', '1月11日〜17日', '1月11日至17日']);
+        expect(all((lang) => dday('2027-01-02', '2027-01-01', lang))).toEqual(['D-1', '1 day to go', 'あと1日', '還有1天']);
+        expect(all((lang) => priceRange({ priceMin: 143000, priceMax: 165000 }, lang))).toEqual(['143,000~165,000원', 'KRW 143,000–165,000', '143,000〜165,000ウォン', '143,000–165,000韓元']);
+    });
     test('다음 회와 달 세기', () => {
         const [show] = groupShows([row(1, '2027-01-31'), row(2, '2027-02-01')]);
         expect(nextRound(show, '2027-02-01').id).toBe(2);
         expect(nextRound(show, '2027-03-01').id).toBe(2);
         expect(monthsOf([show], '2027-01-01')).toEqual([{ key: '2027-01', count: 1 }]);
+    });
+});
+
+describe('다른 언어의 이름', () => {
+    test('확인한 이름, 영어 이름, 한국어 이름 순서로 쓰고 지어내지 않는다', () => {
+        expect(LANGS.map((lang) => artistText('태연(Taeyeon)', lang))).toEqual(['태연', 'Taeyeon', 'TAEYEON', '泰妍']);
+        expect(LANGS.map((lang) => artistText('카이', lang))).toEqual(['카이', 'KAI', 'KAI', 'KAI']);
+        expect(LANGS.map((lang) => artistText('처음 보는 이름', lang))).toEqual(Array(4).fill('처음 보는 이름'));
+        expect(LANGS.map((lang) => nameText({ name: '새 이름', nameEn: 'NEWNAME' }, lang))).toEqual(['새 이름', 'NEWNAME', 'NEWNAME', 'NEWNAME']);
+        expect(LANGS.map((lang) => venueText('고척스카이돔', lang))).toEqual(['고척스카이돔', 'Gocheok Sky Dome', '高尺スカイドーム', '高尺天空巨蛋']);
+        expect(LANGS.map((lang) => venueText('처음 보는 공연장', lang))).toEqual(Array(4).fill('처음 보는 공연장'));
+        expect(LANGS.map((lang) => venueText('', lang))).toEqual(['확인 중', 'To be confirmed', '確認中', '確認中']);
+    });
+    test('어느 언어에도 빈 말이 없다 (한국어와 일부러 비운 칸은 빼고)', () => {
+        for (const lang of LANGS.filter((item) => item !== 'ko')) {
+            for (const [key, value] of Object.entries(TEXT[lang])) expect([key, typeof value === 'function' ? 'ok' : value]).not.toEqual([key, '']);
+        }
     });
 });
 

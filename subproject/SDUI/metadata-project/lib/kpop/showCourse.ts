@@ -2,6 +2,8 @@
  * 공연에서 거꾸로 짠 하루 (2027-01-01 가이드 3단계). 웹과 앱이 같은 파일을 쓴다(tests/lib/concertsSync.test.ts).
  * 공연 시작 시간을 못처럼 박아 두고, 도착 → 둘러볼 곳 → 점심 순서로 시간을 거슬러 채운다.
  */
+import type { Lang } from './showLang';
+
 export type SpotStatus = 'verified' | 'unofficial' | 'pending';
 export type Spot = {
   id: string;
@@ -140,9 +142,25 @@ export const eventIdOfStop = (stopId: string): number | undefined => {
 };
 
 /** 공연 날 챙길 것. 공연마다 다른 규칙은 지어내지 않고 예매처 안내를 보라고 한다. */
-export const PACK: Array<{ key: string; ko: string; koNote: string; en: string; enNote: string }> = [
-  { key: 'id', ko: '신분증 (해외 팬은 여권)', koNote: '예매한 이름과 같아야 해요', en: 'Passport or photo ID', enNote: 'The name must match your booking' },
-  { key: 'ticket', ko: '티켓', koNote: '종이인지 모바일인지 예매처에서 확인하세요', en: 'Your ticket', enNote: 'Check the seller for paper or mobile' },
-  { key: 'battery', ko: '보조 배터리', koNote: '모바일 티켓과 길 찾기에 필요해요', en: 'Power bank', enNote: 'For mobile tickets and maps' },
-  { key: 'light', ko: '응원봉과 건전지', koNote: '들고 갈 수 있는 물건은 주최 측 안내를 보세요', en: 'Light stick and batteries', enNote: 'Check what the organizer allows' },
+export const PACK: Array<{ key: string; name: Record<Lang, string>; note: Record<Lang, string> }> = [
+  {
+    key: 'id',
+    name: { ko: '신분증 (해외 팬은 여권)', en: 'Passport or photo ID', ja: 'パスポートか写真付き身分証', 'zh-Hant': '護照或附照片的證件' },
+    note: { ko: '예매한 이름과 같아야 해요', en: 'The name must match your booking', ja: '予約した名前と同じものが必要です', 'zh-Hant': '姓名必須與購票資料相同' },
+  },
+  {
+    key: 'ticket',
+    name: { ko: '티켓', en: 'Your ticket', ja: 'チケット', 'zh-Hant': '門票' },
+    note: { ko: '종이인지 모바일인지 예매처에서 확인하세요', en: 'Check the seller for paper or mobile', ja: '紙かモバイルか、予約サイトで確認してください', 'zh-Hant': '請向售票網站確認是紙本票還是手機票' },
+  },
+  {
+    key: 'battery',
+    name: { ko: '보조 배터리', en: 'Power bank', ja: 'モバイルバッテリー', 'zh-Hant': '行動電源' },
+    note: { ko: '모바일 티켓과 길 찾기에 필요해요', en: 'For mobile tickets and maps', ja: 'モバイルチケットと地図に使います', 'zh-Hant': '手機票和查地圖都會用到' },
+  },
+  {
+    key: 'light',
+    name: { ko: '응원봉과 건전지', en: 'Light stick and batteries', ja: 'ペンライトと電池', 'zh-Hant': '應援手燈與電池' },
+    note: { ko: '들고 갈 수 있는 물건은 주최 측 안내를 보세요', en: 'Check what the organizer allows', ja: '持ち込めるものは主催者の案内をご覧ください', 'zh-Hant': '可攜帶的物品請看主辦單位公告' },
+  },
 ];

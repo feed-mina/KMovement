@@ -105,6 +105,8 @@
 .cx-place__body b{display:block;font-size:15px;color:var(--text-strong)}
 .cx-place__body span{display:block}
 .cx-status{flex:none;padding:5px 10px;border-radius:var(--kride-radius-pill);font-size:12px;font-weight:700;white-space:nowrap}
+/* 제휴 링크의 줄마다 앞에 적는 '광고' */
+.cx-ad{flex:none;min-width:46px;box-sizing:border-box;padding:4px 8px;border:1px solid #92400E;border-radius:var(--r-s);color:#92400E;font-size:12px;font-weight:700;text-align:center;white-space:nowrap}
 .cx-status--verified{background:#E4F6EA;color:#166534}.cx-status--pending{background:#FFF3D6;color:#8A4B00}.cx-status--unofficial{background:#EFE8FF;color:#5B21B6}
 
 /* 아티스트 */
@@ -154,7 +156,7 @@
 .cx-buy{position:sticky;bottom:calc(var(--kride-tabbar-h,0px) + 8px);z-index:20;display:flex;align-items:center;gap:14px;margin-top:22px;padding:11px 14px;border-radius:var(--r-m);background:var(--surface-card);box-shadow:0 0 0 1px var(--border-hair),0 8px 24px rgba(17,17,17,.14)}
 .cx-buy p{flex:none;max-width:42%;font-size:12.5px;line-height:1.4;color:var(--kride-text-sub)}
 .cx-buy b{display:block;font-size:16px;color:var(--text-strong)}
-.cx .cx-buy .cx-btn{flex:1;padding:0 12px;font-size:15.5px;text-align:center}
+.cx .cx-buy .cx-btn{flex:1;padding:0 12px;font-size:15.5px;text-align:center;text-wrap:balance}
 
 /* 공연에서 거꾸로 짠 하루 */
 .cx .cx-course h1,.cx-course h1{font-size:26px;line-height:1.28;letter-spacing:-.02em;margin:10px 0 0}
@@ -174,7 +176,7 @@
 .cx-two{position:sticky;bottom:calc(var(--kride-tabbar-h,0px) + 8px);z-index:20;display:grid;grid-template-columns:1fr 1.5fr;gap:9px;margin-top:16px;padding:10px;border-radius:var(--r-m);background:var(--surface-card);box-shadow:0 0 0 1px var(--border-hair),0 8px 24px rgba(17,17,17,.14)}
 @media(min-width:900px){.cx-detail,.cx-course{max-width:760px!important;margin:0 auto!important}}
 
-/* 검색으로 들어오는 공연 화면 (한국어 · 영어) */
+/* 검색으로 들어오는 공연 화면 (한국어 · 영어 · 일본어 · 중국어 번체) */
 .cx-public{min-height:100vh;background:var(--surface-page)}
 .cx-public__bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1120px;margin:0 auto;padding:8px 20px}
 .cx-public__brand{display:inline-flex;align-items:center;min-height:44px;font-size:22px;font-weight:800;color:var(--semantic-accent);text-decoration:none}
@@ -183,7 +185,20 @@
 .cx-public>main{box-sizing:border-box;width:100%;max-width:1120px;margin:0 auto;padding:4px 20px 48px}
 .cx-public .cx-list h1{margin:8px 0 6px;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
 .cx .cx-public__intro{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--kride-text-sub)}
-.cx-public [lang=en],.cx-public[lang=en]{word-break:normal}
+/* 한국어만 낱말 단위로 줄을 바꾼다. 일본어와 중국어는 띄어쓰기가 없어서 그대로 두면 한 줄이 넘친다. */
+.cx-public:not([lang=ko]) .cx{word-break:normal;line-break:strict}
+.cx-public .cx [lang=ko]{word-break:keep-all}
+.cx-public[lang=ja] .cx{font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+.cx-public[lang=zh-Hant] .cx{font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+/* 언어 고르기 */
+.cx-langs{position:relative}
+.cx-langs summary{cursor:pointer;list-style:none;white-space:nowrap}
+.cx-langs summary::-webkit-details-marker{display:none}
+.cx-langs summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 3px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.cx-langs ul{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:150px;margin:0;padding:6px;border-radius:var(--kride-radius-lg);background:var(--surface-card);box-shadow:0 0 0 1px var(--border-hair),0 8px 24px rgba(17,17,17,.14);list-style:none}
+.cx-langs ul a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--kride-radius-sm);color:var(--text-strong);font-size:15px;font-weight:600;text-decoration:none}
+.cx-langs ul a:hover{background:var(--surface-track)}
+.cx-hero-links .cx-langs ul{right:auto;left:0}
 .cx-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .cx-hero-links{display:flex;flex-wrap:wrap;gap:2px 16px}
 .cx-days--list{padding:0;list-style:none}

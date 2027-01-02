@@ -1,4 +1,5 @@
 import React from 'react';
+import { Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -6,13 +7,15 @@ import { useSessionStore } from '@kride/core';
 import ConcertDay from '../concerts/ConcertDay';
 import { groupShows } from '../concerts/concerts';
 import { setShowLang } from '../concerts/lang';
+import type { Partner } from '../concerts/partners';
 import SaleAlertButton from '../concerts/SaleAlertButton';
-import { KOPIS_SOURCE } from '../concerts/showText';
+import { LANG_NAME, LANGS, type Lang } from '../concerts/showLang';
+import { KOPIS_SOURCE, TEXT } from '../concerts/showText';
 import ConcertListNativeScreen from '../screens/ConcertListNativeScreen';
 import ShowDetailNativeScreen from '../screens/ShowDetailNativeScreen';
 import { resetTripsForTest, startTrip } from '../travel/tripStore';
 
-/** 2027-01-01 가이드 5·6단계: 영어로 보기, 예매 시작 알림, 공연 날 화면. 계산은 웹 tests/lib/showDay.test.ts 가 같은 파일로 시험한다. */
+/** 2027-01-01 가이드 5·6단계: 다른 언어로 보기, 예매 시작 알림, 공연 날 화면. 계산은 웹 tests/lib/showDay.test.ts 가 같은 파일로 시험한다. */
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 6 },
   SchedulableTriggerInputTypes: { DATE: 'date' },
@@ -21,6 +24,11 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(),
   cancelScheduledNotificationAsync: jest.fn(async () => undefined),
 }));
+let mockPartners: Partner[] = [];
+jest.mock('../concerts/partners', () => {
+  const real = jest.requireActual('../concerts/partners');
+  return { ...real, partnerRows: (lang: string, areaCode?: string) => real.partnerRows(lang, areaCode, mockPartners) };
+});
 const notifications = Notifications as jest.Mocked<typeof Notifications>;
 const ROW = {
   id: 1, artistId: 20, artistNameKo: '세븐틴(SEVENTEEN)', titleKo: 'JOURNEY', date: '2027-01-30', region: '부산', venue: '벡스코 제1전시장', officialUrl: 'https://nol.yanolja.com/a',
@@ -32,6 +40,7 @@ const clock = (now: string) => jest.useFakeTimers({ now: new Date(now), doNotFak
 beforeEach(async () => {
   clock('2027-01-01T03:00:00Z');
   jest.clearAllMocks();
+  mockPartners = [];
   await AsyncStorage.clear();
   resetTripsForTest();
   let made = 0;
@@ -51,25 +60,78 @@ afterEach(async () => {
   await act(async () => { await useSessionStore.getState().clearSession(); });
 });
 
+const change = (from: Lang, to: Lang) => {
+  fireEvent.press(screen.getByLabelText(`${TEXT[from].language}: ${LANG_NAME[from]}`));
+  expect(screen.getAllByRole('radio').map((item) => item.props.accessibilityLabel)).toEqual(LANGS.map((lang) => LANG_NAME[lang]));
+  fireEvent.press(screen.getByLabelText(LANG_NAME[to]));
+  expect(screen.queryByRole('radio')).toBeNull();
+};
+const detail = () => render(<ShowDetailNativeScreen apiBase="https://api.example" eventId={1} onNavigate={jest.fn()} onBack={jest.fn()} onAbroad={jest.fn()} />);
+/** 화면에 남은 한국어. */
+const koreanLeft = () => [...JSON.stringify(screen.toJSON()).matchAll(/"([^"]*[가-힣][^"]*)"/g)].map(([, text]) => text.trim());
+
 it('switches the list and the detail to English and remembers it', async () => {
   const view = render(<ConcertListNativeScreen apiBase="https://api.example" onNavigate={jest.fn()} />);
   expect(await screen.findByText('143,000원')).toBeTruthy();
-  fireEvent.press(screen.getByLabelText('Read in English'));
+  change('ko', 'en');
   expect(screen.getByText('K-pop concerts in Korea')).toBeTruthy();
   expect(screen.getByText('KRW 143,000')).toBeTruthy();
   expect(screen.getByLabelText('Jeonghan × Joshua, Jan 30, BEXCO, KRW 143,000')).toBeTruthy();
   expect(await AsyncStorage.getItem('kride.show-lang')).toBe('en');
   view.unmount();
 
-  render(<ShowDetailNativeScreen apiBase="https://api.example" eventId={1} onNavigate={jest.fn()} onBack={jest.fn()} onAbroad={jest.fn()} />);
+  detail();
   expect(await screen.findByText('29 days to go')).toBeTruthy();
   expect(screen.getByText('6:00 PM')).toBeTruthy();
   expect(screen.getByText('Bring the passport you booked with.', { exact: false })).toBeTruthy();
   expect(screen.getByText('Open ticket page')).toBeTruthy();
   fireEvent.press(screen.getByText('Getting back'));
   expect(screen.getByText('Last train: no data yet')).toBeTruthy();
-  fireEvent.press(screen.getByLabelText('한국어로 보기'));
+  change('en', 'ko');
   expect(screen.getByText('D-29')).toBeTruthy();
+});
+
+it.each([
+  ['ja', { list: '韓国のK-POPコンサート', price: '143,000ウォン', row: 'JEONGHAN × JOSHUA, 1月 30, BEXCO, 143,000ウォン', left: 'あと29日', day: '1月(土)', buy: 'チケットを見る', way: '帰り方', train: '終電の情報はありません' }],
+  ['zh-Hant', { list: '韓國K-POP演唱會', price: '143,000韓元', row: '淨漢 × JOSHUA, 1月 30, BEXCO, 143,000韓元', left: '還有29天', day: '1月（週六）', buy: '前往購票', way: '回程', train: '沒有末班車資訊' }],
+] as const)('reads the list and the detail in %s', async (lang, said) => {
+  const view = render(<ConcertListNativeScreen apiBase="https://api.example" onNavigate={jest.fn()} />);
+  expect(await screen.findByText('143,000원')).toBeTruthy();
+  change('ko', lang);
+  for (const text of [said.list, said.price]) expect(screen.getByText(text)).toBeTruthy();
+  expect(screen.getByLabelText(said.row)).toBeTruthy();
+  expect(await AsyncStorage.getItem('kride.show-lang')).toBe(lang);
+  view.unmount();
+
+  detail();
+  for (const text of [said.left, said.day, said.buy]) expect(await screen.findByText(text)).toBeTruthy();
+  // 공연장의 한국어 이름은 기사님께 보여 드릴 수 있게 일부러 함께 적는다.
+  expect([...new Set(koreanLeft())]).toEqual(['벡스코 제1전시장']);
+  fireEvent.press(screen.getByText(said.way));
+  expect(screen.getByText(said.train)).toBeTruthy();
+});
+
+it('marks every partner link as an ad, records the press, and shows nothing without a link', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const empty = detail();
+  await screen.findByText('D-29');
+  expect(screen.queryByText('광고')).toBeNull();
+  empty.unmount();
+
+  mockPartners = [
+    { id: 'stay-busan', kind: 'stay', seller: 'Stay Shop', areas: ['6'], links: { ko: { name: '부산 숙소', url: 'https://stay.example/ko' }, ja: { name: '釜山のホテル', url: 'https://stay.example/ja' } } },
+    { id: 'seoul-only', kind: 'play', seller: 'Play Shop', areas: ['1'], links: { ko: { name: '서울 댄스 수업', url: 'https://play.example/ko' } } },
+  ];
+  detail();
+  fireEvent.press(await screen.findByLabelText('광고, 부산 숙소, 숙소, Stay Shop'));
+  expect(screen.queryByText('서울 댄스 수업')).toBeNull();
+  expect(screen.getByText(/수수료를 받아요/)).toBeTruthy();
+  expect(open).toHaveBeenCalledWith('https://stay.example/ko');
+  expect(global.fetch).toHaveBeenCalledWith('https://api.example/api/v1/travel/booking-clicks', expect.objectContaining({ body: JSON.stringify({ placeKey: 'stay-busan', category: 'STAY', source: 'app_concert_detail' }) }));
+  change('ko', 'ja');
+  expect(screen.getByLabelText('広告, 釜山のホテル, 宿泊, Stay Shop')).toBeTruthy();
+  fireEvent.press(screen.getByText('行き方'));
+  expect(screen.queryByText('広告')).toBeNull();
 });
 
 it('shows seat prices, the KOPIS source, and a venue known only by its address', async () => {
@@ -79,7 +141,7 @@ it('shows seat prices, the KOPIS source, and a venue known only by its address',
     const data = url.includes('/kpop/events/') ? hall : url.includes('event-feed') ? { items: [hall], totalCount: 1, artists: [] } : [];
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ data }) };
   }) as unknown as typeof fetch;
-  render(<ShowDetailNativeScreen apiBase="https://api.example" eventId={1} onNavigate={jest.fn()} onBack={jest.fn()} onAbroad={jest.fn()} />);
+  detail();
   expect(await screen.findByText('R석 143,000원, S석 99,000원')).toBeTruthy();
   expect(screen.getByText(KOPIS_SOURCE)).toBeTruthy();
   fireEvent.press(screen.getByText('가는 길'));
@@ -102,6 +164,21 @@ describe('ticket alerts', () => {
     fireEvent.press(screen.getByText('예매 시작 알림 끄기'));
     expect(await screen.findByText('예매 시작 알림 받기')).toBeTruthy();
     expect(notifications.cancelScheduledNotificationAsync).toHaveBeenCalledTimes(4);
+  });
+  it('writes the alert in the language of the screen', async () => {
+    for (const [lang, button, title] of [
+      ['en', 'Remind me when tickets open', 'Jeonghan × Joshua: Fan club presale opens tomorrow'],
+      ['ja', '販売開始の通知を受け取る', 'JEONGHAN × JOSHUA：ファンクラブ先行は明日開始です'],
+      ['zh-Hant', '開賣前通知我', '淨漢 × JOSHUA：會員預售明天開賣'],
+    ] as const) {
+      notifications.scheduleNotificationAsync.mockClear();
+      await AsyncStorage.clear();
+      const view = render(<SaleAlertButton show={show} lang={lang} />);
+      fireEvent.press(screen.getByText(button));
+      await waitFor(() => expect(notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(4));
+      expect(notifications.scheduleNotificationAsync.mock.calls[0][0].content.title).toBe(title);
+      view.unmount();
+    }
   });
   it('says so when notifications are blocked, and hides once every sale is open', async () => {
     notifications.requestPermissionsAsync.mockResolvedValue({ granted: false } as never);

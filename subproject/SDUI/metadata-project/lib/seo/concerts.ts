@@ -3,12 +3,13 @@ import { groupShows, koreaToday, PAGE_ROWS, readAllRows, type Lang, type Show, t
 import { nameText, regionText, titleText, venueText } from '@/lib/kpop/showText';
 import { collectSpots, type HolyRow, type Spot } from '@/lib/kpop/showCourse';
 import { areaCodeOf, venueOf, venueOfShow } from '@/lib/kpop/venues';
+import { concertPath } from './concertPaths';
 import { resolveBackendBaseUrl } from './foodAreaSpots';
 import { siteConfig } from './siteConfig';
 import type { JsonLd } from './structuredData';
 
 /**
- * 검색으로 들어오는 공연 화면(/concerts, /en/concerts)이 서버에서 읽는 자료 (2027-01-01 가이드 5단계).
+ * 검색으로 들어오는 공연 화면(/concerts, /en/concerts, /ja/concerts, /zh-hant/concerts)이 서버에서 읽는 자료 (2027-01-01 가이드 5단계).
  * 읽지 못한 것과 없는 것을 구분한다: 실패하면 던지거나 'error' 를 돌려주고, 빈 목록은 정말 공연이 없을 때뿐이다.
  */
 const TIMEOUT_MS = 6000;
@@ -74,14 +75,6 @@ export async function loadSpots(show: Show): Promise<Spot[] | null> {
     return collectSpots(venue, rows[0], rows.slice(1).flat(), show.artist);
 }
 
-// ── 주소 ─────────────────────────────────────────────────────
-const prefix = (lang: Lang) => (lang === 'en' ? '/en' : '');
-export const concertsPath = (lang: Lang = 'ko') => `${prefix(lang)}/concerts`;
-export const concertPath = (id: number, lang: Lang = 'ko') => `${prefix(lang)}/concerts/${id}`;
-export const artistPath = (id: number, lang: Lang = 'ko') => `${prefix(lang)}/artists/${id}`;
-/** 같은 화면의 한국어·영어 주소. 검색 사이트가 언어에 맞는 쪽을 보여 주게 한다. */
-export const languagePaths = (path: (lang: Lang) => string) => ({ ko: path('ko'), en: path('en'), 'x-default': path('en') });
-
 // ── 검색 결과에 공연으로 보이게 하는 표시 ─────────────────────
 /** 회마다 하나. 모르는 값(끝나는 시간, 가격, 표 남음)은 적지 않는다. */
 export function showJsonLd(show: Show, today: string, lang: Lang): JsonLd[] {
@@ -100,7 +93,7 @@ export function showJsonLd(show: Show, today: string, lang: Lang): JsonLd[] {
             address: { '@type': 'PostalAddress', streetAddress: venue?.address, addressRegion: regionText(show.region, lang), addressCountry: 'KR' },
         },
         ...(show.priceMin !== undefined && show.ticketUrl ? {
-            offers: { '@type': 'AggregateOffer', lowPrice: show.priceMin, highPrice: show.priceMax ?? show.priceMin, priceCurrency: 'KRW', url: (lang === 'en' && show.globalUrl) || show.ticketUrl },
+            offers: { '@type': 'AggregateOffer', lowPrice: show.priceMin, highPrice: show.priceMax ?? show.priceMin, priceCurrency: 'KRW', url: (lang !== 'ko' && show.globalUrl) || show.ticketUrl },
         } : {}),
     }));
 }

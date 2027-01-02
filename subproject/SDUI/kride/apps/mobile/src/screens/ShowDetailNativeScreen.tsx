@@ -1,19 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { clock, dday, englishName, koreaToday, monthLabel, priceFrom, priceRange, weekday, type Lang, type Show } from '../concerts/concerts';
+import { artistText, clock, dayTime, dday, koreaToday, monthWeekday, priceFrom, priceRange, type Lang, type Show } from '../concerts/concerts';
 import { coverColors } from '../concerts/covers';
 import { readShowLang, setShowLang, useShowLang } from '../concerts/lang';
+import LangMenu from '../concerts/LangMenu';
 import PackList from '../concerts/PackList';
+import PartnerRows from '../concerts/PartnerRows';
 import SaleAlertButton from '../concerts/SaleAlertButton';
 import SaveButton from '../concerts/SaveButton';
 import { useShow, useSpots } from '../concerts/showData';
-import { BigButton, CoverBox, DdayChip, KopisSource, LangChip, Note, PlaceRow, PosterName, PosterNumber } from '../concerts/ShowParts';
-import { actText, ageText, checkedText, kmText, saleText, seatText, sellerText, shortDay, stationLine, stationText, TEXT, titleText, venueText } from '../concerts/showText';
-import { directionsUrl, type Venue } from '../concerts/venues';
+import { BigButton, CoverBox, DdayChip, KopisSource, Note, PlaceRow, PosterName, PosterNumber } from '../concerts/ShowParts';
+import { actText, ageText, checkedText, kmText, saleText, seatText, sellerText, stationLine, stationText, TEXT, titleText, venueText } from '../concerts/showText';
+import { areaCodeOf, directionsUrl, type Venue } from '../concerts/venues';
 
 const TABS = ['about', 'go', 'way', 'pack'] as const;
 type Tab = (typeof TABS)[number];
 const NEAR_KM = 3;
+/** 이 화면에만 있는 말. 나머지는 웹과 함께 쓰는 showText.ts 에 있다. */
+const SAY: Record<Lang, { back: string; /** 아래 단추는 폭이 좁아서 웹보다 짧게 적는다. */ buy: string }> = {
+  ko: { back: '뒤로', buy: '예매하기' }, en: { back: 'Back', buy: 'Open ticket page' }, ja: { back: '戻る', buy: 'チケットを見る' }, 'zh-Hant': { back: '返回', buy: '前往購票' },
+};
 export const showCoursePath = (eventId: number) => `/SHOW_COURSE?eventId=${eventId}`;
 type Props = { apiBase: string; eventId?: number; onNavigate: (path: string, replace?: boolean) => void; onBack: () => void; onAbroad: () => void };
 
@@ -27,9 +33,9 @@ export default function ShowDetailNativeScreen({ apiBase, eventId, onNavigate, o
   if (!show || !eventId) {
     return (
       <ScrollView className="flex-1 bg-white" contentContainerClassName="px-5 pb-16 pt-16">
-        {status === 'loading' || status === 'abroad' ? <ActivityIndicator className="mt-8" color="#e50914" accessibilityLabel={lang === 'en' ? text.loading : '공연을 불러오는 중'} /> : null}
-        {status === 'missing' ? <Note action={<BigButton label={lang === 'en' ? text.back : '공연 목록 보기'} onPress={() => onNavigate('/KPOP_EVENTS')} />}>{text.missing}</Note> : null}
-        {status === 'error' ? <Note action={<BigButton label={text.retry} onPress={retry} />}>{lang === 'en' ? text.failed : '공연을 불러오지 못했어요.'}</Note> : null}
+        {status === 'loading' || status === 'abroad' ? <ActivityIndicator className="mt-8" color="#e50914" accessibilityLabel={lang === 'ko' ? '공연을 불러오는 중' : text.loading} /> : null}
+        {status === 'missing' ? <Note action={<BigButton label={lang === 'ko' ? '공연 목록 보기' : text.back} onPress={() => onNavigate('/KPOP_EVENTS')} />}>{text.missing}</Note> : null}
+        {status === 'error' ? <Note action={<BigButton label={text.retry} onPress={retry} />}>{lang === 'ko' ? '공연을 불러오지 못했어요.' : text.failed}</Note> : null}
       </ScrollView>
     );
   }
@@ -50,7 +56,11 @@ const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
 
 function Detail({ lang, apiBase, show, eventId, today, onNavigate, onBack }: Omit<Props, 'onAbroad' | 'eventId'> & { lang: Lang; show: Show; eventId: number; today: string }) {
   const text = TEXT[lang];
-  const en = lang === 'en';
+  const ko = lang === 'ko';
+  // 한국어가 아니면 해외 팬이 살 수 있는 예매 화면을 먼저 보여 준다.
+  const ticketPages = [{ url: show.globalUrl, label: text.openGlobal }, { url: show.ticketUrl, label: text.openSeller }];
+  if (ko) ticketPages.reverse();
+  const buy = ko ? undefined : show.globalUrl ?? show.ticketUrl;
   const [tab, setTab] = useState<Tab>('about');
   const { venue, status, spots, retry } = useSpots(apiBase, show);
   const round = show.rounds.find((item) => item.id === eventId) ?? show.rounds[0];
@@ -61,9 +71,9 @@ function Detail({ lang, apiBase, show, eventId, today, onNavigate, onBack }: Omi
       <ScrollView className="flex-1" contentContainerClassName="px-5 pb-8 pt-14">
         <CoverBox artist={show.artist} className="min-h-[250px] justify-between rounded-2xl p-[18px]">
           <View className="flex-row items-start justify-between">
-            <Pressable accessibilityRole="button" accessibilityLabel={en ? 'Back' : '뒤로'} className="min-h-11 min-w-11 justify-center" onPress={onBack}><Text className="text-2xl font-bold" style={{ color: on }}>‹</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={SAY[lang].back} className="min-h-11 min-w-11 justify-center" onPress={onBack}><Text className="text-2xl font-bold" style={{ color: on }}>‹</Text></Pressable>
             <View className="flex-row items-start gap-2">
-              <LangChip lang={lang} onChange={setShowLang} />
+              <LangMenu lang={lang} onChange={setShowLang} />
               <SaveButton lang={lang} apiBase={apiBase} kind="events" id={eventId} onLogin={() => onNavigate(`/LOGIN_PAGE?returnTo=${encodeURIComponent(`/KPOP_EVENT_DETAIL?eventId=${eventId}`)}`)} />
             </View>
           </View>
@@ -77,25 +87,23 @@ function Detail({ lang, apiBase, show, eventId, today, onNavigate, onBack }: Omi
           {show.rounds.map((item) => {
             const picked = item.id === round.id;
             return (
-              <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={en ? `${weekday(item.date, lang)}, ${shortDay(item.date, lang)}, ${item.time ? clock(item.time, lang) : text.timeUnknown}` : `${shortDay(item.date)} ${weekday(item.date)}요일 ${item.time ?? text.timeUnknown}`} accessibilityState={{ selected: picked }} className={`min-h-14 min-w-[47%] flex-row items-center gap-3 rounded-2xl bg-white px-3.5 py-2 ${picked ? 'border-2 border-gray-900' : 'border border-gray-300'}`} onPress={() => { if (!picked) onNavigate(`/KPOP_EVENT_DETAIL?eventId=${item.id}`, true); }}>
+              <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={dayTime(item.date, item.time, lang)} accessibilityState={{ selected: picked }} className={`min-h-14 min-w-[47%] flex-row items-center gap-3 rounded-2xl bg-white px-3.5 py-2 ${picked ? 'border-2 border-gray-900' : 'border border-gray-300'}`} onPress={() => { if (!picked) onNavigate(`/KPOP_EVENT_DETAIL?eventId=${item.id}`, true); }}>
                 <PosterNumber size={34}>{String(Number(item.date.slice(8)))}</PosterNumber>
                 <View>
                   <Text className="text-[15px] font-bold text-gray-900">{item.time ? clock(item.time, lang) : text.timeUnknown}</Text>
-                  <Text className="text-[13px] text-gray-600">{en ? `${weekday(item.date, lang)}, ${monthLabel(item.date, lang)}` : `${monthLabel(item.date)} ${weekday(item.date)}`}</Text>
+                  <Text className="text-[13px] text-gray-600">{monthWeekday(item.date, lang)}</Text>
                 </View>
               </Pressable>
             );
           })}
         </View>
         <View className="mt-2">
-          <Fact name={text.venue}><Text className="text-[14.5px] leading-6 text-gray-700"><Text className="font-bold text-gray-900">{venueText(show.venue, lang)}</Text>{en ? (venueText(show.venue, lang) !== show.venue ? ` ${show.venue}` : '') : ` ${venue ? venue.address.split(' ').slice(0, 2).join(' ') : show.region}`}</Text></Fact>
+          <Fact name={text.venue}><Text className="text-[14.5px] leading-6 text-gray-700"><Text className="font-bold text-gray-900">{venueText(show.venue, lang)}</Text>{ko ? ` ${venue ? venue.address.split(' ').slice(0, 2).join(' ') : show.region}` : venueText(show.venue, lang) !== show.venue ? ` ${show.venue}` : ''}</Text></Fact>
           <Fact name={text.price}><Text className="text-[14.5px] leading-6 text-gray-700"><Text className="font-bold text-gray-900">{priceRange(show, lang)}</Text>{show.age ? ` ${ageText(show.age, lang)}` : ''}</Text>{seatText(show, lang) ? <Text className="text-[13px] leading-5 text-gray-600">{seatText(show, lang)}</Text> : null}</Fact>
           <Fact name={text.tickets}>
             <Text className="text-[14.5px] font-bold leading-6 text-gray-900">{sellerText(show.seller, lang)}</Text>
             <View className="flex-row flex-wrap">
-              {en && show.globalUrl ? <LinkText label={text.openGlobal} url={show.globalUrl} /> : null}
-              {show.ticketUrl ? <LinkText label={text.openSeller} url={show.ticketUrl} /> : null}
-              {!en && show.globalUrl ? <LinkText label={text.openGlobal} url={show.globalUrl} /> : null}
+              {ticketPages.map(({ url, label }) => (url ? <LinkText key={label} label={label} url={url} /> : null))}
             </View>
           </Fact>
           {show.opens.map((open) => { const sale = saleText(open, lang); return <Fact key={open.label + open.date} name={text.saleOpens}><Text className="text-[14.5px] leading-6 text-gray-700"><Text className="font-bold text-gray-900">{sale.label}</Text>{` ${sale.when}`}</Text></Fact>; })}
@@ -105,7 +113,7 @@ function Detail({ lang, apiBase, show, eventId, today, onNavigate, onBack }: Omi
           {show.sourceUrl ? <LinkText label={text.source} url={show.sourceUrl} /> : null}
         </View>
         <SaleAlertButton show={show} lang={lang} />
-        {en ? <View className="mt-3 rounded-2xl bg-[#fff3d6] p-3.5"><Text className="text-sm leading-[21px] text-gray-900"><Text className="font-bold">{text.id}</Text>{` ${text.idNote}`}</Text></View> : null}
+        {ko ? null : <View className="mt-3 rounded-2xl bg-[#fff3d6] p-3.5"><Text className="text-sm leading-[21px] text-gray-900"><Text className="font-bold">{text.id}</Text>{` ${text.idNote}`}</Text></View>}
         <View accessibilityRole="tablist" className="mt-1 flex-row flex-wrap gap-x-5 border-b border-gray-300">
           {TABS.map((key) => (
             <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} className={`min-h-12 justify-center ${tab === key ? '-mb-px border-b-2 border-gray-900' : ''}`} onPress={() => setTab(key)}>
@@ -117,14 +125,15 @@ function Detail({ lang, apiBase, show, eventId, today, onNavigate, onBack }: Omi
           !venue ? <Note>{text.nearUnknown}</Note> : (
             <>
               <Text accessibilityRole="header" className="mb-1 mt-4 text-base font-extrabold text-gray-900">{text.near(NEAR_KM)}{status === 'ready' ? <Text className="text-kride">{` ${text.count(near.length)}`}</Text> : null}</Text>
-              {status === 'loading' ? <ActivityIndicator className="my-4" color="#e50914" accessibilityLabel={en ? text.nearLoading : '가까운 장소를 찾는 중'} /> : null}
-              {status === 'error' ? <Note action={<BigButton label={en ? text.retry : '장소 다시 불러오기'} onPress={retry} />}>{text.nearFailed}</Note> : null}
+              {status === 'loading' ? <ActivityIndicator className="my-4" color="#e50914" accessibilityLabel={ko ? '가까운 장소를 찾는 중' : text.nearLoading} /> : null}
+              {status === 'error' ? <Note action={<BigButton label={ko ? '장소 다시 불러오기' : text.retry} onPress={retry} />}>{text.nearFailed}</Note> : null}
               {status === 'ready' && near.length === 0 ? <Note>{text.nearNone(NEAR_KM)}</Note> : null}
               {near.length > 0 && text.placeNames ? <Text className="text-[13px] leading-5 text-gray-600">{text.placeNames}</Text> : null}
-              {near.slice(0, 5).map((spot) => <PlaceRow key={spot.id} lang={lang} title={spot.title} note={[en ? englishName(spot.artist) ?? spot.artist : spot.artist, kmText(spot.km, lang)].filter(Boolean).join(' · ')} status={spot.status} />)}
+              {near.slice(0, 5).map((spot) => <PlaceRow key={spot.id} lang={lang} title={spot.title} note={[artistText(spot.artist, lang), kmText(spot.km, lang)].filter(Boolean).join(' · ')} status={spot.status} />)}
             </>
           )
         ) : null}
+        {tab === 'about' ? <PartnerRows apiBase={apiBase} areaCode={venue?.areaCode ?? areaCodeOf(show.region)} lang={lang} /> : null}
         {tab === 'go' ? <WayThere venue={venue} show={show} lang={lang} /> : null}
         {tab === 'way' ? <WayBack venue={venue} lang={lang} /> : null}
         {tab === 'pack' ? <PackList eventId={round.id} lang={lang} /> : null}
@@ -133,9 +142,9 @@ function Detail({ lang, apiBase, show, eventId, today, onNavigate, onBack }: Omi
       <View className="flex-row items-center gap-3.5 border-t border-gray-200 bg-white px-5 py-3">
         <View className="max-w-[42%]">
           <Text className="text-base font-bold text-gray-900" numberOfLines={1}>{priceFrom(show, lang)}</Text>
-          <Text className="text-xs text-gray-600" numberOfLines={1}>{en ? sellerText(show.seller, lang) : show.seller ? `${show.seller}에서 예매` : '예매처 확인 중'}</Text>
+          <Text className="text-xs text-gray-600" numberOfLines={1}>{!ko ? sellerText(show.seller, lang) : show.seller ? `${show.seller}에서 예매` : '예매처 확인 중'}</Text>
         </View>
-        <View className="flex-1">{round.date < today ? <BigButton line disabled label={text.ended} onPress={() => undefined} /> : en && (show.globalUrl ?? show.ticketUrl) ? <BigButton label="Open ticket page" onPress={() => void Linking.openURL((show.globalUrl ?? show.ticketUrl) as string)} /> : <BigButton label={text.plan} onPress={() => onNavigate(showCoursePath(round.id))} />}</View>
+        <View className="flex-1">{round.date < today ? <BigButton line disabled label={text.ended} onPress={() => undefined} /> : buy ? <BigButton label={SAY[lang].buy} onPress={() => void Linking.openURL(buy)} /> : <BigButton label={text.plan} onPress={() => onNavigate(showCoursePath(round.id))} />}</View>
       </View>
     </View>
   );

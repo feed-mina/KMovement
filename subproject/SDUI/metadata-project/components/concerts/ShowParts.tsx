@@ -5,7 +5,8 @@ import {
     coverOf, dayRange, dday, englishName, monthLabel, nextRound, posterLines, posterWidth, priceFrom, roundTimes, SOURCE_LABEL, weekdayRange,
     type Lang, type Show,
 } from '@/lib/kpop/concerts';
-import { KOPIS_SOURCE, nameText, TEXT, titleText, venueText } from '@/lib/kpop/showText';
+import type { SpotStatus } from '@/lib/kpop/showCourse';
+import { KOPIS_SOURCE, nameText, STATUS_TEXT, TEXT, titleText, venueText } from '@/lib/kpop/showText';
 
 /** 아티스트마다 정한 표지 색. 이 클래스가 배경색(--c)과 글자색(--on)을 함께 정한다. */
 export const coverClass = (artist?: string | null) => `cx-c cx-c--${coverOf(artist)}`;
@@ -84,20 +85,15 @@ export function MiniTicket({ show, today }: { show: Show; today: string }) {
     );
 }
 
-export type PlaceStatus = 'verified' | 'unofficial' | 'pending';
-const STATUS: Record<Lang, Record<PlaceStatus, string>> = {
-    ko: { verified: '확인된 장소', unofficial: '비공식', pending: '확인 필요' },
-    en: { verified: 'Verified', unofficial: 'Fan info', pending: 'Not checked' },
-};
-export const StatusChip = ({ status, lang = 'ko' }: { status?: PlaceStatus; lang?: Lang }) =>
-    status ? <span className={`cx-status cx-status--${status}`}>{STATUS[lang][status]}</span> : null;
+export const StatusChip = ({ status, lang = 'ko' }: { status?: SpotStatus; lang?: Lang }) =>
+    status ? <span className={`cx-status cx-status--${status}`}>{STATUS_TEXT[lang][status]}</span> : null;
 
-/** 장소 한 줄. 사진 대신 아티스트 표지 색을 쓴다. */
-export function PlaceRow({ title, note, status, artist, href, lang = 'ko' }: { title: string; note?: string; status?: PlaceStatus; artist?: string | null; href?: string; lang?: Lang }) {
+/** 장소 한 줄. 사진 대신 아티스트 표지 색을 쓴다. 장소 이름은 어느 언어에서나 한국어라서 그렇게 표시해 둔다. */
+export function PlaceRow({ title, note, status, artist, href, lang = 'ko' }: { title: string; note?: string; status?: SpotStatus; artist?: string | null; href?: string; lang?: Lang }) {
     const body = (
         <>
             <span className="cx-place__mark cx-cover"><Icon name="pin" /></span>
-            <span className="cx-place__body"><b>{title}</b>{note && <span>{note}</span>}</span>
+            <span className="cx-place__body"><b lang={lang === 'ko' ? undefined : 'ko'}>{title}</b>{note && <span>{note}</span>}</span>
             <StatusChip status={status} lang={lang} />
         </>
     );

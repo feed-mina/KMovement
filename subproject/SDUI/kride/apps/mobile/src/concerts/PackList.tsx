@@ -26,11 +26,11 @@ export default function PackList({ eventId, lang = 'ko', dark = false }: { event
       {PACK.map((item) => {
         const on = done.includes(item.key);
         return (
-          <Pressable key={item.key} accessibilityRole="checkbox" accessibilityLabel={item[lang]} accessibilityState={{ checked: on }} className={`min-h-[60px] flex-row items-center gap-3 border-b py-2 ${dark ? 'border-neutral-700' : 'border-gray-200'}`} onPress={() => toggle(item.key)}>
+          <Pressable key={item.key} accessibilityRole="checkbox" accessibilityLabel={item.name[lang]} accessibilityState={{ checked: on }} className={`min-h-[60px] flex-row items-center gap-3 border-b py-2 ${dark ? 'border-neutral-700' : 'border-gray-200'}`} onPress={() => toggle(item.key)}>
             <View className={`h-6 w-6 items-center justify-center rounded-lg ${on ? 'bg-[#5fe0b0]' : 'border-2 border-gray-400'}`}>{on ? <Text className="text-sm font-extrabold text-gray-900">✓</Text> : null}</View>
             <View className="flex-1">
-              <Text className={`text-[15px] font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>{item[lang]}</Text>
-              <Text className={`text-[13px] leading-5 ${dark ? 'text-neutral-300' : 'text-gray-600'}`}>{lang === 'en' ? item.enNote : item.koNote}</Text>
+              <Text className={`text-[15px] font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>{item.name[lang]}</Text>
+              <Text className={`text-[13px] leading-5 ${dark ? 'text-neutral-300' : 'text-gray-600'}`}>{item.note[lang]}</Text>
             </View>
           </Pressable>
         );

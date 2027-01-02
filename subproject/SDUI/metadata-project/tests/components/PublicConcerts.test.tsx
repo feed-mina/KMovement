@@ -1,7 +1,8 @@
 import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import ConcertDay from '@/components/concerts/ConcertDay';
-import { KOPIS_SOURCE } from '@/lib/kpop/showText';
+import { LANG_NAME, LANGS } from '@/lib/kpop/showLang';
+import { KOPIS_SOURCE, TEXT } from '@/lib/kpop/showText';
 import { artistPage, detailPage, listPage } from '@/lib/seo/concertPages';
 import { createTrip } from '@/lib/travel/trips';
 
@@ -39,7 +40,7 @@ describe('영어 공연 화면', () => {
         expect(link).toHaveTextContent('BEXCO');
         expect(link).toHaveTextContent('KRW 143,000');
         expect(screen.getByRole('link', { name: '한국어' })).toHaveAttribute('href', '/concerts');
-        expect(listPage('en').metadata.alternates).toEqual({ canonical: '/en/concerts', languages: { ko: '/concerts', en: '/en/concerts', 'x-default': '/en/concerts' } });
+        expect(listPage('en').metadata.alternates).toEqual({ canonical: '/en/concerts', languages: { ko: '/concerts', en: '/en/concerts', ja: '/ja/concerts', 'zh-Hant': '/zh-hant/concerts', 'x-default': '/en/concerts' } });
     });
     test('상세에서 해외 팬용 예매 화면까지 간다 (가이드 5단계 완료 기준)', async () => {
         const { container } = await show(detailPage('en').Page(props('3')));
@@ -82,6 +83,61 @@ describe('영어 공연 화면', () => {
         expect(screen.getByRole('heading', { name: 'SEVENTEEN concerts in Korea' })).toBeInTheDocument();
         expect(await artistPage('en').generateMetadata(props('20'))).not.toHaveProperty('robots');
         expect(await artistPage('ko').generateMetadata(props('30'))).toMatchObject({ title: '이영지 한국 공연', robots: { index: false } });
+    });
+});
+
+/** 한국어라고 표시한 곳(장소 이름, 주소, KOPIS 출처, 언어 이름)을 뺀 나머지 글자와 읽어 주는 이름. */
+const wordsOf = (root: HTMLElement) => {
+    const copy = root.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('[lang=ko], script').forEach((item) => item.remove());
+    return [copy.textContent, ...[...copy.querySelectorAll('[aria-label], [title]')].flatMap((item) => [item.getAttribute('aria-label'), item.getAttribute('title')])].join(' ');
+};
+describe('일본어와 중국어 번체 공연 화면', () => {
+    test('일본어 목록과 상세에서 날짜, 공연장, 값, 해외 팬용 예매 화면을 읽는다', async () => {
+        const list = await show(listPage('ja').Page());
+        const link = screen.getByRole('link', { name: /JEONGHAN × JOSHUA/ });
+        expect(link).toHaveAttribute('href', '/ja/concerts/3');
+        for (const word of ['1月 土・日', 'BEXCO', '143,000ウォン', '予約サイト']) expect(link).toHaveTextContent(word);
+        list.unmount();
+        await show(detailPage('ja').Page(props('3')));
+        expect(screen.getByRole('heading', { level: 1, name: 'JEONGHAN × JOSHUA' })).toBeInTheDocument();
+        for (const word of ['あと29日', '18:00', '1月(土)', 'SEVENTEENのユニット · JOURNEY INTO [DREAMING] BUSAN', '9歳以上', '最寄り駅: ベクスコ駅', '1月6日(水) 20:00（韓国時間）']) expect(screen.getByText(word)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'チケットを見る' })).toHaveAttribute('href', 'https://world.nol.com/a');
+    });
+    test('중국어 번체 목록과 상세에서 날짜, 공연장, 값, 해외 팬용 예매 화면을 읽는다', async () => {
+        const list = await show(listPage('zh-Hant').Page());
+        const link = screen.getByRole('link', { name: /淨漢 × JOSHUA/ });
+        expect(link).toHaveAttribute('href', '/zh-hant/concerts/3');
+        for (const word of ['1月 週六、日', 'BEXCO', '143,000韓元', '售票網站']) expect(link).toHaveTextContent(word);
+        list.unmount();
+        await show(detailPage('zh-Hant').Page(props('3')));
+        expect(screen.getByRole('heading', { level: 1, name: '淨漢 × JOSHUA' })).toBeInTheDocument();
+        for (const word of ['還有29天', '18:00', '1月（週六）', 'SEVENTEEN小分隊 · JOURNEY INTO [DREAMING] BUSAN', '9歲以上', '最近的車站: BEXCO站', '1月6日（週三）20:00（韓國時間）']) expect(screen.getByText(word)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '前往購票' })).toHaveAttribute('href', 'https://world.nol.com/a');
+    });
+    test.each(LANGS.filter((lang) => lang !== 'ko'))('%s 화면에는 한국어라고 표시하지 않은 한국어가 남아 있지 않다', async (lang) => {
+        serve(200, ROWS.map((item) => ({ ...item, kopisId: 'PF1' })));
+        for (const page of [listPage(lang).Page(), detailPage(lang).Page(props('3')), artistPage(lang).Page(props('20'))]) {
+            const { container, unmount } = await show(page);
+            expect(wordsOf(container)).not.toMatch(/[가-힣]/);
+            unmount();
+        }
+        const { title, description } = await detailPage(lang).generateMetadata(props('3'));
+        expect(`${title} ${description}`).not.toMatch(/[가-힣]/);
+    });
+    test('언어마다 나머지 세 언어로 가는 같은 화면의 주소가 있고, 검색 사이트에도 그렇게 알린다', async () => {
+        for (const lang of LANGS) {
+            const { unmount } = await show(detailPage(lang).Page(props('3')));
+            expect(screen.getByLabelText(`${TEXT[lang].language}: ${LANG_NAME[lang]}`)).toBeInTheDocument();
+            const meta = await detailPage(lang).generateMetadata(props('3'));
+            const paths = meta.alternates?.languages as Record<string, string>;
+            expect(meta.alternates?.canonical).toBe(paths[lang]);
+            for (const other of LANGS.filter((each) => each !== lang)) expect(screen.getByRole('link', { name: LANG_NAME[other] })).toHaveAttribute('href', paths[other]);
+            unmount();
+        }
+        expect(await detailPage('ja').generateMetadata(props('3'))).toMatchObject({ title: 'JEONGHAN × JOSHUA, 2027年1月30–31日', openGraph: { locale: 'ja_JP', alternateLocale: ['ko_KR', 'en_US', 'zh_TW'] } });
+        expect(await detailPage('ko').generateMetadata(props('3'))).toMatchObject({ title: '정한 × 조슈아, 2027년 1월 30–31일' });
+        expect(await detailPage('en').generateMetadata(props('3'))).toMatchObject({ title: 'Jeonghan × Joshua, Jan 30–31, 2027' });
     });
 });
 

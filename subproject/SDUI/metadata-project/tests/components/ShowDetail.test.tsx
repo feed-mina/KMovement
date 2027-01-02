@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ShowCourseScreen from '@/components/concerts/ShowCourseScreen';
 import EventCatalogScreen from '@/components/plugins/kpop/EventCatalogScreen';
+import type { Partner } from '@/lib/kpop/partners';
 import { KOPIS_SOURCE } from '@/lib/kpop/showText';
 import { listTrips } from '@/lib/travel/trips';
 
@@ -10,6 +11,11 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 jest.mock('next/navigation', () => ({ usePathname: () => '/view/KPOP_EVENT_DETAIL/1', useRouter: () => ({ push: mockPush, replace: mockReplace }), useSearchParams: () => new URLSearchParams(query) }));
 jest.mock('@/components/plugins/kpop/PersonalSaved', () => ({ SavedToggle: () => <button>저장</button> }));
+let mockPartners: Partner[] = [];
+jest.mock('@/lib/kpop/partners', () => {
+    const real = jest.requireActual('@/lib/kpop/partners');
+    return { ...real, partnerRows: (lang: string, areaCode?: string) => real.partnerRows(lang, areaCode, mockPartners) };
+});
 
 const about = (time: string) => `무대 정한 × 조슈아 (세븐틴 유닛) / 시작 ${time} / 가격 143,000원 / 나이 만 9세 이상 / 예매처 NOL 티켓 https://nol.yanolja.com/a / 해외 예매 https://world.nol.com/a / 예매 열림 추가 좌석 2027-01-05 20:00 / 확인처 예매처 / 확인한 날 2027-01-01`;
 const ROWS = [
@@ -34,7 +40,7 @@ const serve = ({ event = ROWS[0] as Row | null, status = 200, places = PLACES as
         return reply(places);
     }) as unknown as typeof fetch;
 };
-beforeEach(() => { query = ''; mockPush.mockReset(); mockReplace.mockReset(); window.localStorage.clear(); serve(); });
+beforeEach(() => { mockPartners = []; query = ''; mockPush.mockReset(); mockReplace.mockReset(); window.localStorage.clear(); serve(); });
 
 describe('공연 상세', () => {
     const open = (refId = '1') => render(<EventCatalogScreen screenId="KPOP_EVENT_DETAIL" refId={refId} />);
@@ -82,6 +88,21 @@ describe('공연 상세', () => {
         open();
         await screen.findByRole('heading', { level: 1, name: '정한 × 조슈아' });
         expect(screen.queryByText(KOPIS_SOURCE)).toBeNull();
+    });
+    test('제휴 링크는 그 지역 것만 개요에 광고라고 적고, 링크가 없으면 칸이 없다', async () => {
+        const view = open();
+        await screen.findByText('부산시립미술관');
+        expect(screen.queryByText('광고')).toBeNull();
+        view.unmount();
+        mockPartners = [
+            { id: 'stay-busan', kind: 'stay', seller: '숙소 파는 곳', areas: ['6'], links: { ko: { name: '부산 숙소', url: 'https://stay.example/busan' } } },
+            { id: 'stay-seoul', kind: 'stay', seller: '숙소 파는 곳', areas: ['1'], links: { ko: { name: '서울 숙소', url: 'https://stay.example/seoul' } } },
+        ];
+        open();
+        expect(await screen.findByRole('link', { name: /^광고\s*부산 숙소/ })).toHaveAttribute('href', 'https://stay.example/busan');
+        expect(screen.queryByText('서울 숙소')).toBeNull();
+        fireEvent.click(screen.getByRole('tab', { name: '준비' }));
+        expect(screen.queryByText('광고')).toBeNull();
     });
     test('없는 공연과 읽지 못한 공연을 다르게 말한다', async () => {
         serve({ event: null, status: 404 });
